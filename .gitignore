@@ -26,9 +26,9 @@ yarn-debug.log*
 yarn-error.log*
 
 # Xcode
-macos/*.xcodeproj/project.xcworkspace/xcuserdata/
-macos/*.xcodeproj/xcuserdata/
-macos/DerivedData/
-macos/*.ipa
-macos/*.dSYM.zip
-macos/*.dSYM
+xcuserdata/
+*.xcuserstate
+apps/macos/.build/
+apps/macos/**/*.ipa
+apps/macos/**/*.dSYM.zip
+apps/macos/**/*.dSYM

@@ -1,0 +1,9 @@
+{
+  "name": "@znymok/macos",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "xcodebuild -project znymok.xcodeproj -scheme Znymok -configuration Release -derivedDataPath .build",
+    "dev": "echo 'Open apps/macos/znymok.xcodeproj in Xcode'"
+  }
+}

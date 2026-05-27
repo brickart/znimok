@@ -11,15 +11,15 @@
 set -euo pipefail
 
 VERSION="${1:-$(git describe --tags --abbrev=0)}"
-SCHEME="ScreenshotApp"
-ARCHIVE_PATH="macos/build/${SCHEME}.xcarchive"
-EXPORT_PATH="macos/build/export"
+SCHEME="Znymok"
+ARCHIVE_PATH="apps/macos/.build/${SCHEME}.xcarchive"
+EXPORT_PATH="apps/macos/.build/export"
 DMG_NAME="${SCHEME}-${VERSION}.dmg"
 
 echo "→ Building ${SCHEME} ${VERSION}"
 
 xcodebuild archive \
-  -project "macos/${SCHEME}.xcodeproj" \
+  -project "apps/macos/znymok.xcodeproj" \
   -scheme "${SCHEME}" \
   -configuration Release \
   -archivePath "${ARCHIVE_PATH}" \
@@ -46,6 +46,6 @@ hdiutil create \
   -volname "${SCHEME}" \
   -srcfolder "${EXPORT_PATH}/${SCHEME}.app" \
   -ov -format UDZO \
-  "macos/build/${DMG_NAME}"
+  "apps/macos/.build/${DMG_NAME}"
 
-echo "✓ Done: macos/build/${DMG_NAME}"
+echo "✓ Done: apps/macos/.build/${DMG_NAME}"

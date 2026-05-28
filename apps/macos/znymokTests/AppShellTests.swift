@@ -80,4 +80,22 @@ final class AppShellTests: XCTestCase {
         shell.closeEditor()
         XCTAssertNil(shell.activeEditor)
     }
+
+    func test_takeScreenshot_whileEditorActive_preservesExistingEditor() {
+        // "Take Screenshot" only *starts* Region Capture. A new capture must replace the
+        // current editor only after it succeeds (via presentEditor), so an in-progress or
+        // cancelled capture leaves the editor the user is already preparing untouched.
+        let (shell, capture, _, _) = makeShell()
+        let existing = EditorSession()
+        shell.presentEditor(existing)
+        shell.takeScreenshot()
+        XCTAssertEqual(capture.startCount, 1)
+        XCTAssertEqual(shell.activeEditor, existing)
+    }
+
+    func test_closeEditor_withNoActiveEditor_isSafe() {
+        let (shell, _, _, _) = makeShell()
+        shell.closeEditor()
+        XCTAssertNil(shell.activeEditor)
+    }
 }

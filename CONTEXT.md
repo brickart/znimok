@@ -167,6 +167,7 @@ scripts/
   - `ZnymokApp.swift` — `@main` entry point; hosts the `MenuBarExtra`
   - `AppShell/` — UI-agnostic app coordinator (`AppShell`) with its production wiring (`LiveAppShell`) and the `EditorSession` model
   - `MenuBar/MenuBarContent.swift` — menu bar menu (Take Screenshot, Preferences, Quit)
+  - `Preferences/` — MVP Preferences: the AppKit-free `ScreenshotShortcut` value type, `ShortcutStore` (UserDefaults-backed persistence), `PreferencesModel`, and the SwiftUI `PreferencesView` + shortcut recorder
   - `Features/Screenshot/` — screenshot capture UI and view model
   - `Services/ScreenshotService.swift` — screen capture logic
 - Built and notarized by `scripts/build-dmg.sh`; released via `.github/workflows/macos-release.yml` on `v*` tags

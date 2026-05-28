@@ -6,10 +6,13 @@
     "dev": "turbo run dev",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
-    "format": "turbo run format"
+    "format": "turbo run format",
+    "sandcastle": "npx tsx .sandcastle/main.mts"
   },
   "devDependencies": {
-    "turbo": "^2.5.4"
+    "@ai-hero/sandcastle": "^0.6.4",
+    "turbo": "^2.5.4",
+    "zod": "^4.4.3"
   },
   "packageManager": "pnpm@10.19.0"
 }

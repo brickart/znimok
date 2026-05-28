@@ -2,6 +2,144 @@
 
 Znymok is an indie macOS screenshot app distributed as a DMG. It has a companion web presence.
 
+## Language
+
+**MVP**:
+The first public product version: a working macOS screenshot utility with fast capture, a compact editor, manual annotation/privacy tools, and copy/save export. AI execution is explicitly post-MVP.
+_Avoid_: AI MVP, first AI version, web MVP
+
+**Technical Specialist**:
+The primary MVP user: a person who regularly shares screenshots of technical work through chats, Jira tickets, documentation, or AI tools. Includes engineers, QA, support, founders, product operators, and other technical collaborators.
+_Avoid_: Generic power user, casual screenshot user
+
+**Share Preparation**:
+The core job of the MVP editor: making a captured screenshot ready to send by explaining important areas and hiding sensitive information. Manual blur or pixelation belongs to MVP because privacy hiding is part of preparation, not a later AI-only feature.
+_Avoid_: Image editing, design editing, creative workspace
+
+**MVP Toolset**:
+The first editor tool set: select/move, arrow, rectangle, text, manual blur or pixelation, undo/redo, delete selected, copy image, and save PNG. Crop, line, ellipse, freehand pen, number markers, eraser, share menus, and AI tools are post-MVP.
+_Avoid_: Full annotation suite, design toolset
+
+**Manual Redaction**:
+The MVP privacy tool users apply by dragging over sensitive screenshot regions. The toolbar may label it Blur, but the default effect is Pixelate because it communicates stronger hiding; Blur remains available as a contextual mode. Redaction strength uses discrete choices such as light, medium, and strong with strong as the default for pixelation. Redactions remain editable objects in the editor and are flattened into the copied or saved image.
+_Avoid_: Auto-hide secrets, AI redaction
+
+**Editable Annotation**:
+An MVP annotation is an object that can be selected, moved, deleted, and minimally adjusted after creation. Text remains editable, rectangles and blur regions can be resized, arrow endpoints can be adjusted, and style modifiers apply to either the active tool or the selected object.
+_Avoid_: Flattened drawing, paint-only annotation
+
+**Edit History**:
+The editor keeps undo and redo history for capture edits and exposes visible Undo and Redo buttons in the header. Keyboard shortcuts may mirror the buttons, but the buttons themselves are part of the MVP UI.
+_Avoid_: Hidden history, undo-only editor
+
+**Keyboard-First Editing**:
+MVP editing should be efficient from the keyboard as well as the header. Required shortcuts include V for select/move, A for arrow, R for rectangle, T for text, B for blur or pixelate, capture cancel, editor deselect/cancel, undo, redo, delete selected annotation, copy image, and save PNG.
+_Avoid_: Mouse-only editor, toolbar-only workflow
+
+**Editor Escape Behavior**:
+Escape cancels the most local editor state first: in-progress drawing, text editing, or object selection. If no edit is active and nothing is selected, Escape closes the temporary editor.
+_Avoid_: Escape-to-copy, immediate close while editing
+
+**Editor Close**:
+Closing the temporary editor discards the current screenshot session immediately without an unsaved-changes prompt. Znymok treats copy and save as explicit export actions, not document persistence.
+_Avoid_: Unsaved changes prompt, auto-save on close
+
+**Tool Persistence**:
+After creating an annotation, the active tool remains selected so users can create repeated arrows, rectangles, text labels, or blur regions quickly. Users return to selection explicitly with the Select tool or V shortcut.
+_Avoid_: Auto-return to select
+
+**Shift Constraints**:
+MVP annotations support simple Shift-key constraints: arrows can constrain to horizontal, vertical, or 45-degree angles, and rectangles can constrain to squares. Smart alignment guides and snapping are post-MVP.
+_Avoid_: Smart guides, snapping system
+
+**Capture-to-Editor Flow**:
+The default MVP workflow where a region capture always opens in the compact editor before export. Instant-copy capture paths are post-MVP preferences or shortcuts, not the primary first-launch behavior.
+_Avoid_: Immediate clipboard capture, floating preview workflow
+
+**Region Capture**:
+The only MVP capture mode: the user selects a rectangular screen area of at least 6 x 6 px on the active display, meaning the display containing the mouse cursor when the hotkey is pressed. Smaller selections cancel silently and leave any existing editor open; window, full-screen, timed, scrolling, previous-area, and true multi-screen capture support are post-MVP.
+_Avoid_: Window capture, full-screen capture, scrolling capture, multi-screen capture
+
+**Temporary Editor**:
+The MVP editor is a centered, short-lived utility window for the current screenshot, not a workspace, project, library, or history view. It has a useful minimum size for tiny captures, a single header row, and at most one editor window open for the current capture task.
+_Avoid_: Screenshot workspace, project editor, screenshot library
+
+**Editor Sizing**:
+The editor opens centered on the active display, sized from the captured image plus header and padding, with a useful minimum around 720 x 480 pt and a maximum relative to the display. Users can resize the editor within constraints; small captures are centered on the canvas and large captures initially fit within the available window.
+_Avoid_: Tiny editor window, oversized editor window
+
+**Canvas Background**:
+The editor canvas around the screenshot uses a subtle checkerboard similar to Shottr, but quieter. The background helps show screenshot bounds without dominating the captured image.
+_Avoid_: Loud checkerboard, decorative background
+
+**Basic Zoom**:
+The MVP editor shows zoom percentage in the header and supports basic zoom controls such as zoom in, zoom out, and fit/reset. Complex viewport tools such as minimaps and zoom panels are post-MVP.
+_Avoid_: Minimap, complex zoom panel
+
+**Editor Header**:
+The single-row editor header contains macOS traffic lights, the application name, MVP editing tools, contextual modifiers, and export actions. Tools and actions live in the header rather than sidebars or persistent panels.
+_Avoid_: Sidebar tools, properties panel, multi-row toolbar
+
+**Contextual Modifiers**:
+Tool settings appear inline in the editor header based on the active tool. Color, fill, stroke width, font size, and blur strength use compact controls or popovers without introducing a side panel or floating properties palette.
+_Avoid_: Permanent inspector, floating modifier palette
+
+**Color Swatches**:
+MVP color controls use compact preset swatches in a header popover rather than arbitrary RGB, hex, or full system color pickers. Rectangle fill includes a none option.
+_Avoid_: Full color picker, hex input
+
+**Session Style Defaults**:
+Style choices such as arrow color, rectangle stroke, text size, and redaction strength update the active tool defaults for the current app session. Persistent style preferences are post-MVP.
+_Avoid_: Persistent default styles, one-object-only styles
+
+**Default Annotation Style**:
+MVP annotations default to a high-visibility orange-red color, a readable medium stroke, simple rectangle fill support, readable medium text, and medium-to-strong pixelation for redaction. Stroke width uses a small set of discrete choices from ultra-thin to wide, and text size uses simple choices such as small, medium, and large instead of numeric inputs.
+_Avoid_: Numeric stroke input, numeric text size input, low-contrast defaults
+
+**Rectangle Fill**:
+Rectangle annotations support a simple fill option in MVP so the compact header modifier design can handle both stroke and background color choices. Fill remains lightweight and should not become a full opacity or style system.
+_Avoid_: Advanced fill controls, opacity panel
+
+**Editor Replacement**:
+When a screenshot hotkey is pressed while an editor is open, Znymok starts a new capture and replaces the existing editor only after the new region is successfully captured. If the new capture is cancelled, the existing editor remains.
+_Avoid_: Multiple editor windows, discard-on-hotkey
+
+**MVP Export**:
+The MVP export actions are Copy Image and Save PNG. Copy Image is the primary export path, always copies the full edited screenshot result with annotations and redactions flattened, and leaves the editor open with subtle confirmation instead of closing the window. Save PNG also leaves the editor open with subtle success feedback; exported output includes only the screenshot bounds and never includes the editor checkerboard, padding, or chrome.
+_Avoid_: Share sheet, export formats, drag-out export, screenshot library, original-copy export
+
+**Menu Bar Utility**:
+Znymok MVP lives primarily as a macOS menu bar utility with global screenshot access and no persistent main app window. Dock presence is only desired while an editor window is open, if macOS behavior supports that cleanly.
+_Avoid_: Dock-first app, persistent main window
+
+**MVP Menu**:
+The menu bar menu stays minimal: Take Screenshot, Preferences, and Quit Znymok. Preferences are limited to essentials such as global shortcut configuration and possibly launch-at-login or app version details.
+_Avoid_: Settings-heavy menu, export preferences, AI settings
+
+**MVP Preferences**:
+The first settings surface is a tiny native preferences window containing only a global shortcut recorder, launch-at-login if easy, and app version or about details. Appearance, default styles, export folders, AI settings, history settings, and advanced capture options are post-MVP.
+_Avoid_: Settings dashboard, advanced preferences
+
+**Screenshot Shortcut**:
+The MVP development default global shortcut is Cmd+Shift+1 and it should be configurable in Preferences. Final public defaults can be revisited before distribution if conflicts appear.
+_Avoid_: Hard-coded shortcut
+
+**Permission Setup**:
+The MVP first-run flow is a focused permission setup window, not a broad onboarding tour. It appears only when required permissions are missing, uses a visual placeholder for a future product or marketing screenshot, and shows clear permission rows for required macOS permissions such as Screen Recording and any shortcut/accessibility permission the implementation needs.
+_Avoid_: Marketing onboarding, silent permission failure
+
+**Permission Completion**:
+When all required permissions are granted, the permission setup window shows a completed state and then closes automatically after about 1.2-1.5 seconds. Completed rows show filled checks, the title changes to a ready state such as "Znymok is ready", and an available Done action closes immediately. If the user closes the window before granting permissions, Znymok remains in the menu bar and shows the setup window again when capture is requested.
+_Avoid_: Permission nagging, abrupt close
+
+**Internal Devtools**:
+Developer-only controls required for MVP development and acceptance, used to inspect and force window states during development. Permission devtools can toggle permission row states; editor devtools can inspect annotation data, selected object state, history stack depth, and export metadata. Internal Devtools open from a small debug-only button in the bottom-right corner and appear as a dialog; they are not part of the end-user MVP surface and must not appear in release builds.
+_Avoid_: User settings, public debug UI
+
+**Save PNG**:
+The secondary MVP export path that opens the native macOS Save panel with a timestamped default PNG filename such as "Znymok 2026-05-27 14.32.08.png". Auto-save folders and export preferences are post-MVP.
+_Avoid_: Auto-save, export preferences
+
 ## Monorepo layout
 
 ```

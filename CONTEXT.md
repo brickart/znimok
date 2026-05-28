@@ -167,6 +167,7 @@ scripts/
   - `ZnymokApp.swift` — `@main` entry point; hosts the `MenuBarExtra`
   - `AppShell/` — UI-agnostic app coordinator (`AppShell`) with its production wiring (`LiveAppShell`) and the `EditorSession` model
   - `MenuBar/MenuBarContent.swift` — menu bar menu (Take Screenshot, Preferences, Quit)
+  - `Features/PermissionSetup/` — Permission Setup window: domain (`PermissionKind`), deep model (`PermissionSetupModel`), SwiftUI view, and live checker/presenter. The capture gate lives in `AppShell`.
   - `Features/Screenshot/` — screenshot capture UI and view model
   - `Services/ScreenshotService.swift` — screen capture logic
 - Built and notarized by `scripts/build-dmg.sh`; released via `.github/workflows/macos-release.yml` on `v*` tags

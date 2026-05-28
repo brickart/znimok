@@ -25,9 +25,12 @@ final class LiveAppTerminator: AppTerminating {
 
 @MainActor
 func makeLiveAppShell() -> AppShell {
-    AppShell(
+    let checker = LivePermissionChecker()
+    return AppShell(
         capture: LiveCaptureStarter(),
         preferences: LivePreferencesOpener(),
-        termination: LiveAppTerminator()
+        termination: LiveAppTerminator(),
+        permissions: checker,
+        permissionSetup: LivePermissionSetupPresenter(checker: checker)
     )
 }

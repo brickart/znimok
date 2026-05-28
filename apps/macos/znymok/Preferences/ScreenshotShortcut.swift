@@ -33,12 +33,6 @@ struct ScreenshotShortcut: Equatable, Codable, Hashable {
     let character: String
     let modifiers: ShortcutModifiers
 
-    init(keyCode: Int, character: String, modifiers: ShortcutModifiers) {
-        self.keyCode = keyCode
-        self.character = character
-        self.modifiers = modifiers
-    }
-
     /// The MVP development default: Cmd+Shift+1 (keyCode 18 is the ANSI "1" key on macOS).
     static let developmentDefault = ScreenshotShortcut(
         keyCode: 18,

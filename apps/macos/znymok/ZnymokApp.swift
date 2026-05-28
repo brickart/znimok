@@ -2,9 +2,12 @@ import SwiftUI
 
 @main
 struct ZnymokApp: App {
+    @StateObject private var shell = makeLiveAppShell()
+
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        MenuBarExtra("Znymok", systemImage: "camera.viewfinder") {
+            MenuBarContent(shell: shell)
         }
+        .menuBarExtraStyle(.menu)
     }
 }

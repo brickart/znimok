@@ -160,11 +160,13 @@ scripts/
 ## apps/macos
 
 - Swift 5 / SwiftUI, macOS 13+ deployment target
-- Single app target: **Znymok** (scheme: `Znymok`)
+- App target: **Znymok** (scheme: `Znymok`); unit-test target: **ZnymokTests** (`znymokTests/`)
 - Bundle ID: `com.znymok.app`
+- Runs as a menu bar utility (`LSUIElement`, no Dock icon)
 - Source layout inside `znymok/`:
-  - `ZnymokApp.swift` — `@main` entry point
-  - `ContentView.swift` — root view
+  - `ZnymokApp.swift` — `@main` entry point; hosts the `MenuBarExtra`
+  - `AppShell/` — UI-agnostic app coordinator (`AppShell`) with its production wiring (`LiveAppShell`) and the `EditorSession` model
+  - `MenuBar/MenuBarContent.swift` — menu bar menu (Take Screenshot, Preferences, Quit)
   - `Features/Screenshot/` — screenshot capture UI and view model
   - `Services/ScreenshotService.swift` — screen capture logic
 - Built and notarized by `scripts/build-dmg.sh`; released via `.github/workflows/macos-release.yml` on `v*` tags

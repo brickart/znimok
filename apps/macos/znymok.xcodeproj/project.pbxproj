@@ -8,25 +8,51 @@
 
 /* Begin PBXBuildFile section */
 		000000000000000000000031 /* ZnymokApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* ZnymokApp.swift */; };
-		000000000000000000000032 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000022 /* ContentView.swift */; };
 		000000000000000000000033 /* ScreenshotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ScreenshotView.swift */; };
 		000000000000000000000034 /* ScreenshotViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000024 /* ScreenshotViewModel.swift */; };
 		000000000000000000000035 /* ScreenshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000025 /* ScreenshotService.swift */; };
 		000000000000000000000036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000026 /* Assets.xcassets */; };
+		000000000000000000000111 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000101 /* AppShell.swift */; };
+		000000000000000000000112 /* EditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000102 /* EditorSession.swift */; };
+		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
+		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
+		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000142 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000010;
+			remoteInfo = Znymok;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		000000000000000000000020 /* Znymok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Znymok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000021 /* ZnymokApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokApp.swift; sourceTree = "<group>"; };
-		000000000000000000000022 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		000000000000000000000023 /* ScreenshotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotView.swift; sourceTree = "<group>"; };
 		000000000000000000000024 /* ScreenshotViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotViewModel.swift; sourceTree = "<group>"; };
 		000000000000000000000025 /* ScreenshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotService.swift; sourceTree = "<group>"; };
 		000000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000101 /* AppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShell.swift; sourceTree = "<group>"; };
+		000000000000000000000102 /* EditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSession.swift; sourceTree = "<group>"; };
+		000000000000000000000103 /* LiveAppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAppShell.swift; sourceTree = "<group>"; };
+		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
+		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		000000000000000000000012 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000000000133 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -40,6 +66,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000004 /* znymok */,
+				000000000000000000000123 /* znymokTests */,
 				000000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -48,6 +75,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000020 /* Znymok.app */,
+				000000000000000000000105 /* ZnymokTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -56,7 +84,8 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000021 /* ZnymokApp.swift */,
-				000000000000000000000022 /* ContentView.swift */,
+				000000000000000000000121 /* AppShell */,
+				000000000000000000000122 /* MenuBar */,
 				000000000000000000000005 /* Features */,
 				000000000000000000000007 /* Services */,
 				000000000000000000000026 /* Assets.xcassets */,
@@ -89,6 +118,32 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		000000000000000000000121 /* AppShell */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000101 /* AppShell.swift */,
+				000000000000000000000102 /* EditorSession.swift */,
+				000000000000000000000103 /* LiveAppShell.swift */,
+			);
+			path = AppShell;
+			sourceTree = "<group>";
+		};
+		000000000000000000000122 /* MenuBar */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000104 /* MenuBarContent.swift */,
+			);
+			path = MenuBar;
+			sourceTree = "<group>";
+		};
+		000000000000000000000123 /* znymokTests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000106 /* AppShellTests.swift */,
+			);
+			path = znymokTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -109,6 +164,24 @@
 			productReference = 000000000000000000000020 /* Znymok.app */;
 			productType = "com.apple.product-type.application";
 		};
+		000000000000000000000131 /* ZnymokTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000151 /* Build configuration list for PBXNativeTarget "ZnymokTests" */;
+			buildPhases = (
+				000000000000000000000132 /* Sources */,
+				000000000000000000000133 /* Frameworks */,
+				000000000000000000000134 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000141 /* PBXTargetDependency */,
+			);
+			name = ZnymokTests;
+			productName = ZnymokTests;
+			productReference = 000000000000000000000105 /* ZnymokTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -121,6 +194,10 @@
 				TargetAttributes = {
 					000000000000000000000010 = {
 						CreatedOnToolsVersion = 15.3;
+					};
+					000000000000000000000131 = {
+						CreatedOnToolsVersion = 15.3;
+						TestTargetID = 000000000000000000000010;
 					};
 				};
 			};
@@ -138,6 +215,7 @@
 			projectRoot = "";
 			targets = (
 				000000000000000000000010 /* Znymok */,
+				000000000000000000000131 /* ZnymokTests */,
 			);
 		};
 /* End PBXProject section */
@@ -151,6 +229,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		000000000000000000000134 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -159,14 +244,33 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000031 /* ZnymokApp.swift in Sources */,
-				000000000000000000000032 /* ContentView.swift in Sources */,
+				000000000000000000000111 /* AppShell.swift in Sources */,
+				000000000000000000000112 /* EditorSession.swift in Sources */,
+				000000000000000000000113 /* LiveAppShell.swift in Sources */,
+				000000000000000000000114 /* MenuBarContent.swift in Sources */,
 				000000000000000000000033 /* ScreenshotView.swift in Sources */,
 				000000000000000000000034 /* ScreenshotViewModel.swift in Sources */,
 				000000000000000000000035 /* ScreenshotService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		000000000000000000000132 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000116 /* AppShellTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000141 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000010 /* Znymok */;
+			targetProxy = 000000000000000000000142 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		000000000000000000000041 /* Debug */ = {
@@ -180,6 +284,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				INFOPLIST_KEY_NSScreenCaptureUsageDescription = "Znymok needs access to record your screen to take screenshots.";
@@ -207,6 +312,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				INFOPLIST_KEY_NSScreenCaptureUsageDescription = "Znymok needs access to record your screen to take screenshots.";
@@ -340,6 +446,42 @@
 			};
 			name = Release;
 		};
+		000000000000000000000152 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.znymok.app.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Znymok.app/Contents/MacOS/Znymok";
+			};
+			name = Debug;
+		};
+		000000000000000000000153 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.znymok.app.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Znymok.app/Contents/MacOS/Znymok";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -357,6 +499,15 @@
 			buildConfigurations = (
 				000000000000000000000051 /* Debug */,
 				000000000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000151 /* Build configuration list for PBXNativeTarget "ZnymokTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000152 /* Debug */,
+				000000000000000000000153 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

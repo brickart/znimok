@@ -17,6 +17,9 @@
 		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
 		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
 		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
+		000000000000000000000211 /* RegionCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* RegionCapture.swift */; };
+		000000000000000000000212 /* CaptureOverlayWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* CaptureOverlayWindow.swift */; };
+		000000000000000000000213 /* RegionCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* RegionCaptureTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,6 +45,9 @@
 		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
+		000000000000000000000201 /* RegionCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCapture.swift; sourceTree = "<group>"; };
+		000000000000000000000202 /* CaptureOverlayWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureOverlayWindow.swift; sourceTree = "<group>"; };
+		000000000000000000000203 /* RegionCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,6 +92,7 @@
 				000000000000000000000021 /* ZnymokApp.swift */,
 				000000000000000000000121 /* AppShell */,
 				000000000000000000000122 /* MenuBar */,
+				000000000000000000000221 /* Capture */,
 				000000000000000000000005 /* Features */,
 				000000000000000000000007 /* Services */,
 				000000000000000000000026 /* Assets.xcassets */,
@@ -118,6 +125,15 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
+		000000000000000000000221 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000201 /* RegionCapture.swift */,
+				000000000000000000000202 /* CaptureOverlayWindow.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
 		000000000000000000000121 /* AppShell */ = {
 			isa = PBXGroup;
 			children = (
@@ -140,6 +156,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000106 /* AppShellTests.swift */,
+				000000000000000000000203 /* RegionCaptureTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -248,6 +265,8 @@
 				000000000000000000000112 /* EditorSession.swift in Sources */,
 				000000000000000000000113 /* LiveAppShell.swift in Sources */,
 				000000000000000000000114 /* MenuBarContent.swift in Sources */,
+				000000000000000000000211 /* RegionCapture.swift in Sources */,
+				000000000000000000000212 /* CaptureOverlayWindow.swift in Sources */,
 				000000000000000000000033 /* ScreenshotView.swift in Sources */,
 				000000000000000000000034 /* ScreenshotViewModel.swift in Sources */,
 				000000000000000000000035 /* ScreenshotService.swift in Sources */,
@@ -259,6 +278,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000116 /* AppShellTests.swift in Sources */,
+				000000000000000000000213 /* RegionCaptureTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

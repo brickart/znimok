@@ -1,4 +1,4 @@
-import Foundation
+import CoreGraphics
 
 enum RegionCaptureResult: Equatable {
     case success(region: CGRect)
@@ -39,6 +39,7 @@ final class RegionCaptureSession {
         return .success(region: region)
     }
 
+    @discardableResult
     func cancel() -> RegionCaptureResult {
         dragStart = nil
         currentRegion = nil

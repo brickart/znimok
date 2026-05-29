@@ -17,6 +17,14 @@
 		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
 		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
 		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
+		000000000000000000000211 /* AppComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* AppComponents.swift */; };
+		000000000000000000000212 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* EditorView.swift */; };
+		000000000000000000000213 /* EditorHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* EditorHeader.swift */; };
+		000000000000000000000214 /* CheckerboardCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* CheckerboardCanvas.swift */; };
+		000000000000000000000215 /* EditorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000205 /* EditorWindowController.swift */; };
+		000000000000000000000216 /* LiveEditorHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000206 /* LiveEditorHost.swift */; };
+		000000000000000000000217 /* EditorDevTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000207 /* EditorDevTools.swift */; };
+		000000000000000000000218 /* EditorWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000208 /* EditorWindowControllerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,6 +50,14 @@
 		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
+		000000000000000000000201 /* AppComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppComponents.swift; sourceTree = "<group>"; };
+		000000000000000000000202 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		000000000000000000000203 /* EditorHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorHeader.swift; sourceTree = "<group>"; };
+		000000000000000000000204 /* CheckerboardCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckerboardCanvas.swift; sourceTree = "<group>"; };
+		000000000000000000000205 /* EditorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWindowController.swift; sourceTree = "<group>"; };
+		000000000000000000000206 /* LiveEditorHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveEditorHost.swift; sourceTree = "<group>"; };
+		000000000000000000000207 /* EditorDevTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorDevTools.swift; sourceTree = "<group>"; };
+		000000000000000000000208 /* EditorWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWindowControllerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,6 +113,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000006 /* Screenshot */,
+				000000000000000000000220 /* Editor */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -108,6 +125,19 @@
 				000000000000000000000024 /* ScreenshotViewModel.swift */,
 			);
 			path = Screenshot;
+			sourceTree = "<group>";
+		};
+		000000000000000000000220 /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000202 /* EditorView.swift */,
+				000000000000000000000203 /* EditorHeader.swift */,
+				000000000000000000000204 /* CheckerboardCanvas.swift */,
+				000000000000000000000205 /* EditorWindowController.swift */,
+				000000000000000000000206 /* LiveEditorHost.swift */,
+				000000000000000000000207 /* EditorDevTools.swift */,
+			);
+			path = Editor;
 			sourceTree = "<group>";
 		};
 		000000000000000000000007 /* Services */ = {
@@ -124,6 +154,7 @@
 				000000000000000000000101 /* AppShell.swift */,
 				000000000000000000000102 /* EditorSession.swift */,
 				000000000000000000000103 /* LiveAppShell.swift */,
+				000000000000000000000201 /* AppComponents.swift */,
 			);
 			path = AppShell;
 			sourceTree = "<group>";
@@ -140,6 +171,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000106 /* AppShellTests.swift */,
+				000000000000000000000208 /* EditorWindowControllerTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -251,6 +283,13 @@
 				000000000000000000000033 /* ScreenshotView.swift in Sources */,
 				000000000000000000000034 /* ScreenshotViewModel.swift in Sources */,
 				000000000000000000000035 /* ScreenshotService.swift in Sources */,
+				000000000000000000000211 /* AppComponents.swift in Sources */,
+				000000000000000000000212 /* EditorView.swift in Sources */,
+				000000000000000000000213 /* EditorHeader.swift in Sources */,
+				000000000000000000000214 /* CheckerboardCanvas.swift in Sources */,
+				000000000000000000000215 /* EditorWindowController.swift in Sources */,
+				000000000000000000000216 /* LiveEditorHost.swift in Sources */,
+				000000000000000000000217 /* EditorDevTools.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -259,6 +298,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000116 /* AppShellTests.swift in Sources */,
+				000000000000000000000218 /* EditorWindowControllerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

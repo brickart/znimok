@@ -1,11 +1,35 @@
 import AppKit
 import SwiftUI
 
-/// Production `CaptureStarting`. The Region Capture slice replaces the body with the real
-/// overlay-and-selection flow that, on success, calls `AppShell.presentEditor(_:)`.
+/// Production CaptureStarting. Uses a CaptureOverlayWindow on the display containing the mouse
+/// cursor, captures the selected region via ScreenshotService, and reports success via
+/// onCaptureSuccess so AppShell can open the Temporary Editor.
 final class LiveCaptureStarter: CaptureStarting {
+    var onCaptureSuccess: ((EditorSession) -> Void)?
+    private var overlayWindow: CaptureOverlayWindow?
+    private let screenshotService = ScreenshotService()
+
     func startCapture() {
-        // Region Capture integration point.
+        let mouseLocation = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) })
+                     ?? NSScreen.main
+                     ?? NSScreen.screens[0]
+
+        let overlay = CaptureOverlayWindow(
+            screen: screen,
+            onSuccess: { [weak self] region in
+                guard let self else { return }
+                // Small delay so the overlay fully dismisses before CGWindowListCreateImage reads
+                // the display. Without it, the overlay itself may appear in the captured image.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    guard let image = self.screenshotService.captureRegion(region, on: screen) else { return }
+                    self.onCaptureSuccess?(EditorSession(image: image))
+                }
+            },
+            onCancel: { /* cancelled or too-small — existing editor unchanged */ }
+        )
+        overlayWindow = overlay
+        overlay.makeKeyAndOrderFront(nil)
     }
 }
 
@@ -34,7 +58,7 @@ final class LivePreferencesOpener: PreferencesOpening {
     }
 }
 
-/// Production `AppTerminating` backed by the shared application instance.
+/// Production AppTerminating backed by the shared application instance.
 final class LiveAppTerminator: AppTerminating {
     func terminate() {
         NSApplication.shared.terminate(nil)
@@ -45,11 +69,16 @@ final class LiveAppTerminator: AppTerminating {
 func makeLiveAppShell() -> AppShell {
     let preferencesModel = PreferencesModel(store: UserDefaultsShortcutStore())
     let checker = LivePermissionChecker()
-    return AppShell(
-        capture: LiveCaptureStarter(),
+    let capture = LiveCaptureStarter()
+    let shell = AppShell(
+        capture: capture,
         preferences: LivePreferencesOpener(model: preferencesModel),
         termination: LiveAppTerminator(),
         permissions: checker,
         permissionSetup: LivePermissionSetupPresenter(checker: checker)
     )
+    capture.onCaptureSuccess = { [weak shell] session in
+        shell?.presentEditor(session)
+    }
+    return shell
 }

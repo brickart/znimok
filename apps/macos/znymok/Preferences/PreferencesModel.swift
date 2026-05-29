@@ -1,11 +1,10 @@
 import Combine
 
-/// Backs the MVP Preferences surface. Owns the current Screenshot Shortcut, validates and persists
-/// changes, and exposes a reset to the development default.
+/// Owns the configured Screenshot Shortcut, validates and persists changes, and exposes a reset
+/// to the development default.
 ///
 /// Deliberately AppKit-free so the configuration contract can be unit-tested without driving the
-/// native recorder or registering a real global hotkey. MVP Preferences stays limited to the
-/// shortcut; appearance, export, AI, and history settings are out of scope.
+/// native recorder or registering a real global hotkey.
 final class PreferencesModel: ObservableObject {
     @Published private(set) var screenshotShortcut: ScreenshotShortcut
 
@@ -26,7 +25,7 @@ final class PreferencesModel: ObservableObject {
         return true
     }
 
-    /// Restores the Cmd+Shift+1 development default and persists it.
+    /// Restores the development default shortcut and persists it.
     func resetToDefault() {
         screenshotShortcut = .developmentDefault
         store.save(.developmentDefault)

@@ -8,8 +8,7 @@ protocol ShortcutStoring {
     func save(_ shortcut: ScreenshotShortcut)
 }
 
-/// `ShortcutStoring` backed by `UserDefaults` — enough persistence to survive an app restart
-/// without introducing a settings file or database for the MVP.
+/// `ShortcutStoring` backed by `UserDefaults`, sufficient for persisting the shortcut across app restarts.
 final class UserDefaultsShortcutStore: ShortcutStoring {
     private let defaults: UserDefaults
     private let key: String

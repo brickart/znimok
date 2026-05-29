@@ -31,7 +31,6 @@ final class LivePreferencesOpener: PreferencesOpening {
         NSApp.activate(ignoringOtherApps: true)
         windowController?.window?.center()
         windowController?.showWindow(nil)
-        windowController?.window?.makeKeyAndOrderFront(nil)
     }
 }
 

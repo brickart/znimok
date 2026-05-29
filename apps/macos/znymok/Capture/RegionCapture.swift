@@ -1,7 +1,5 @@
 import Foundation
 
-let regionCaptureMinimumSize: CGFloat = 6.0
-
 enum RegionCaptureResult: Equatable {
     case success(region: CGRect)
     case cancelled
@@ -13,6 +11,7 @@ enum RegionCaptureResult: Equatable {
 /// The live overlay wiring lives in CaptureOverlayWindow.
 @MainActor
 final class RegionCaptureSession {
+    private static let minimumSize: CGFloat = 6
     private(set) var currentRegion: CGRect?
     private var dragStart: CGPoint?
 
@@ -33,8 +32,8 @@ final class RegionCaptureSession {
         let region = CGRect.fromCorners(start, point)
         dragStart = nil
         currentRegion = nil
-        guard region.width >= regionCaptureMinimumSize,
-              region.height >= regionCaptureMinimumSize else {
+        guard region.width >= Self.minimumSize,
+              region.height >= Self.minimumSize else {
             return .cancelled
         }
         return .success(region: region)

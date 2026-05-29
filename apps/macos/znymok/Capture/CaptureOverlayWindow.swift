@@ -39,13 +39,11 @@ final class CaptureOverlayWindow: NSWindow {
     }
 
     private func finalizeDrag(at point: CGPoint) {
-        switch session.endDrag(at: point) {
-        case .success(let region):
-            orderOut(nil)
-            onSuccess(region)
-        case .cancelled:
-            orderOut(nil)
-            onCancel()
+        let result = session.endDrag(at: point)
+        orderOut(nil)
+        switch result {
+        case .success(let region): onSuccess(region)
+        case .cancelled: onCancel()
         }
     }
 
@@ -79,15 +77,14 @@ private final class CaptureOverlayView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         // Even-odd winding: the selection rect is a hole in the dim overlay so the
         // real screen content shows through the transparent window beneath.
+        let activeRegion = session.currentRegion.flatMap { $0.isEmpty ? nil : $0 }
         let path = NSBezierPath(rect: bounds)
-        if let region = session.currentRegion, !region.isEmpty {
-            path.append(NSBezierPath(rect: region))
-        }
+        if let region = activeRegion { path.append(NSBezierPath(rect: region)) }
         path.windingRule = .evenOdd
         NSColor.black.withAlphaComponent(0.45).setFill()
         path.fill()
 
-        if let region = session.currentRegion, !region.isEmpty {
+        if let region = activeRegion {
             drawSelectionBorder(region)
             drawDimensions(for: region)
         }
@@ -103,7 +100,7 @@ private final class CaptureOverlayView: NSView {
     private func drawDimensions(for region: CGRect) {
         let w = Int(region.width.rounded())
         let h = Int(region.height.rounded())
-        let label = String(w) + " x " + String(h)
+        let label = "\(w) x \(h)"
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedSystemFont(ofSize: 11, weight: .medium),
             .foregroundColor: NSColor.white,
@@ -140,8 +137,10 @@ private final class CaptureOverlayView: NSView {
         needsDisplay = true
     }
 
+    private static let escapeKeyCode: UInt16 = 53
+
     override func keyDown(with event: NSEvent) {
-        guard event.keyCode == 53 else { super.keyDown(with: event); return }
+        guard event.keyCode == Self.escapeKeyCode else { super.keyDown(with: event); return }
         onCancel?()
     }
 }

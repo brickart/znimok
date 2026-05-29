@@ -45,7 +45,6 @@ final class PermissionSetupModel: ObservableObject {
     static let defaultAutoCloseDelay: TimeInterval = 1.35
 
     init(
-        required: [PermissionKind] = PermissionKind.allCases,
         checker: PermissionChecking,
         scheduler: CompletionScheduler,
         autoCloseDelay: TimeInterval = PermissionSetupModel.defaultAutoCloseDelay,
@@ -55,7 +54,7 @@ final class PermissionSetupModel: ObservableObject {
         self.scheduler = scheduler
         self.autoCloseDelay = autoCloseDelay
         self.onClose = onClose
-        self.rows = required.map { PermissionRow(kind: $0, status: checker.status(of: $0)) }
+        self.rows = PermissionKind.allCases.map { PermissionRow(kind: $0, status: checker.status(of: $0)) }
         self.phase = .requesting
         evaluateCompletion()
     }

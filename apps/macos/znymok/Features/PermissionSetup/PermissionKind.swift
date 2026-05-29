@@ -35,7 +35,6 @@ enum PermissionStatus: Equatable {
     case checking
     /// The permission has not been granted; capture stays gated.
     case missing
-    /// The permission is granted.
     case granted
 }
 

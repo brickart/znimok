@@ -39,11 +39,9 @@ final class RegionCaptureSession {
         return .success(region: region)
     }
 
-    @discardableResult
-    func cancel() -> RegionCaptureResult {
+    func cancel() {
         dragStart = nil
         currentRegion = nil
-        return .cancelled
     }
 }
 

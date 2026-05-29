@@ -81,23 +81,16 @@ final class RegionCaptureTests: XCTestCase {
         XCTAssertNil(session.currentRegion)
     }
 
-    func test_cancel_returnsCancelled() {
-        let session = RegionCaptureSession()
-        session.startDrag(at: CGPoint(x: 0, y: 0))
-        let result = session.cancel()
-        XCTAssertEqual(result, .cancelled)
-    }
-
     func test_cancel_clearsCurrentRegion() {
         let session = RegionCaptureSession()
         session.startDrag(at: CGPoint(x: 0, y: 0))
-        _ = session.cancel()
+        session.cancel()
         XCTAssertNil(session.currentRegion)
     }
 
-    func test_cancelWithoutDrag_returnsCancelled() {
+    func test_cancel_withoutDragInProgress_leavesRegionNil() {
         let session = RegionCaptureSession()
-        let result = session.cancel()
-        XCTAssertEqual(result, .cancelled)
+        session.cancel()
+        XCTAssertNil(session.currentRegion)
     }
 }

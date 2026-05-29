@@ -29,7 +29,6 @@ final class CaptureOverlayWindow: NSWindow {
         isOpaque = false
         hasShadow = false
         backgroundColor = .clear
-        ignoresMouseEvents = false
         acceptsMouseMovedEvents = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let overlay = CaptureOverlayView(session: session)
@@ -48,7 +47,7 @@ final class CaptureOverlayWindow: NSWindow {
     }
 
     private func cancelCapture() {
-        _ = session.cancel()
+        session.cancel()
         orderOut(nil)
         onCancel()
     }
@@ -84,10 +83,9 @@ private final class CaptureOverlayView: NSView {
         NSColor.black.withAlphaComponent(0.45).setFill()
         path.fill()
 
-        if let region = activeRegion {
-            drawSelectionBorder(region)
-            drawDimensions(for: region)
-        }
+        guard let region = activeRegion else { return }
+        drawSelectionBorder(region)
+        drawDimensions(for: region)
     }
 
     private func drawSelectionBorder(_ region: CGRect) {

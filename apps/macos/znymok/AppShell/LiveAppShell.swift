@@ -44,9 +44,12 @@ final class LiveAppTerminator: AppTerminating {
 @MainActor
 func makeLiveAppShell() -> AppShell {
     let preferencesModel = PreferencesModel(store: UserDefaultsShortcutStore())
+    let checker = LivePermissionChecker()
     return AppShell(
         capture: LiveCaptureStarter(),
         preferences: LivePreferencesOpener(model: preferencesModel),
-        termination: LiveAppTerminator()
+        termination: LiveAppTerminator(),
+        permissions: checker,
+        permissionSetup: LivePermissionSetupPresenter(checker: checker)
     )
 }

@@ -17,12 +17,17 @@
 		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
 		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
 		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
-		000000000000000000000211 /* ScreenshotShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* ScreenshotShortcut.swift */; };
-		000000000000000000000212 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* ShortcutStore.swift */; };
-		000000000000000000000213 /* PreferencesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* PreferencesModel.swift */; };
-		000000000000000000000214 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* PreferencesView.swift */; };
-		000000000000000000000215 /* ScreenshotShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000205 /* ScreenshotShortcutTests.swift */; };
-		000000000000000000000216 /* PreferencesModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000206 /* PreferencesModelTests.swift */; };
+		000000000000000000000211 /* PermissionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* PermissionKind.swift */; };
+		000000000000000000000212 /* PermissionSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* PermissionSetupModel.swift */; };
+		000000000000000000000213 /* PermissionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* PermissionSetupView.swift */; };
+		000000000000000000000214 /* LivePermissionSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* LivePermissionSetup.swift */; };
+		000000000000000000000216 /* PermissionSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000206 /* PermissionSetupTests.swift */; };
+		000000000000000000000311 /* ScreenshotShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000301 /* ScreenshotShortcut.swift */; };
+		000000000000000000000312 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000302 /* ShortcutStore.swift */; };
+		000000000000000000000313 /* PreferencesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000303 /* PreferencesModel.swift */; };
+		000000000000000000000314 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000304 /* PreferencesView.swift */; };
+		000000000000000000000315 /* ScreenshotShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000305 /* ScreenshotShortcutTests.swift */; };
+		000000000000000000000316 /* PreferencesModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000306 /* PreferencesModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,12 +53,17 @@
 		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
-		000000000000000000000201 /* ScreenshotShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcut.swift; sourceTree = "<group>"; };
-		000000000000000000000202 /* ShortcutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStore.swift; sourceTree = "<group>"; };
-		000000000000000000000203 /* PreferencesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModel.swift; sourceTree = "<group>"; };
-		000000000000000000000204 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
-		000000000000000000000205 /* ScreenshotShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutTests.swift; sourceTree = "<group>"; };
-		000000000000000000000206 /* PreferencesModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModelTests.swift; sourceTree = "<group>"; };
+		000000000000000000000201 /* PermissionKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionKind.swift; sourceTree = "<group>"; };
+		000000000000000000000202 /* PermissionSetupModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupModel.swift; sourceTree = "<group>"; };
+		000000000000000000000203 /* PermissionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupView.swift; sourceTree = "<group>"; };
+		000000000000000000000204 /* LivePermissionSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePermissionSetup.swift; sourceTree = "<group>"; };
+		000000000000000000000206 /* PermissionSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupTests.swift; sourceTree = "<group>"; };
+		000000000000000000000301 /* ScreenshotShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcut.swift; sourceTree = "<group>"; };
+		000000000000000000000302 /* ShortcutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStore.swift; sourceTree = "<group>"; };
+		000000000000000000000303 /* PreferencesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModel.swift; sourceTree = "<group>"; };
+		000000000000000000000304 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
+		000000000000000000000305 /* ScreenshotShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutTests.swift; sourceTree = "<group>"; };
+		000000000000000000000306 /* PreferencesModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,6 +120,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000006 /* Screenshot */,
+				000000000000000000000221 /* PermissionSetup */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -152,10 +163,10 @@
 		000000000000000000000220 /* Preferences */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000201 /* ScreenshotShortcut.swift */,
-				000000000000000000000202 /* ShortcutStore.swift */,
-				000000000000000000000203 /* PreferencesModel.swift */,
-				000000000000000000000204 /* PreferencesView.swift */,
+				000000000000000000000301 /* ScreenshotShortcut.swift */,
+				000000000000000000000302 /* ShortcutStore.swift */,
+				000000000000000000000303 /* PreferencesModel.swift */,
+				000000000000000000000304 /* PreferencesView.swift */,
 			);
 			path = Preferences;
 			sourceTree = "<group>";
@@ -164,10 +175,22 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000106 /* AppShellTests.swift */,
-				000000000000000000000205 /* ScreenshotShortcutTests.swift */,
-				000000000000000000000206 /* PreferencesModelTests.swift */,
+				000000000000000000000305 /* ScreenshotShortcutTests.swift */,
+				000000000000000000000306 /* PreferencesModelTests.swift */,
+				000000000000000000000206 /* PermissionSetupTests.swift */,
 			);
 			path = znymokTests;
+			sourceTree = "<group>";
+		};
+		000000000000000000000221 /* PermissionSetup */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000201 /* PermissionKind.swift */,
+				000000000000000000000202 /* PermissionSetupModel.swift */,
+				000000000000000000000203 /* PermissionSetupView.swift */,
+				000000000000000000000204 /* LivePermissionSetup.swift */,
+			);
+			path = PermissionSetup;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -274,10 +297,14 @@
 				000000000000000000000112 /* EditorSession.swift in Sources */,
 				000000000000000000000113 /* LiveAppShell.swift in Sources */,
 				000000000000000000000114 /* MenuBarContent.swift in Sources */,
-				000000000000000000000211 /* ScreenshotShortcut.swift in Sources */,
-				000000000000000000000212 /* ShortcutStore.swift in Sources */,
-				000000000000000000000213 /* PreferencesModel.swift in Sources */,
-				000000000000000000000214 /* PreferencesView.swift in Sources */,
+				000000000000000000000211 /* PermissionKind.swift in Sources */,
+				000000000000000000000212 /* PermissionSetupModel.swift in Sources */,
+				000000000000000000000213 /* PermissionSetupView.swift in Sources */,
+				000000000000000000000214 /* LivePermissionSetup.swift in Sources */,
+				000000000000000000000311 /* ScreenshotShortcut.swift in Sources */,
+				000000000000000000000312 /* ShortcutStore.swift in Sources */,
+				000000000000000000000313 /* PreferencesModel.swift in Sources */,
+				000000000000000000000314 /* PreferencesView.swift in Sources */,
 				000000000000000000000033 /* ScreenshotView.swift in Sources */,
 				000000000000000000000034 /* ScreenshotViewModel.swift in Sources */,
 				000000000000000000000035 /* ScreenshotService.swift in Sources */,
@@ -289,8 +316,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000116 /* AppShellTests.swift in Sources */,
-				000000000000000000000215 /* ScreenshotShortcutTests.swift in Sources */,
-				000000000000000000000216 /* PreferencesModelTests.swift in Sources */,
+				000000000000000000000315 /* ScreenshotShortcutTests.swift in Sources */,
+				000000000000000000000316 /* PreferencesModelTests.swift in Sources */,
+				000000000000000000000216 /* PermissionSetupTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

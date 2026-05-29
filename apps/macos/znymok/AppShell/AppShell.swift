@@ -16,6 +16,12 @@ protocol AppTerminating: AnyObject {
     func terminate()
 }
 
+/// Opens the focused Permission Setup window. The Permission Setup slice provides the real window;
+/// faked in tests.
+protocol PermissionSetupPresenting: AnyObject {
+    func presentPermissionSetup()
+}
+
 /// The app-level coordination point for the Menu Bar Utility.
 ///
 /// `AppShell` owns the MVP Menu actions (Take Screenshot, Preferences, Quit Znymok) and the lifecycle
@@ -29,16 +35,38 @@ final class AppShell: ObservableObject {
     private let capture: CaptureStarting
     private let preferences: PreferencesOpening
     private let termination: AppTerminating
+    private let permissions: PermissionChecking
+    private let permissionSetup: PermissionSetupPresenting
 
-    init(capture: CaptureStarting, preferences: PreferencesOpening, termination: AppTerminating) {
+    init(
+        capture: CaptureStarting,
+        preferences: PreferencesOpening,
+        termination: AppTerminating,
+        permissions: PermissionChecking,
+        permissionSetup: PermissionSetupPresenting
+    ) {
         self.capture = capture
         self.preferences = preferences
         self.termination = termination
+        self.permissions = permissions
+        self.permissionSetup = permissionSetup
     }
 
     /// Routes a "Take Screenshot" request into the Capture-to-Editor Flow.
+    ///
+    /// Capture is gated on the required macOS permissions: if any is missing, this opens Permission
+    /// Setup instead of starting Region Capture, so a blocked capture is explained rather than failing
+    /// silently. A later request while permissions are still missing simply opens Permission Setup again.
     func takeScreenshot() {
+        guard requiredPermissionsGranted else {
+            permissionSetup.presentPermissionSetup()
+            return
+        }
         capture.startCapture()
+    }
+
+    private var requiredPermissionsGranted: Bool {
+        PermissionKind.allCases.allSatisfy { permissions.status(of: $0) == .granted }
     }
 
     /// Routes a "Preferences" request to the preferences surface.

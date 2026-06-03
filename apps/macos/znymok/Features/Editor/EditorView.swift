@@ -7,7 +7,7 @@ struct EditorView: View {
     let session: EditorSession
     @State private var zoomLevel: CGFloat = 1.0
     @StateObject private var canvas = AnnotationCanvas()
-    @State private var arrowDragStart: CGPoint? = nil
+    @State private var isArrowDragActive = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -28,20 +28,16 @@ struct EditorView: View {
     private var arrowCreationGesture: some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .local)
             .onChanged { value in
-                guard canvas.activeTool == .arrow else { return }
-                if arrowDragStart == nil { arrowDragStart = value.startLocation }
+                guard !isArrowDragActive, canvas.activeTool == .arrow else { return }
+                isArrowDragActive = true
             }
             .onEnded { value in
-                guard canvas.activeTool == .arrow, let start = arrowDragStart else {
-                    arrowDragStart = nil
-                    return
-                }
-                let arrow = Annotation(
-                    geometry: .arrow(start: start, end: value.location),
+                defer { isArrowDragActive = false }
+                guard canvas.activeTool == .arrow, isArrowDragActive else { return }
+                canvas.add(Annotation(
+                    geometry: .arrow(start: value.startLocation, end: value.location),
                     style: canvas.currentStyle
-                )
-                canvas.add(arrow)
-                arrowDragStart = nil
+                ))
             }
     }
 }

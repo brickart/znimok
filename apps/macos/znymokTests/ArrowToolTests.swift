@@ -23,18 +23,6 @@ final class ArrowToolTests: XCTestCase {
         XCTAssertEqual(canvas.annotations[0].geometry, .arrow(start: start, end: end))
     }
 
-    func test_arrowCreation_storesExactEndpoints() {
-        let start = CGPoint(x: 5, y: 15)
-        let end = CGPoint(x: 200, y: 150)
-        let arrow = Annotation(geometry: .arrow(start: start, end: end))
-        canvas.add(arrow)
-        guard case .arrow(let s, let e) = canvas.annotations[0].geometry else {
-            return XCTFail("Expected arrow geometry")
-        }
-        XCTAssertEqual(s, start)
-        XCTAssertEqual(e, end)
-    }
-
     func test_arrowCreation_isSelectedAfterAdd() {
         let arrow = Annotation(geometry: .arrow(start: .zero, end: CGPoint(x: 50, y: 50)))
         canvas.add(arrow)

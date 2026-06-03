@@ -44,6 +44,8 @@
 		000000000000000000000613 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000603 /* Annotation.swift */; };
 		000000000000000000000614 /* AnnotationCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000604 /* AnnotationCanvas.swift */; };
 		000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000605 /* AnnotationCanvasTests.swift */; };
+		000000000000000000000711 /* ManualRedactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* ManualRedactionView.swift */; };
+		000000000000000000000715 /* ManualRedactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000705 /* ManualRedactionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,6 +98,8 @@
 		000000000000000000000603 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
 		000000000000000000000604 /* AnnotationCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvas.swift; sourceTree = "<group>"; };
 		000000000000000000000605 /* AnnotationCanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvasTests.swift; sourceTree = "<group>"; };
+		000000000000000000000701 /* ManualRedactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionView.swift; sourceTree = "<group>"; };
+		000000000000000000000705 /* ManualRedactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -235,6 +239,7 @@
 				000000000000000000000505 /* EditorWindowController.swift */,
 				000000000000000000000506 /* LiveEditorHost.swift */,
 				000000000000000000000507 /* EditorDevTools.swift */,
+				000000000000000000000701 /* ManualRedactionView.swift */,
 				000000000000000000000620 /* Annotations */,
 			);
 			path = Editor;
@@ -261,6 +266,7 @@
 				000000000000000000000403 /* RegionCaptureTests.swift */,
 				000000000000000000000508 /* EditorWindowControllerTests.swift */,
 				000000000000000000000605 /* AnnotationCanvasTests.swift */,
+				000000000000000000000705 /* ManualRedactionTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -393,6 +399,7 @@
 				000000000000000000000612 /* AnnotationStyle.swift in Sources */,
 				000000000000000000000613 /* Annotation.swift in Sources */,
 				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
+				000000000000000000000711 /* ManualRedactionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +414,7 @@
 				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
 				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
 				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
+				000000000000000000000715 /* ManualRedactionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

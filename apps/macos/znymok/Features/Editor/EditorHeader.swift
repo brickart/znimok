@@ -2,15 +2,16 @@ import SwiftUI
 
 /// The compact single-row Editor Header (PRD user story #33–#34).
 ///
-/// Layout left-to-right: traffic-light clearance pad · app name · tool placeholders ·
+/// Layout left-to-right: traffic-light clearance pad · app name · tools ·
+/// contextual modifiers (blur mode/strength when Blur is active) ·
 /// flexible spacer · Undo/Redo · zoom controls · Copy Image · Save PNG.
 /// No sidebars, no multi-row toolbar, no persistent inspector panel (PRD #35).
 struct EditorHeader: View {
+    @ObservedObject var canvas: AnnotationCanvas
     @Binding var zoomLevel: CGFloat
 
     var body: some View {
         HStack(spacing: 6) {
-            // Clear the traffic-light buttons (full-size content view style).
             Spacer().frame(width: 72)
 
             Text("Znymok")
@@ -18,12 +19,16 @@ struct EditorHeader: View {
 
             divider()
 
-            // MVP tool placeholders — disabled until annotation slices are implemented.
-            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)")
-            toolButton("arrow.right",                        tip: "Arrow (A)")
-            toolButton("rectangle",                          tip: "Rectangle (R)")
-            toolButton("textformat",                         tip: "Text (T)")
-            toolButton("drop.fill",                          tip: "Blur (B)")
+            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)", tool: .selectMove)
+            toolButton("arrow.right",                        tip: "Arrow (A)",         tool: .arrow)
+            toolButton("rectangle",                          tip: "Rectangle (R)",     tool: .rectangle)
+            toolButton("textformat",                         tip: "Text (T)",          tool: .text)
+            toolButton("drop.fill",                          tip: "Blur (B)",          tool: .blur)
+
+            if canvas.activeTool == .blur {
+                divider()
+                blurContextualControls
+            }
 
             Spacer()
 
@@ -65,12 +70,63 @@ struct EditorHeader: View {
         .buttonStyle(.borderless)
     }
 
+    @ViewBuilder
+    private var blurContextualControls: some View {
+        Picker("Mode", selection: modeBinding) {
+            Text("Pixelate").tag(RedactionMode.pixelate)
+            Text("Blur").tag(RedactionMode.blur)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 120)
+        .help("Redaction mode")
+
+        Picker("Strength", selection: strengthBinding) {
+            Text("L").tag(RedactionStrength.light)
+            Text("M").tag(RedactionStrength.medium)
+            Text("S").tag(RedactionStrength.strong)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 80)
+        .help("Redaction strength: Light / Medium / Strong")
+    }
+
+    private var modeBinding: Binding<RedactionMode> {
+        Binding(
+            get: { canvas.currentStyle.redactionMode },
+            set: { mode in
+                var style = canvas.currentStyle
+                style.redactionMode = mode
+                canvas.applyStyle(style)
+            }
+        )
+    }
+
+    private var strengthBinding: Binding<RedactionStrength> {
+        Binding(
+            get: { canvas.currentStyle.redactionStrength },
+            set: { strength in
+                var style = canvas.currentStyle
+                style.redactionStrength = strength
+                canvas.applyStyle(style)
+            }
+        )
+    }
+
     private func divider() -> some View {
         Divider().frame(height: 18)
     }
 
-    private func toolButton(_ icon: String, tip: String) -> some View {
-        Button(action: {}) { Image(systemName: icon) }
-            .help(tip).disabled(true)
+    private func toolButton(_ icon: String, tip: String, tool: AnnotationTool) -> some View {
+        Button(action: { canvas.setActiveTool(tool) }) {
+            Image(systemName: icon)
+                .foregroundStyle(canvas.activeTool == tool ? Color.accentColor : Color.primary)
+        }
+        .help(tip)
+        .background(
+            canvas.activeTool == tool
+                ? Color.accentColor.opacity(0.15)
+                : Color.clear,
+            in: RoundedRectangle(cornerRadius: 4)
+        )
     }
 }

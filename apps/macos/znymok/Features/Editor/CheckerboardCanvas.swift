@@ -11,28 +11,26 @@ struct CheckerboardCanvas: View {
     let zoomLevel: CGFloat
 
     var body: some View {
-        GeometryReader { _ in
-            ZStack {
-                CheckerboardPattern()
-                if let image {
-                    Image(nsImage: image)
-                        .resizable()
-                        .scaledToFit()
-                        .scaleEffect(zoomLevel)
-                        .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
-                } else {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color.gray.opacity(0.15))
-                        .frame(width: 400, height: 300)
-                        .overlay(
-                            Text("Waiting for capture…")
-                                .foregroundStyle(.secondary)
-                                .font(.callout)
-                        )
-                }
+        ZStack {
+            CheckerboardPattern()
+            if let image {
+                Image(nsImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(zoomLevel)
+                    .shadow(color: .black.opacity(0.15), radius: 4, x: 0, y: 2)
+            } else {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Color.gray.opacity(0.15))
+                    .frame(width: 400, height: 300)
+                    .overlay(
+                        Text("Waiting for capture…")
+                            .foregroundStyle(.secondary)
+                            .font(.callout)
+                    )
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
     }
 }

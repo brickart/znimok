@@ -34,7 +34,6 @@ struct EditorDevTools: View {
         .padding(.bottom, 8)
     }
 
-    @ViewBuilder
     private func devColumn(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption2.bold().uppercaseSmallCaps())
@@ -42,7 +41,6 @@ struct EditorDevTools: View {
         }
     }
 
-    @ViewBuilder
     private func devRow(_ label: String, _ value: String) -> some View {
         HStack(spacing: 4) {
             Text(label + ":").foregroundStyle(.secondary)

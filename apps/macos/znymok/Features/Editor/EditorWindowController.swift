@@ -71,7 +71,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         return NSSize(width: frame.width * maxFraction, height: frame.height * maxFraction)
     }
 
-    static func activeScreen() -> NSScreen? {
+    private static func activeScreen() -> NSScreen? {
         let pt = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(pt, $0.frame, false) } ?? NSScreen.main
     }

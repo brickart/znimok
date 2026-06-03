@@ -65,11 +65,11 @@ struct EditorHeader: View {
         .buttonStyle(.borderless)
     }
 
-    @ViewBuilder private func divider() -> some View {
+    private func divider() -> some View {
         Divider().frame(height: 18)
     }
 
-    @ViewBuilder private func toolButton(_ icon: String, tip: String) -> some View {
+    private func toolButton(_ icon: String, tip: String) -> some View {
         Button(action: {}) { Image(systemName: icon) }
             .help(tip).disabled(true)
     }

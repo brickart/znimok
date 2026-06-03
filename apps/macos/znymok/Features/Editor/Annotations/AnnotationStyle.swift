@@ -1,5 +1,3 @@
-import Foundation
-
 enum AnnotationColor: String, Equatable, CaseIterable {
     case orangeRed
     case red

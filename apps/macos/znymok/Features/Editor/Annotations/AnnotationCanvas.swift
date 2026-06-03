@@ -8,13 +8,11 @@ final class AnnotationCanvas: ObservableObject {
     @Published private(set) var selectedID: UUID? = nil
     @Published private(set) var activeTool: AnnotationTool = .selectMove
 
-    private var toolStyles: [AnnotationTool: AnnotationStyle] = {
-        var styles: [AnnotationTool: AnnotationStyle] = [:]
-        for tool in AnnotationTool.allCases where tool != .selectMove {
-            styles[tool] = .default
-        }
-        return styles
-    }()
+    private var toolStyles: [AnnotationTool: AnnotationStyle] = Dictionary(
+        uniqueKeysWithValues: AnnotationTool.allCases
+            .filter { $0 != .selectMove }
+            .map { ($0, AnnotationStyle.default) }
+    )
 
     var selectedAnnotation: Annotation? {
         guard let id = selectedID else { return nil }

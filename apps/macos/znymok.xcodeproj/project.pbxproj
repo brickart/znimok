@@ -39,6 +39,11 @@
 		000000000000000000000516 /* LiveEditorHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000506 /* LiveEditorHost.swift */; };
 		000000000000000000000517 /* EditorDevTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000507 /* EditorDevTools.swift */; };
 		000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000508 /* EditorWindowControllerTests.swift */; };
+		000000000000000000000611 /* AnnotationTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000601 /* AnnotationTool.swift */; };
+		000000000000000000000612 /* AnnotationStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000602 /* AnnotationStyle.swift */; };
+		000000000000000000000613 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000603 /* Annotation.swift */; };
+		000000000000000000000614 /* AnnotationCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000604 /* AnnotationCanvas.swift */; };
+		000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000605 /* AnnotationCanvasTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +91,11 @@
 		000000000000000000000506 /* LiveEditorHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveEditorHost.swift; sourceTree = "<group>"; };
 		000000000000000000000507 /* EditorDevTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorDevTools.swift; sourceTree = "<group>"; };
 		000000000000000000000508 /* EditorWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWindowControllerTests.swift; sourceTree = "<group>"; };
+		000000000000000000000601 /* AnnotationTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTool.swift; sourceTree = "<group>"; };
+		000000000000000000000602 /* AnnotationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationStyle.swift; sourceTree = "<group>"; };
+		000000000000000000000603 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
+		000000000000000000000604 /* AnnotationCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvas.swift; sourceTree = "<group>"; };
+		000000000000000000000605 /* AnnotationCanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvasTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,8 +235,20 @@
 				000000000000000000000505 /* EditorWindowController.swift */,
 				000000000000000000000506 /* LiveEditorHost.swift */,
 				000000000000000000000507 /* EditorDevTools.swift */,
+				000000000000000000000620 /* Annotations */,
 			);
 			path = Editor;
+			sourceTree = "<group>";
+		};
+		000000000000000000000620 /* Annotations */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000601 /* AnnotationTool.swift */,
+				000000000000000000000602 /* AnnotationStyle.swift */,
+				000000000000000000000603 /* Annotation.swift */,
+				000000000000000000000604 /* AnnotationCanvas.swift */,
+			);
+			path = Annotations;
 			sourceTree = "<group>";
 		};
 		000000000000000000000123 /* znymokTests */ = {
@@ -238,6 +260,7 @@
 				000000000000000000000206 /* PermissionSetupTests.swift */,
 				000000000000000000000403 /* RegionCaptureTests.swift */,
 				000000000000000000000508 /* EditorWindowControllerTests.swift */,
+				000000000000000000000605 /* AnnotationCanvasTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -366,6 +389,10 @@
 				000000000000000000000515 /* EditorWindowController.swift in Sources */,
 				000000000000000000000516 /* LiveEditorHost.swift in Sources */,
 				000000000000000000000517 /* EditorDevTools.swift in Sources */,
+				000000000000000000000611 /* AnnotationTool.swift in Sources */,
+				000000000000000000000612 /* AnnotationStyle.swift in Sources */,
+				000000000000000000000613 /* Annotation.swift in Sources */,
+				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -379,6 +406,7 @@
 				000000000000000000000216 /* PermissionSetupTests.swift in Sources */,
 				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
 				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
+				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

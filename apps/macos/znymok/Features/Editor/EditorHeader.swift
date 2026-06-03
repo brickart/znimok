@@ -6,7 +6,6 @@ import SwiftUI
 /// flexible spacer · Undo/Redo · zoom controls · Copy Image · Save PNG.
 /// No sidebars, no multi-row toolbar, no persistent inspector panel (PRD #35).
 struct EditorHeader: View {
-    let session: EditorSession
     @Binding var zoomLevel: CGFloat
 
     var body: some View {

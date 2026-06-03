@@ -9,7 +9,7 @@ struct EditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            EditorHeader(session: session, zoomLevel: $zoomLevel)
+            EditorHeader(zoomLevel: $zoomLevel)
             Divider()
             CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
             #if DEBUG

@@ -18,11 +18,12 @@ struct AnnotationOverlay: View {
                     .gesture(
                         SpatialTapGesture()
                             .onEnded { value in
+                                let size = CGSize(width: 160, height: 32)
                                 let bounds = CGRect(
-                                    x: value.location.x - 80,
-                                    y: value.location.y - 16,
-                                    width: 160,
-                                    height: 32
+                                    x: value.location.x - size.width / 2,
+                                    y: value.location.y - size.height / 2,
+                                    width: size.width,
+                                    height: size.height
                                 )
                                 canvas.add(Annotation(
                                     geometry: .text(bounds: bounds, content: ""),
@@ -33,13 +34,8 @@ struct AnnotationOverlay: View {
             }
 
             ForEach(canvas.annotations) { annotation in
-                if case .text(let bounds, let content) = annotation.geometry {
-                    TextAnnotationRow(
-                        canvas: canvas,
-                        annotation: annotation,
-                        bounds: bounds,
-                        content: content
-                    )
+                if case .text = annotation.geometry {
+                    TextAnnotationRow(canvas: canvas, annotation: annotation)
                 }
             }
         }
@@ -52,14 +48,22 @@ struct AnnotationOverlay: View {
 private struct TextAnnotationRow: View {
     @ObservedObject var canvas: AnnotationCanvas
     let annotation: Annotation
-    let bounds: CGRect
-    let content: String
 
     @State private var prevTranslation: CGSize = .zero
     @FocusState private var focused: Bool
 
     var isEditing: Bool { canvas.editingID == annotation.id }
     var isSelected: Bool { canvas.selectedID == annotation.id }
+
+    private var bounds: CGRect {
+        if case .text(let b, _) = annotation.geometry { return b }
+        return .zero
+    }
+
+    private var content: String {
+        if case .text(_, let c) = annotation.geometry { return c }
+        return ""
+    }
 
     var body: some View {
         Group {

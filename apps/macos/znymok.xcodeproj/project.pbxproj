@@ -44,6 +44,8 @@
 		000000000000000000000613 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000603 /* Annotation.swift */; };
 		000000000000000000000614 /* AnnotationCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000604 /* AnnotationCanvas.swift */; };
 		000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000605 /* AnnotationCanvasTests.swift */; };
+		000000000000000000000616 /* RectangleTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000606 /* RectangleTool.swift */; };
+		000000000000000000000617 /* RectangleToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000607 /* RectangleToolTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,6 +98,8 @@
 		000000000000000000000603 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
 		000000000000000000000604 /* AnnotationCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvas.swift; sourceTree = "<group>"; };
 		000000000000000000000605 /* AnnotationCanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvasTests.swift; sourceTree = "<group>"; };
+		000000000000000000000606 /* RectangleTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleTool.swift; sourceTree = "<group>"; };
+		000000000000000000000607 /* RectangleToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleToolTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -247,6 +251,7 @@
 				000000000000000000000602 /* AnnotationStyle.swift */,
 				000000000000000000000603 /* Annotation.swift */,
 				000000000000000000000604 /* AnnotationCanvas.swift */,
+				000000000000000000000606 /* RectangleTool.swift */,
 			);
 			path = Annotations;
 			sourceTree = "<group>";
@@ -261,6 +266,7 @@
 				000000000000000000000403 /* RegionCaptureTests.swift */,
 				000000000000000000000508 /* EditorWindowControllerTests.swift */,
 				000000000000000000000605 /* AnnotationCanvasTests.swift */,
+				000000000000000000000607 /* RectangleToolTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -393,6 +399,7 @@
 				000000000000000000000612 /* AnnotationStyle.swift in Sources */,
 				000000000000000000000613 /* Annotation.swift in Sources */,
 				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
+				000000000000000000000616 /* RectangleTool.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -407,6 +414,7 @@
 				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
 				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
 				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
+				000000000000000000000617 /* RectangleToolTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

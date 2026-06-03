@@ -44,6 +44,7 @@
 		000000000000000000000613 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000603 /* Annotation.swift */; };
 		000000000000000000000614 /* AnnotationCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000604 /* AnnotationCanvas.swift */; };
 		000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000605 /* AnnotationCanvasTests.swift */; };
+		000000000000000000000616 /* ArrowToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000606 /* ArrowToolTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -96,6 +97,7 @@
 		000000000000000000000603 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
 		000000000000000000000604 /* AnnotationCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvas.swift; sourceTree = "<group>"; };
 		000000000000000000000605 /* AnnotationCanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvasTests.swift; sourceTree = "<group>"; };
+		000000000000000000000606 /* ArrowToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowToolTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -261,6 +263,7 @@
 				000000000000000000000403 /* RegionCaptureTests.swift */,
 				000000000000000000000508 /* EditorWindowControllerTests.swift */,
 				000000000000000000000605 /* AnnotationCanvasTests.swift */,
+				000000000000000000000606 /* ArrowToolTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -407,6 +410,7 @@
 				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
 				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
 				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
+				000000000000000000000616 /* ArrowToolTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

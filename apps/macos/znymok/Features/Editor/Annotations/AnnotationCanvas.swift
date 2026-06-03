@@ -82,4 +82,41 @@ final class AnnotationCanvas: ObservableObject {
         guard let annotation = annotations.first(where: { $0.id == id }) else { return [] }
         return annotation.geometry.supportsResizing ? ResizingHandle.allCases : []
     }
+
+    // MARK: - Arrow endpoint adjustment
+
+    /// Adjusts the start and/or end point of an arrow annotation. No-op if the ID is not found
+    /// or the annotation is not an arrow.
+    func adjustArrowEndpoints(id: UUID, start: CGPoint? = nil, end: CGPoint? = nil) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }),
+              case .arrow(let currentStart, let currentEnd) = annotations[index].geometry else { return }
+        annotations[index].geometry = .arrow(
+            start: start ?? currentStart,
+            end: end ?? currentEnd
+        )
+    }
+
+    // MARK: - Shift Constraints
+
+    /// Returns a shift-constrained endpoint for arrow drawing: snaps to the nearest
+    /// horizontal, vertical, or 45-degree direction from `start`.
+    static func constrainedEndpoint(from start: CGPoint, to rawEnd: CGPoint, shiftHeld: Bool) -> CGPoint {
+        guard shiftHeld else { return rawEnd }
+        let dx = rawEnd.x - start.x
+        let dy = rawEnd.y - start.y
+        let absDx = abs(dx)
+        let absDy = abs(dy)
+        guard absDx > 0 || absDy > 0 else { return rawEnd }
+        if absDx > 2 * absDy {
+            return CGPoint(x: rawEnd.x, y: start.y)
+        } else if absDy > 2 * absDx {
+            return CGPoint(x: start.x, y: rawEnd.y)
+        } else {
+            let magnitude = min(absDx, absDy)
+            return CGPoint(
+                x: start.x + magnitude * (dx < 0 ? -1 : 1),
+                y: start.y + magnitude * (dy < 0 ? -1 : 1)
+            )
+        }
+    }
 }

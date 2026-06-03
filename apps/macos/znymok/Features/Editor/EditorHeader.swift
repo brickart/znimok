@@ -2,11 +2,12 @@ import SwiftUI
 
 /// The compact single-row Editor Header (PRD user story #33–#34).
 ///
-/// Layout left-to-right: traffic-light clearance pad · app name · tool placeholders ·
+/// Layout left-to-right: traffic-light clearance pad · app name · tool buttons ·
 /// flexible spacer · Undo/Redo · zoom controls · Copy Image · Save PNG.
 /// No sidebars, no multi-row toolbar, no persistent inspector panel (PRD #35).
 struct EditorHeader: View {
     @Binding var zoomLevel: CGFloat
+    @ObservedObject var canvas: AnnotationCanvas
 
     var body: some View {
         HStack(spacing: 6) {
@@ -18,12 +19,21 @@ struct EditorHeader: View {
 
             divider()
 
-            // MVP tool placeholders — disabled until annotation slices are implemented.
+            // Select/Move — not yet wired (issue #9)
             toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)")
-            toolButton("arrow.right",                        tip: "Arrow (A)")
-            toolButton("rectangle",                          tip: "Rectangle (R)")
-            toolButton("textformat",                         tip: "Text (T)")
-            toolButton("drop.fill",                          tip: "Blur (B)")
+
+            // Arrow tool — active in this slice
+            Button(action: { canvas.setActiveTool(.arrow) }) {
+                Image(systemName: "arrow.right")
+                    .foregroundColor(canvas.activeTool == .arrow ? .accentColor : .primary)
+            }
+            .help("Arrow (A)")
+            .keyboardShortcut("a", modifiers: [])
+
+            // Rectangle, Text, Blur — not yet wired (future issues)
+            toolButton("rectangle",  tip: "Rectangle (R)")
+            toolButton("textformat", tip: "Text (T)")
+            toolButton("drop.fill",  tip: "Blur (B)")
 
             Spacer()
 

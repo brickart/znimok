@@ -8,7 +8,7 @@ struct EditorView: View {
     let session: EditorSession
     @StateObject private var canvas = AnnotationCanvas()
     @State private var zoomLevel: CGFloat = 1.0
-    @State private var keyMonitor: Any? = nil
+    @State private var keyMonitor: Any?
 
     var body: some View {
         VStack(spacing: 0) {

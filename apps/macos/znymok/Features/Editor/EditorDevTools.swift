@@ -60,8 +60,8 @@ struct EditorDevTools: View {
 
     private var redactions: [Annotation] {
         canvas.annotations.filter {
-            if case .blur = $0.geometry { return true }
-            return false
+            guard case .blur = $0.geometry else { return false }
+            return true
         }
     }
 

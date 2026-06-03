@@ -5,8 +5,8 @@ import SwiftUI
 struct ManualRedactionView: View {
     @ObservedObject var canvas: AnnotationCanvas
 
-    @State private var dragOrigin: CGPoint? = nil
-    @State private var dragCurrent: CGPoint? = nil
+    @State private var dragOrigin: CGPoint?
+    @State private var dragCurrent: CGPoint?
 
     var body: some View {
         ZStack {
@@ -89,9 +89,7 @@ private struct RedactionOverlayView: View {
         ZStack {
             Rectangle()
                 .fill(.black.opacity(0.45))
-            Image(systemName: style.redactionMode == .pixelate
-                  ? "squareshape.split.2x2"
-                  : "drop.fill")
+            Image(systemName: modeIcon)
                 .foregroundStyle(.white.opacity(0.55))
             if isSelected {
                 Rectangle()
@@ -100,6 +98,13 @@ private struct RedactionOverlayView: View {
         }
         .frame(width: bounds.width, height: bounds.height)
         .position(x: bounds.midX, y: bounds.midY)
+    }
+
+    private var modeIcon: String {
+        switch style.redactionMode {
+        case .pixelate: "squareshape.split.2x2"
+        case .blur:     "drop.fill"
+        }
     }
 }
 

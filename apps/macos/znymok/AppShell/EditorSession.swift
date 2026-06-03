@@ -1,15 +1,15 @@
 import Foundation
-import CoreGraphics
+import AppKit
 
 /// A single Temporary Editor session — the screenshot the user is currently preparing to share.
 ///
-/// Znymok keeps at most one of these alive at a time (enforced by AppShell). image holds the
-/// Retina-quality capture; later Editor slices attach annotation and history state.
+/// Znymok keeps at most one of these alive at a time (enforced by `AppShell`).
 struct EditorSession: Identifiable, Equatable {
     let id: UUID
-    let image: CGImage?
+    /// The captured image. Nil until Region Capture integration is complete (issue #5).
+    let image: NSImage?
 
-    init(id: UUID = UUID(), image: CGImage? = nil) {
+    init(id: UUID = UUID(), image: NSImage? = nil) {
         self.id = id
         self.image = image
     }

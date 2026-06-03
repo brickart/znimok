@@ -22,7 +22,8 @@ final class LiveCaptureStarter: CaptureStarting {
                 // Small delay so the overlay fully dismisses before CGWindowListCreateImage reads
                 // the display. Without it, the overlay itself may appear in the captured image.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                    guard let image = self.screenshotService.captureRegion(region, on: screen) else { return }
+                    guard let cgImage = self.screenshotService.captureRegion(region, on: screen) else { return }
+                    let image = NSImage(cgImage: cgImage, size: .zero)
                     self.onCaptureSuccess?(EditorSession(image: image))
                 }
             },

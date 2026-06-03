@@ -24,7 +24,7 @@ final class RectangleToolTests: XCTestCase {
     }
 
     func test_updateDrag_updatesDraftBounds() {
-        tool.beginDrag(at: CGPoint(x: 0, y: 0))
+        tool.beginDrag(at: .zero)
         tool.updateDrag(to: CGPoint(x: 100, y: 50))
         XCTAssertEqual(tool.draftBounds, CGRect(x: 0, y: 0, width: 100, height: 50))
     }
@@ -272,7 +272,7 @@ final class RectangleToolTests: XCTestCase {
 
     func test_canMoveCreatedRectangle() {
         canvas.setActiveTool(.rectangle)
-        tool.beginDrag(at: CGPoint(x: 0, y: 0))
+        tool.beginDrag(at: .zero)
         tool.endDrag(to: CGPoint(x: 100, y: 50), canvas: canvas)
         canvas.moveSelected(by: CGVector(dx: 10, dy: 20))
         XCTAssertEqual(canvas.annotations[0].geometry,

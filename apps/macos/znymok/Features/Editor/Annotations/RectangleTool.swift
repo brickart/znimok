@@ -2,15 +2,10 @@ import Combine
 import CoreGraphics
 import Foundation
 
-/// Manages live rectangle drawing state during a drag gesture (PRD #43, #59, #66).
-///
-/// Call beginDrag(at:) on mouse-down, updateDrag(to:shiftConstrained:) on mouse-drag,
-/// and endDrag(to:shiftConstrained:canvas:) on mouse-up.
-/// On mouse-up a non-degenerate rectangle is added to AnnotationCanvas (Tool Persistence preserved).
 final class RectangleTool: ObservableObject {
 
     /// Non-nil while a drag is active; the current live rectangle bounds for preview.
-    @Published private(set) var draftBounds: CGRect? = nil
+    @Published private(set) var draftBounds: CGRect?
 
     private var dragOrigin: CGPoint?
 
@@ -26,9 +21,7 @@ final class RectangleTool: ObservableObject {
         draftBounds = Self.computeBounds(from: origin, to: point, shiftConstrained: shiftConstrained)
     }
 
-    /// Completes the drag. If the resulting bounds are non-degenerate (width > 0 and height > 0),
-    /// creates an Annotation with the canvas's current style and adds it to the canvas.
-    /// Returns the created annotation, or nil if the drag was too small.
+    /// Returns nil when the resulting rect is degenerate (zero width or zero height).
     @discardableResult
     func endDrag(to point: CGPoint, shiftConstrained: Bool = false, canvas: AnnotationCanvas) -> Annotation? {
         guard let origin = dragOrigin else { return nil }
@@ -43,8 +36,7 @@ final class RectangleTool: ObservableObject {
 
     // MARK: - Geometry
 
-    /// Computes a normalized CGRect from two drag points.
-    /// When shiftConstrained is true the shorter axis is expanded to match the longer, producing a square.
+    /// When shiftConstrained, expands the shorter axis to match the longer, producing a square.
     static func computeBounds(from origin: CGPoint, to point: CGPoint, shiftConstrained: Bool) -> CGRect {
         var dx = point.x - origin.x
         var dy = point.y - origin.y
@@ -54,8 +46,8 @@ final class RectangleTool: ObservableObject {
             dy = dy < 0 ? -side : side
         }
         return CGRect(
-            x: dx < 0 ? origin.x + dx : origin.x,
-            y: dy < 0 ? origin.y + dy : origin.y,
+            x: min(origin.x, origin.x + dx),
+            y: min(origin.y, origin.y + dy),
             width: abs(dx),
             height: abs(dy)
         )

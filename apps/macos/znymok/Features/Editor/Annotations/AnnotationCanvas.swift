@@ -2,10 +2,11 @@ import Combine
 import Foundation
 
 /// The editable annotation model — manages the annotation list, selection, active tool,
-/// and per-tool Session Style Defaults. Independent from SwiftUI rendering.
+/// text-editing state, and per-tool Session Style Defaults. Independent from SwiftUI rendering.
 final class AnnotationCanvas: ObservableObject {
     @Published private(set) var annotations: [Annotation] = []
     @Published private(set) var selectedID: UUID? = nil
+    @Published private(set) var editingID: UUID? = nil
     @Published private(set) var activeTool: AnnotationTool = .selectMove
 
     private var toolStyles: [AnnotationTool: AnnotationStyle] = Dictionary(
@@ -19,6 +20,8 @@ final class AnnotationCanvas: ObservableObject {
         return annotations.first { $0.id == id }
     }
 
+    var isEditing: Bool { editingID != nil }
+
     /// Effective style: selected annotation's style, or the active tool's session default.
     var currentStyle: AnnotationStyle {
         if let selected = selectedAnnotation { return selected.style }
@@ -28,9 +31,13 @@ final class AnnotationCanvas: ObservableObject {
     // MARK: - Annotation lifecycle
 
     /// Adds an annotation and selects it. Active tool is preserved (Tool Persistence).
+    /// Text annotations immediately enter editing mode so the user can type right away.
     func add(_ annotation: Annotation) {
         annotations.append(annotation)
         selectedID = annotation.id
+        if case .text = annotation.geometry {
+            editingID = annotation.id
+        }
     }
 
     func select(_ id: UUID?) {
@@ -39,13 +46,52 @@ final class AnnotationCanvas: ObservableObject {
 
     // MARK: - Tool selection
 
-    /// Switches active tool. Switching to a drawing tool clears object selection;
-    /// switching to selectMove leaves the current selection intact.
+    /// Switches active tool. Switching to a drawing tool clears object selection and ends
+    /// text editing; switching to selectMove leaves the current selection intact.
     func setActiveTool(_ tool: AnnotationTool) {
         activeTool = tool
         if tool != .selectMove {
+            editingID = nil
             selectedID = nil
         }
+    }
+
+    // MARK: - Text editing
+
+    /// Begins editing a text annotation. No-op if id is not a text annotation.
+    func beginEditing(id: UUID) {
+        guard let annotation = annotations.first(where: { $0.id == id }),
+              case .text = annotation.geometry else { return }
+        selectedID = id
+        editingID = id
+    }
+
+    /// Ends text editing without changing the annotation content.
+    func endEditing() {
+        editingID = nil
+    }
+
+    /// Updates the text content of the annotation currently being edited.
+    func updateText(_ content: String) {
+        guard let id = editingID,
+              let index = annotations.firstIndex(where: { $0.id == id }),
+              case .text(let bounds, _) = annotations[index].geometry else { return }
+        annotations[index].geometry = .text(bounds: bounds, content: content)
+    }
+
+    /// Handles Escape key in priority order: end text editing → clear selection → propagate.
+    /// Returns true if the event was consumed; false means the caller should close the editor.
+    @discardableResult
+    func pressEscape() -> Bool {
+        if editingID != nil {
+            editingID = nil
+            return true
+        }
+        if selectedID != nil {
+            selectedID = nil
+            return true
+        }
+        return false
     }
 
     // MARK: - Mutation operations
@@ -56,9 +102,10 @@ final class AnnotationCanvas: ObservableObject {
         annotations[index].geometry = annotations[index].geometry.moved(by: delta)
     }
 
-    /// Removes the selected annotation and clears selection. No-op when nothing is selected.
+    /// Removes the selected annotation and clears selection and editing state.
     func deleteSelected() {
         guard let id = selectedID else { return }
+        if editingID == id { editingID = nil }
         annotations.removeAll { $0.id == id }
         selectedID = nil
     }

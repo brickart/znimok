@@ -2,12 +2,13 @@ import SwiftUI
 
 /// The compact single-row Editor Header (PRD user story #33–#34).
 ///
-/// Layout left-to-right: traffic-light clearance pad · app name · tool buttons ·
+/// Layout left-to-right: traffic-light clearance pad · app name · tools ·
+/// contextual modifiers (text style when Text is active; blur mode/strength when Blur is active) ·
 /// flexible spacer · Undo/Redo · zoom controls · Copy Image · Save PNG.
 /// No sidebars, no multi-row toolbar, no persistent inspector panel (PRD #35).
 struct EditorHeader: View {
-    @Binding var zoomLevel: CGFloat
     @ObservedObject var canvas: AnnotationCanvas
+    @Binding var zoomLevel: CGFloat
 
     var body: some View {
         HStack(spacing: 6) {
@@ -19,18 +20,22 @@ struct EditorHeader: View {
 
             divider()
 
-            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)", tool: nil)
+            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)", tool: .selectMove)
             toolButton("arrow.right",                        tip: "Arrow (A)",         tool: .arrow)
-                .keyboardShortcut("a", modifiers: [])
             toolButton("rectangle",                          tip: "Rectangle (R)",     tool: .rectangle)
-                .keyboardShortcut("r", modifiers: [])
-            toolButton("textformat",                         tip: "Text (T)",           tool: .text)
-            toolButton("drop.fill",                          tip: "Blur (B)",           tool: nil)
+            toolButton("textformat",                         tip: "Text (T)",          tool: .text)
+            toolButton("drop.fill",                          tip: "Blur (B)",          tool: .blur)
 
             // Compact text-style modifiers shown only while Text is the active tool.
             if canvas.activeTool == .text {
                 divider()
                 textStyleControls()
+            }
+
+            // Contextual blur controls shown only while Blur is the active tool.
+            if canvas.activeTool == .blur {
+                divider()
+                blurContextualControls
             }
 
             Spacer()
@@ -71,12 +76,6 @@ struct EditorHeader: View {
         .frame(height: 44)
         .background(.regularMaterial)
         .buttonStyle(.borderless)
-        .onKeyPress(characters: CharacterSet(charactersIn: "tT"), phases: .down) { press in
-            guard !press.modifiers.contains(.command),
-                  !press.modifiers.contains(.shift) else { return .ignored }
-            canvas.setActiveTool(.text)
-            return .handled
-        }
     }
 
     // MARK: - Private helpers
@@ -85,16 +84,18 @@ struct EditorHeader: View {
         Divider().frame(height: 18)
     }
 
-    private func toolButton(_ icon: String, tip: String, tool: AnnotationTool?) -> some View {
-        let isActive = tool != nil && canvas.activeTool == tool
-        return Button {
-            if let tool { canvas.setActiveTool(tool) }
-        } label: {
+    private func toolButton(_ icon: String, tip: String, tool: AnnotationTool) -> some View {
+        Button(action: { canvas.setActiveTool(tool) }) {
             Image(systemName: icon)
-                .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+                .foregroundStyle(canvas.activeTool == tool ? Color.accentColor : Color.primary)
         }
         .help(tip)
-        .disabled(tool == nil)
+        .background(
+            canvas.activeTool == tool
+                ? Color.accentColor.opacity(0.15)
+                : Color.clear,
+            in: RoundedRectangle(cornerRadius: 4)
+        )
     }
 
     /// Compact preset swatches for color + simple size picker for the Text tool (PRD #63–#65).
@@ -131,6 +132,48 @@ struct EditorHeader: View {
             }
             .help("Text size: \(size.rawValue)")
         }
+    }
+
+    @ViewBuilder
+    private var blurContextualControls: some View {
+        Picker("Mode", selection: modeBinding) {
+            Text("Pixelate").tag(RedactionMode.pixelate)
+            Text("Blur").tag(RedactionMode.blur)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 120)
+        .help("Redaction mode")
+
+        Picker("Strength", selection: strengthBinding) {
+            Text("L").tag(RedactionStrength.light)
+            Text("M").tag(RedactionStrength.medium)
+            Text("S").tag(RedactionStrength.strong)
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 80)
+        .help("Redaction strength: Light / Medium / Strong")
+    }
+
+    private var modeBinding: Binding<RedactionMode> {
+        Binding(
+            get: { canvas.currentStyle.redactionMode },
+            set: { mode in
+                var style = canvas.currentStyle
+                style.redactionMode = mode
+                canvas.applyStyle(style)
+            }
+        )
+    }
+
+    private var strengthBinding: Binding<RedactionStrength> {
+        Binding(
+            get: { canvas.currentStyle.redactionStrength },
+            set: { strength in
+                var style = canvas.currentStyle
+                style.redactionStrength = strength
+                canvas.applyStyle(style)
+            }
+        )
     }
 }
 

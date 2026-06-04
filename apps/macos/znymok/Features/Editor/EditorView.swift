@@ -14,12 +14,16 @@ struct EditorView: View {
             EditorHeader(zoomLevel: $zoomLevel, canvas: canvas)
             Divider()
             CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
+                .overlay(AnnotationOverlay(canvas: canvas))
                 .gesture(arrowCreationGesture)
             #if DEBUG
             EditorDevTools(session: session, zoomLevel: zoomLevel)
             #endif
         }
         .frame(minWidth: 720, minHeight: 480)
+        .onKeyPress(.escape) {
+            canvas.pressEscape() ? .handled : .ignored
+        }
     }
 
     /// Drag gesture that creates an arrow annotation when the Arrow tool is active.

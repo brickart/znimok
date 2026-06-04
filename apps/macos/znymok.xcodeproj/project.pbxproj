@@ -47,6 +47,7 @@
 		000000000000000000000616 /* RectangleTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000606 /* RectangleTool.swift */; };
 		000000000000000000000617 /* RectangleToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000607 /* RectangleToolTests.swift */; };
 		000000000000000000000618 /* ArrowToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000608 /* ArrowToolTests.swift */; };
+		000000000000000000000711 /* AnnotationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* AnnotationOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -102,6 +103,7 @@
 		000000000000000000000606 /* RectangleTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleTool.swift; sourceTree = "<group>"; };
 		000000000000000000000607 /* RectangleToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleToolTests.swift; sourceTree = "<group>"; };
 		000000000000000000000608 /* ArrowToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowToolTests.swift; sourceTree = "<group>"; };
+		000000000000000000000701 /* AnnotationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationOverlay.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -254,6 +256,7 @@
 				000000000000000000000603 /* Annotation.swift */,
 				000000000000000000000604 /* AnnotationCanvas.swift */,
 				000000000000000000000606 /* RectangleTool.swift */,
+				000000000000000000000701 /* AnnotationOverlay.swift */,
 			);
 			path = Annotations;
 			sourceTree = "<group>";
@@ -403,6 +406,7 @@
 				000000000000000000000613 /* Annotation.swift in Sources */,
 				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
 				000000000000000000000616 /* RectangleTool.swift in Sources */,
+				000000000000000000000711 /* AnnotationOverlay.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

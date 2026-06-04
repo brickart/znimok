@@ -348,6 +348,255 @@ final class AnnotationCanvasTests: XCTestCase {
         XCTAssertEqual(a.style, AnnotationStyle.default)
     }
 
+    // MARK: - Text tool: creation and immediate editing
+
+    func test_addTextAnnotation_beginsEditingImmediately() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 10, y: 10, width: 120, height: 30), content: ""))
+        canvas.add(a)
+        XCTAssertEqual(canvas.editingID, a.id, "Adding a text annotation must immediately enter editing mode")
+    }
+
+    func test_addTextAnnotation_selectsAnnotation() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: ""))
+        canvas.add(a)
+        XCTAssertEqual(canvas.selectedID, a.id)
+    }
+
+    func test_addNonTextAnnotation_doesNotBeginEditing() {
+        canvas.setActiveTool(.rectangle)
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 0, width: 100, height: 50)))
+        canvas.add(a)
+        XCTAssertNil(canvas.editingID)
+    }
+
+    func test_addTextAnnotation_preservesActiveTool_toolPersistence() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: ""))
+        canvas.add(a)
+        XCTAssertEqual(canvas.activeTool, .text, "Tool Persistence: Text tool stays selected after text annotation creation")
+    }
+
+    func test_isEditing_falseByDefault() {
+        XCTAssertFalse(canvas.isEditing)
+    }
+
+    func test_isEditing_trueAfterAddingTextAnnotation() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        XCTAssertTrue(canvas.isEditing)
+    }
+
+    // MARK: - Text tool: beginEditing and endEditing
+
+    func test_beginEditing_setsEditingID() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: "Hello"))
+        canvas.add(a)
+        canvas.endEditing()
+        canvas.beginEditing(id: a.id)
+        XCTAssertEqual(canvas.editingID, a.id)
+    }
+
+    func test_beginEditing_selectsAnnotation() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: "Hello"))
+        canvas.add(a)
+        canvas.endEditing()
+        canvas.select(nil)
+        canvas.beginEditing(id: a.id)
+        XCTAssertEqual(canvas.selectedID, a.id)
+    }
+
+    func test_beginEditing_nonTextAnnotation_doesNotSetEditingID() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 0, width: 100, height: 50)))
+        canvas.add(a)
+        canvas.beginEditing(id: a.id)
+        XCTAssertNil(canvas.editingID)
+    }
+
+    func test_beginEditing_unknownID_doesNotSetEditingID() {
+        canvas.beginEditing(id: UUID())
+        XCTAssertNil(canvas.editingID)
+    }
+
+    func test_endEditing_clearsEditingID() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        canvas.endEditing()
+        XCTAssertNil(canvas.editingID)
+    }
+
+    func test_endEditing_doesNotClearSelection() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        canvas.endEditing()
+        XCTAssertEqual(canvas.selectedID, a.id, "endEditing must not deselect the annotation")
+    }
+
+    // MARK: - Text tool: updateText
+
+    func test_updateText_updatesContent() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: ""))
+        canvas.add(a)
+        canvas.updateText("Hello, world!")
+        if case .text(_, let content) = canvas.annotations[0].geometry {
+            XCTAssertEqual(content, "Hello, world!")
+        } else {
+            XCTFail("Expected text geometry")
+        }
+    }
+
+    func test_updateText_preservesBounds() {
+        let bounds = CGRect(x: 10, y: 20, width: 150, height: 40)
+        let a = Annotation(geometry: .text(bounds: bounds, content: ""))
+        canvas.add(a)
+        canvas.updateText("Updated text")
+        if case .text(let b, _) = canvas.annotations[0].geometry {
+            XCTAssertEqual(b, bounds)
+        } else {
+            XCTFail("Expected text geometry")
+        }
+    }
+
+    func test_updateText_whenNotEditing_doesNothing() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: "original"))
+        canvas.add(a)
+        canvas.endEditing()
+        canvas.updateText("changed")
+        if case .text(_, let content) = canvas.annotations[0].geometry {
+            XCTAssertEqual(content, "original", "updateText must be a no-op when not editing")
+        } else {
+            XCTFail("Expected text geometry")
+        }
+    }
+
+    // MARK: - Text tool: selection, movement, style
+
+    func test_textAnnotation_canBeSelected() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 10, y: 10, width: 100, height: 30), content: "Hi"))
+        canvas.add(a)
+        canvas.endEditing()
+        canvas.select(nil)
+        canvas.select(a.id)
+        XCTAssertEqual(canvas.selectedID, a.id)
+    }
+
+    func test_textAnnotation_canBeMoved() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: "Hi"))
+        canvas.add(a)
+        canvas.moveSelected(by: CGVector(dx: 15, dy: 25))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .text(bounds: CGRect(x: 15, y: 25, width: 100, height: 30), content: "Hi"))
+    }
+
+    func test_textAnnotation_styleChange_updatesColor() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        var newStyle = AnnotationStyle.default
+        newStyle.color = .blue
+        canvas.applyStyle(newStyle)
+        XCTAssertEqual(canvas.annotations[0].style.color, .blue)
+    }
+
+    func test_textAnnotation_styleChange_updatesTextSize() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        var newStyle = AnnotationStyle.default
+        newStyle.textSize = .large
+        canvas.applyStyle(newStyle)
+        XCTAssertEqual(canvas.annotations[0].style.textSize, .large)
+    }
+
+    func test_textAnnotation_styleChange_updatesSessionDefault() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        var newStyle = AnnotationStyle.default
+        newStyle.color = .green
+        canvas.applyStyle(newStyle)
+        canvas.deleteSelected()
+        XCTAssertEqual(canvas.currentStyle.color, .green, "Text tool session default must update on applyStyle")
+    }
+
+    func test_textDefault_isOrangeRed() {
+        canvas.setActiveTool(.text)
+        XCTAssertEqual(canvas.currentStyle.color, .orangeRed, "Text default must be high-visibility orange-red")
+    }
+
+    func test_textDefault_textSize_isMedium() {
+        canvas.setActiveTool(.text)
+        XCTAssertEqual(canvas.currentStyle.textSize, .medium)
+    }
+
+    // MARK: - Text tool: Escape behavior
+
+    func test_pressEscape_whenEditing_endsEditing_returnsTrue() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        XCTAssertTrue(canvas.isEditing)
+        let consumed = canvas.pressEscape()
+        XCTAssertTrue(consumed, "Escape must be consumed when text editing is active")
+        XCTAssertFalse(canvas.isEditing, "Escape must end text editing")
+    }
+
+    func test_pressEscape_whenEditing_doesNotClearSelection() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        canvas.pressEscape()
+        XCTAssertEqual(canvas.selectedID, a.id, "Escape from editing must leave annotation selected")
+    }
+
+    func test_pressEscape_whenSelected_notEditing_clearsSelection_returnsTrue() {
+        let a = Annotation(geometry: .rect(bounds: .zero))
+        canvas.add(a)
+        let consumed = canvas.pressEscape()
+        XCTAssertTrue(consumed)
+        XCTAssertNil(canvas.selectedID)
+    }
+
+    func test_pressEscape_whenNothingActive_returnsFalse() {
+        let consumed = canvas.pressEscape()
+        XCTAssertFalse(consumed, "Escape with nothing active must return false so caller can close the editor")
+    }
+
+    func test_pressEscape_editingThenSelectedThenClose_requiresThreePresses() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        // 1st press: ends editing
+        XCTAssertTrue(canvas.pressEscape())
+        XCTAssertFalse(canvas.isEditing)
+        XCTAssertNotNil(canvas.selectedID)
+        // 2nd press: deselects
+        XCTAssertTrue(canvas.pressEscape())
+        XCTAssertNil(canvas.selectedID)
+        // 3rd press: nothing left, propagate to window
+        XCTAssertFalse(canvas.pressEscape())
+    }
+
+    // MARK: - Text tool: deleteSelected during editing
+
+    func test_deleteSelected_whileEditing_endsEditing() {
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        XCTAssertTrue(canvas.isEditing)
+        canvas.deleteSelected()
+        XCTAssertFalse(canvas.isEditing)
+        XCTAssertTrue(canvas.annotations.isEmpty)
+    }
+
+    // MARK: - Text tool: switching tool ends editing
+
+    func test_setActiveTool_endsTextEditing() {
+        canvas.setActiveTool(.text)
+        let a = Annotation(geometry: .text(bounds: .zero, content: ""))
+        canvas.add(a)
+        XCTAssertTrue(canvas.isEditing)
+        canvas.setActiveTool(.arrow)
+        XCTAssertFalse(canvas.isEditing)
+    }
+
     // MARK: - Default style constants
 
     func test_defaultAnnotationStyle_isOrangeRed() {

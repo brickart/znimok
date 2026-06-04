@@ -19,28 +19,19 @@ struct EditorHeader: View {
 
             divider()
 
-            // Select/Move — not yet wired
-            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)")
+            toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)", tool: nil)
+            toolButton("arrow.right",                        tip: "Arrow (A)",         tool: .arrow)
+                .keyboardShortcut("a", modifiers: [])
+            toolButton("rectangle",                          tip: "Rectangle (R)",     tool: .rectangle)
+                .keyboardShortcut("r", modifiers: [])
+            toolButton("textformat",                         tip: "Text (T)",           tool: .text)
+            toolButton("drop.fill",                          tip: "Blur (B)",           tool: nil)
 
-            // Arrow tool — active
-            Button(action: { canvas.setActiveTool(.arrow) }) {
-                Image(systemName: "arrow.right")
-                    .foregroundColor(canvas.activeTool == .arrow ? .accentColor : .primary)
+            // Compact text-style modifiers shown only while Text is the active tool.
+            if canvas.activeTool == .text {
+                divider()
+                textStyleControls()
             }
-            .help("Arrow (A)")
-            .keyboardShortcut("a", modifiers: [])
-
-            // Rectangle tool — active
-            Button(action: { canvas.setActiveTool(.rectangle) }) {
-                Image(systemName: "rectangle")
-                    .foregroundColor(canvas.activeTool == .rectangle ? .accentColor : .primary)
-            }
-            .help("Rectangle (R)")
-            .keyboardShortcut("r", modifiers: [])
-
-            // Text, Blur — not yet wired (future issues)
-            toolButton("textformat", tip: "Text (T)")
-            toolButton("drop.fill",  tip: "Blur (B)")
 
             Spacer()
 
@@ -80,14 +71,87 @@ struct EditorHeader: View {
         .frame(height: 44)
         .background(.regularMaterial)
         .buttonStyle(.borderless)
+        .onKeyPress(characters: CharacterSet(charactersIn: "tT"), phases: .down) { press in
+            guard !press.modifiers.contains(.command),
+                  !press.modifiers.contains(.shift) else { return .ignored }
+            canvas.setActiveTool(.text)
+            return .handled
+        }
     }
+
+    // MARK: - Private helpers
 
     private func divider() -> some View {
         Divider().frame(height: 18)
     }
 
-    private func toolButton(_ icon: String, tip: String) -> some View {
-        Button(action: {}) { Image(systemName: icon) }
-            .help(tip).disabled(true)
+    private func toolButton(_ icon: String, tip: String, tool: AnnotationTool?) -> some View {
+        let isActive = tool != nil && canvas.activeTool == tool
+        return Button {
+            if let tool { canvas.setActiveTool(tool) }
+        } label: {
+            Image(systemName: icon)
+                .foregroundStyle(isActive ? Color.accentColor : Color.primary)
+        }
+        .help(tip)
+        .disabled(tool == nil)
+    }
+
+    /// Compact preset swatches for color + simple size picker for the Text tool (PRD #63–#65).
+    @ViewBuilder
+    private func textStyleControls() -> some View {
+        let style = canvas.currentStyle
+
+        // Color swatches — preset only, no RGB/hex picker (PRD #65).
+        ForEach(AnnotationColor.allCases, id: \.rawValue) { color in
+            Button {
+                var s = canvas.currentStyle
+                s.color = color
+                canvas.applyStyle(s)
+            } label: {
+                Circle()
+                    .fill(color.swatchColor)
+                    .frame(width: 14, height: 14)
+                    .overlay(Circle().strokeBorder(style.color == color ? Color.primary : .clear, lineWidth: 1.5))
+            }
+            .help(color.rawValue.capitalized)
+        }
+
+        divider()
+
+        // Simple text size — small / medium / large (PRD #63).
+        ForEach(TextSize.allCases, id: \.rawValue) { size in
+            Button {
+                var s = canvas.currentStyle
+                s.textSize = size
+                canvas.applyStyle(s)
+            } label: {
+                Text(size.label)
+                    .font(.system(size: size.headerFontSize, weight: style.textSize == size ? .bold : .regular))
+            }
+            .help("Text size: \(size.rawValue)")
+        }
+    }
+}
+
+// MARK: - Style display helpers
+
+extension TextSize {
+    /// Short label shown in the header swatch.
+    var label: String {
+        switch self {
+        case .small:  return "S"
+        case .medium: return "M"
+        case .large:  return "L"
+        }
+    }
+
+    /// Font size used to render the label itself in the header.
+    var headerFontSize: CGFloat {
+        switch self {
+        case .small:  return 10
+        case .medium: return 13
+        case .large:  return 16
+        }
     }
 }

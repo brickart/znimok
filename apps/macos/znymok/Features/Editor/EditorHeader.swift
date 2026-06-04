@@ -7,6 +7,7 @@ import SwiftUI
 /// No sidebars, no multi-row toolbar, no persistent inspector panel (PRD #35).
 struct EditorHeader: View {
     @Binding var zoomLevel: CGFloat
+    @ObservedObject var canvas: AnnotationCanvas
 
     var body: some View {
         HStack(spacing: 6) {
@@ -21,7 +22,11 @@ struct EditorHeader: View {
             // MVP tool placeholders — disabled until annotation slices are implemented.
             toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)")
             toolButton("arrow.right",                        tip: "Arrow (A)")
-            toolButton("rectangle",                          tip: "Rectangle (R)")
+            Button(action: { canvas.setActiveTool(.rectangle) }) {
+                Image(systemName: "rectangle")
+            }
+            .help("Rectangle (R)")
+            .keyboardShortcut("r", modifiers: [])
             toolButton("textformat",                         tip: "Text (T)")
             toolButton("drop.fill",                          tip: "Blur (B)")
 

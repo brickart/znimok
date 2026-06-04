@@ -6,10 +6,11 @@ import SwiftUI
 struct EditorView: View {
     let session: EditorSession
     @State private var zoomLevel: CGFloat = 1.0
+    @StateObject private var canvas = AnnotationCanvas()
 
     var body: some View {
         VStack(spacing: 0) {
-            EditorHeader(zoomLevel: $zoomLevel)
+            EditorHeader(zoomLevel: $zoomLevel, canvas: canvas)
             Divider()
             CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
             #if DEBUG

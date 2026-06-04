@@ -55,7 +55,7 @@ struct ManualRedactionView: View {
 
     private func handleDragChange(_ value: DragGesture.Value) {
         guard canvas.activeTool == .blur else { return }
-        if dragOrigin == nil { dragOrigin = value.startLocation }
+        dragOrigin = dragOrigin ?? value.startLocation
         dragCurrent = value.location
     }
 

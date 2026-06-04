@@ -1,6 +1,5 @@
 import Combine
 import CoreGraphics
-import Foundation
 
 final class RectangleTool: ObservableObject {
 

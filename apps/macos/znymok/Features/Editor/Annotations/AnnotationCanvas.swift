@@ -96,7 +96,7 @@ final class AnnotationCanvas: ObservableObject {
         )
     }
 
-    // MARK: - Shift Constraints
+    // MARK: - Constrained endpoint
 
     /// Returns a shift-constrained endpoint for arrow drawing: snaps to the nearest
     /// horizontal, vertical, or 45-degree direction from `start`.

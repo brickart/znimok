@@ -27,7 +27,7 @@ struct EditorView: View {
     /// space will be handled by the rendering/export slice.
     private var arrowCreationGesture: some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .local)
-            .onChanged { value in
+            .onChanged { _ in
                 guard !isArrowDragActive, canvas.activeTool == .arrow else { return }
                 isArrowDragActive = true
             }

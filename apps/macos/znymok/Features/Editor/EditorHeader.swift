@@ -19,10 +19,10 @@ struct EditorHeader: View {
 
             divider()
 
-            // Select/Move — not yet wired (issue #9)
+            // Select/Move — not yet wired
             toolButton("arrow.up.left.and.arrow.down.right", tip: "Select / Move (V)")
 
-            // Arrow tool — active in this slice
+            // Arrow tool — active
             Button(action: { canvas.setActiveTool(.arrow) }) {
                 Image(systemName: "arrow.right")
                     .foregroundColor(canvas.activeTool == .arrow ? .accentColor : .primary)
@@ -30,8 +30,15 @@ struct EditorHeader: View {
             .help("Arrow (A)")
             .keyboardShortcut("a", modifiers: [])
 
-            // Rectangle, Text, Blur — not yet wired (future issues)
-            toolButton("rectangle",  tip: "Rectangle (R)")
+            // Rectangle tool — active
+            Button(action: { canvas.setActiveTool(.rectangle) }) {
+                Image(systemName: "rectangle")
+                    .foregroundColor(canvas.activeTool == .rectangle ? .accentColor : .primary)
+            }
+            .help("Rectangle (R)")
+            .keyboardShortcut("r", modifiers: [])
+
+            // Text, Blur — not yet wired (future issues)
             toolButton("textformat", tip: "Text (T)")
             toolButton("drop.fill",  tip: "Blur (B)")
 

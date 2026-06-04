@@ -8,7 +8,6 @@ struct EditorView: View {
     let session: EditorSession
     @StateObject private var canvas = AnnotationCanvas()
     @State private var zoomLevel: CGFloat = 1.0
-    @State private var isArrowDragActive = false
     @State private var keyMonitor: Any?
 
     var body: some View {
@@ -38,13 +37,8 @@ struct EditorView: View {
     /// space will be handled by the rendering/export slice.
     private var arrowCreationGesture: some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .local)
-            .onChanged { _ in
-                guard !isArrowDragActive, canvas.activeTool == .arrow else { return }
-                isArrowDragActive = true
-            }
             .onEnded { value in
-                defer { isArrowDragActive = false }
-                guard canvas.activeTool == .arrow, isArrowDragActive else { return }
+                guard canvas.activeTool == .arrow else { return }
                 canvas.add(Annotation(
                     geometry: .arrow(start: value.startLocation, end: value.location),
                     style: canvas.currentStyle

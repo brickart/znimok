@@ -77,7 +77,7 @@ final class ArrowToolTests: XCTestCase {
         guard case .arrow(let s, let e) = canvas.annotations[0].geometry else {
             return XCTFail("Expected arrow geometry")
         }
-        let length = sqrt(pow(e.x - s.x, 2) + pow(e.y - s.y, 2))
+        let length = hypot(e.x - s.x, e.y - s.y)
         XCTAssertEqual(length, 100, accuracy: 0.001, "Arrow length must be preserved on move")
     }
 

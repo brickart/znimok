@@ -135,20 +135,6 @@ struct EditorHeader: View {
 
 // MARK: - Style display helpers
 
-extension AnnotationColor {
-    var swatchColor: Color {
-        switch self {
-        case .orangeRed: return Color(red: 1.0, green: 0.27, blue: 0.0)
-        case .red:       return .red
-        case .yellow:    return .yellow
-        case .green:     return .green
-        case .blue:      return .blue
-        case .white:     return .white
-        case .black:     return .black
-        }
-    }
-}
-
 extension TextSize {
     /// Short label shown in the header swatch.
     var label: String {

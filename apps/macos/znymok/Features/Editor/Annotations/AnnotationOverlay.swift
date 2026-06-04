@@ -87,6 +87,7 @@ private struct TextAnnotationRow: View {
         .foregroundStyle(annotation.style.color.swatchColor)
         .padding(4)
         .frame(width: bounds.width, height: bounds.height)
+        // opacity(0.01) instead of .clear so the padded area around the text is hit-testable
         .background(Color.white.opacity(0.01))
         .overlay(
             RoundedRectangle(cornerRadius: 2)
@@ -128,6 +129,20 @@ private struct TextAnnotationRow: View {
 }
 
 // MARK: - Rendering helpers
+
+extension AnnotationColor {
+    var swatchColor: Color {
+        switch self {
+        case .orangeRed: return Color(red: 1.0, green: 0.27, blue: 0.0)
+        case .red:       return .red
+        case .yellow:    return .yellow
+        case .green:     return .green
+        case .blue:      return .blue
+        case .white:     return .white
+        case .black:     return .black
+        }
+    }
+}
 
 private extension TextSize {
     var annotationPointSize: CGFloat {

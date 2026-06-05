@@ -19,8 +19,8 @@ final class AnnotationCanvas: ObservableObject {
 
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
-    var historyUndoDepth: Int { history.undoDepth }
-    var historyRedoDepth: Int { history.redoDepth }
+    var undoDepth: Int { history.undoDepth }
+    var redoDepth: Int { history.redoDepth }
 
     // MARK: - Undo / Redo
 
@@ -49,13 +49,12 @@ final class AnnotationCanvas: ObservableObject {
     // MARK: - Move / Resize lifecycle
 
     /// Snapshots the current state before a drag-move begins so the full move can be undone.
-    func beginMove() {
-        guard selectedID != nil else { return }
-        history.push(annotations)
-    }
+    func beginMove() { snapshotIfSelected() }
 
     /// Snapshots the current state before a resize drag begins.
-    func beginResize() {
+    func beginResize() { snapshotIfSelected() }
+
+    private func snapshotIfSelected() {
         guard selectedID != nil else { return }
         history.push(annotations)
     }

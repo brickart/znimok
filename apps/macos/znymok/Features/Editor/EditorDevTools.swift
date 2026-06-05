@@ -30,8 +30,8 @@ struct EditorDevTools: View {
                     }
                 }
                 devColumn("History") {
-                    devRow("Undo",  "\(canvas.historyUndoDepth)")
-                    devRow("Redo",  "\(canvas.historyRedoDepth)")
+                    devRow("Undo",  "\(canvas.undoDepth)")
+                    devRow("Redo",  "\(canvas.redoDepth)")
                     devRow("CanUndo", canvas.canUndo ? "yes" : "no")
                     devRow("CanRedo", canvas.canRedo ? "yes" : "no")
                 }

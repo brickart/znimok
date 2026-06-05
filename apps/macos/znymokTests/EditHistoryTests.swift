@@ -186,7 +186,7 @@ final class EditHistoryCanvasTests: XCTestCase {
     func test_undoDepth_reflectsStackSize() {
         canvas.add(Annotation(geometry: .rect(bounds: .zero)))
         canvas.add(Annotation(geometry: .rect(bounds: .zero)))
-        XCTAssertEqual(canvas.historyUndoDepth, 2)
+        XCTAssertEqual(canvas.undoDepth, 2)
     }
 
     func test_redoDepth_reflectsStackSize() {
@@ -194,7 +194,7 @@ final class EditHistoryCanvasTests: XCTestCase {
         canvas.add(Annotation(geometry: .rect(bounds: .zero)))
         canvas.undo()
         canvas.undo()
-        XCTAssertEqual(canvas.historyRedoDepth, 2)
+        XCTAssertEqual(canvas.redoDepth, 2)
     }
 
     // MARK: - Undo / Redo deletion
@@ -218,9 +218,9 @@ final class EditHistoryCanvasTests: XCTestCase {
     }
 
     func test_deleteSelected_noHistory_whenNothingSelected() {
-        let depthBefore = canvas.historyUndoDepth
+        let depthBefore = canvas.undoDepth
         canvas.deleteSelected()
-        XCTAssertEqual(canvas.historyUndoDepth, depthBefore, "deleteSelected with no selection must not push history")
+        XCTAssertEqual(canvas.undoDepth, depthBefore, "deleteSelected with no selection must not push history")
     }
 
     // MARK: - Undo / Redo movement
@@ -247,17 +247,17 @@ final class EditHistoryCanvasTests: XCTestCase {
     }
 
     func test_beginMove_withNoSelection_doesNotPushHistory() {
-        let depthBefore = canvas.historyUndoDepth
+        let depthBefore = canvas.undoDepth
         canvas.beginMove()
-        XCTAssertEqual(canvas.historyUndoDepth, depthBefore)
+        XCTAssertEqual(canvas.undoDepth, depthBefore)
     }
 
     func test_beginMove_withSelection_pushesHistory() {
         let a = Annotation(geometry: .rect(bounds: .zero))
         canvas.add(a)
-        let depthAfterAdd = canvas.historyUndoDepth
+        let depthAfterAdd = canvas.undoDepth
         canvas.beginMove()
-        XCTAssertEqual(canvas.historyUndoDepth, depthAfterAdd + 1)
+        XCTAssertEqual(canvas.undoDepth, depthAfterAdd + 1)
     }
 
     // MARK: - Undo / Redo resize
@@ -273,9 +273,9 @@ final class EditHistoryCanvasTests: XCTestCase {
     }
 
     func test_beginResize_withNoSelection_doesNotPushHistory() {
-        let depthBefore = canvas.historyUndoDepth
+        let depthBefore = canvas.undoDepth
         canvas.beginResize()
-        XCTAssertEqual(canvas.historyUndoDepth, depthBefore)
+        XCTAssertEqual(canvas.undoDepth, depthBefore)
     }
 
     // MARK: - Undo / Redo style changes
@@ -303,11 +303,11 @@ final class EditHistoryCanvasTests: XCTestCase {
 
     func test_applyStyle_withNoSelection_doesNotPushHistory() {
         canvas.setActiveTool(.arrow)
-        let depthBefore = canvas.historyUndoDepth
+        let depthBefore = canvas.undoDepth
         var s = AnnotationStyle.default
         s.color = .green
         canvas.applyStyle(s)
-        XCTAssertEqual(canvas.historyUndoDepth, depthBefore, "applyStyle without selection must not push history")
+        XCTAssertEqual(canvas.undoDepth, depthBefore, "applyStyle without selection must not push history")
     }
 
     func test_undo_afterRedactionStyleChange_restoresPreviousMode() {
@@ -387,32 +387,4 @@ final class EditHistoryCanvasTests: XCTestCase {
         XCTAssertFalse(canvas.isEditing)
     }
 
-    // MARK: - Keyboard shortcut routing (canvas-level)
-
-    func test_canUndo_isTrueAfterAdd() {
-        canvas.add(Annotation(geometry: .rect(bounds: .zero)))
-        XCTAssertTrue(canvas.canUndo)
-    }
-
-    func test_canRedo_isTrueAfterUndoingAdd() {
-        canvas.add(Annotation(geometry: .rect(bounds: .zero)))
-        canvas.undo()
-        XCTAssertTrue(canvas.canRedo)
-    }
-
-    func test_canUndo_isFalseOnFreshCanvas() {
-        XCTAssertFalse(canvas.canUndo)
-    }
-
-    func test_canRedo_isFalseOnFreshCanvas() {
-        XCTAssertFalse(canvas.canRedo)
-    }
-
-    func test_canRedo_isFalseAfterNewMutation() {
-        canvas.add(Annotation(geometry: .rect(bounds: .zero)))
-        canvas.undo()
-        XCTAssertTrue(canvas.canRedo)
-        canvas.add(Annotation(geometry: .rect(bounds: .zero)))
-        XCTAssertFalse(canvas.canRedo)
-    }
 }

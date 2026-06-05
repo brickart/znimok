@@ -622,4 +622,182 @@ final class AnnotationCanvasTests: XCTestCase {
     func test_defaultAnnotationStyle_rectFill_isNone() {
         XCTAssertEqual(AnnotationStyle.default.rectFill, .none)
     }
+
+    // MARK: - Resizing annotations
+
+    func test_resizeAnnotation_bottomRight_expandsRect() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 10, y: 20, width: 100, height: 50)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomRight, to: CGPoint(x: 150, y: 90))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .rect(bounds: CGRect(x: 10, y: 20, width: 140, height: 70)))
+    }
+
+    func test_resizeAnnotation_topLeft_movesOriginAndSize() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 10, y: 20, width: 100, height: 50)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .topLeft, to: CGPoint(x: 20, y: 30))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .rect(bounds: CGRect(x: 20, y: 30, width: 90, height: 40)))
+    }
+
+    func test_resizeAnnotation_topCenter_movesTopEdge() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .topCenter, to: CGPoint(x: 999, y: 5))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minY, 5, accuracy: 0.001)
+            XCTAssertEqual(bounds.maxY, 70, accuracy: 0.001, "Bottom edge must not move")
+            XCTAssertEqual(bounds.minX, 0, accuracy: 0.001, "Left edge must not move")
+            XCTAssertEqual(bounds.maxX, 80, accuracy: 0.001, "Right edge must not move")
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_topRight_movesTopAndRightEdges() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .topRight, to: CGPoint(x: 120, y: 5))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minX, 0, accuracy: 0.001, "Left edge must not move")
+            XCTAssertEqual(bounds.maxX, 120, accuracy: 0.001)
+            XCTAssertEqual(bounds.minY, 5, accuracy: 0.001)
+            XCTAssertEqual(bounds.maxY, 70, accuracy: 0.001, "Bottom edge must not move")
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_middleLeft_movesLeftEdge() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 20, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .middleLeft, to: CGPoint(x: 10, y: 999))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minX, 10, accuracy: 0.001)
+            XCTAssertEqual(bounds.maxX, 100, accuracy: 0.001, "Right edge must not move")
+            XCTAssertEqual(bounds.minY, 10, accuracy: 0.001, "Top edge must not move")
+            XCTAssertEqual(bounds.maxY, 70, accuracy: 0.001, "Bottom edge must not move")
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_middleRight_movesRightEdge() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .middleRight, to: CGPoint(x: 60, y: 999))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minX, 0, accuracy: 0.001, "Left edge must not move")
+            XCTAssertEqual(bounds.maxX, 60, accuracy: 0.001)
+            XCTAssertEqual(bounds.minY, 10, accuracy: 0.001, "Top edge must not move")
+            XCTAssertEqual(bounds.maxY, 70, accuracy: 0.001, "Bottom edge must not move")
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_bottomLeft_movesBottomAndLeftEdges() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 20, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomLeft, to: CGPoint(x: 10, y: 90))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minX, 10, accuracy: 0.001)
+            XCTAssertEqual(bounds.maxX, 100, accuracy: 0.001, "Right edge must not move")
+            XCTAssertEqual(bounds.minY, 10, accuracy: 0.001, "Top edge must not move")
+            XCTAssertEqual(bounds.maxY, 90, accuracy: 0.001)
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_bottomCenter_movesBottomEdge() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 10, width: 80, height: 60)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomCenter, to: CGPoint(x: 999, y: 90))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds.minX, 0, accuracy: 0.001, "Left edge must not move")
+            XCTAssertEqual(bounds.maxX, 80, accuracy: 0.001, "Right edge must not move")
+            XCTAssertEqual(bounds.minY, 10, accuracy: 0.001, "Top edge must not move")
+            XCTAssertEqual(bounds.maxY, 90, accuracy: 0.001)
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    func test_resizeAnnotation_blurAnnotation_updatesBounds() {
+        let a = Annotation(geometry: .blur(bounds: CGRect(x: 5, y: 5, width: 100, height: 80)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomRight, to: CGPoint(x: 150, y: 120))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .blur(bounds: CGRect(x: 5, y: 5, width: 145, height: 115)))
+    }
+
+    func test_resizeAnnotation_textAnnotation_preservesContent() {
+        let a = Annotation(geometry: .text(bounds: CGRect(x: 0, y: 0, width: 100, height: 30), content: "Hello"))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomRight, to: CGPoint(x: 200, y: 50))
+        if case .text(let bounds, let content) = canvas.annotations[0].geometry {
+            XCTAssertEqual(bounds, CGRect(x: 0, y: 0, width: 200, height: 50))
+            XCTAssertEqual(content, "Hello", "Text content must not change on resize")
+        } else {
+            XCTFail("Expected text geometry")
+        }
+    }
+
+    func test_resizeAnnotation_arrowAnnotation_isNoOp() {
+        let a = Annotation(geometry: .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 50, y: 50)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: a.id, handle: .bottomRight, to: CGPoint(x: 200, y: 200))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 50, y: 50)),
+                       "Arrow geometry must be unchanged — use adjustArrowEndpoints instead")
+    }
+
+    func test_resizeAnnotation_unknownID_doesNothing() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 0, y: 0, width: 100, height: 50)))
+        canvas.add(a)
+        canvas.resizeAnnotation(id: UUID(), handle: .bottomRight, to: CGPoint(x: 200, y: 200))
+        XCTAssertEqual(canvas.annotations[0].geometry,
+                       .rect(bounds: CGRect(x: 0, y: 0, width: 100, height: 50)))
+    }
+
+    func test_resizeAnnotation_normalizesBounds_whenDraggedPastOrigin() {
+        let a = Annotation(geometry: .rect(bounds: CGRect(x: 50, y: 50, width: 100, height: 100)))
+        canvas.add(a)
+        // Dragging bottomRight past the topLeft corner should produce a valid (positive) rect
+        canvas.resizeAnnotation(id: a.id, handle: .bottomRight, to: CGPoint(x: 10, y: 10))
+        if case .rect(let bounds) = canvas.annotations[0].geometry {
+            XCTAssertGreaterThanOrEqual(bounds.width, 0, "Width must be non-negative after inversion")
+            XCTAssertGreaterThanOrEqual(bounds.height, 0, "Height must be non-negative after inversion")
+        } else {
+            XCTFail("Expected rect geometry")
+        }
+    }
+
+    // MARK: - computeResizedBounds static helper
+
+    func test_computeResizedBounds_bottomRight_expandsRect() {
+        let original = CGRect(x: 10, y: 20, width: 80, height: 60)
+        let result = AnnotationCanvas.computeResizedBounds(bounds: original, handle: .bottomRight,
+                                                           to: CGPoint(x: 130, y: 110))
+        XCTAssertEqual(result, CGRect(x: 10, y: 20, width: 120, height: 90))
+    }
+
+    func test_computeResizedBounds_topLeft_shrinksRect() {
+        let original = CGRect(x: 10, y: 20, width: 80, height: 60)
+        let result = AnnotationCanvas.computeResizedBounds(bounds: original, handle: .topLeft,
+                                                           to: CGPoint(x: 30, y: 40))
+        XCTAssertEqual(result, CGRect(x: 30, y: 40, width: 60, height: 40))
+    }
+
+    func test_computeResizedBounds_allHandles_eachMovesExpectedEdges() {
+        let bounds = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let point = CGPoint(x: 50, y: 50)
+        for handle in ResizingHandle.allCases {
+            let result = AnnotationCanvas.computeResizedBounds(bounds: bounds, handle: handle, to: point)
+            XCTAssertGreaterThanOrEqual(result.width, 0, "Handle \(handle) produced negative width")
+            XCTAssertGreaterThanOrEqual(result.height, 0, "Handle \(handle) produced negative height")
+        }
+    }
 }

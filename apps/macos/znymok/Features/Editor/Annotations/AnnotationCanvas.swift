@@ -121,13 +121,45 @@ final class AnnotationCanvas: ObservableObject {
         }
     }
 
-    // MARK: - Resizing-ready state
+    // MARK: - Resizing
 
     /// Returns resize handles for annotations that support resizing (rect, text, blur).
     /// Arrow geometry returns an empty array — arrows expose endpoint adjustment instead.
     func resizingHandles(for id: UUID) -> [ResizingHandle] {
         guard let annotation = annotations.first(where: { $0.id == id }) else { return [] }
         return annotation.geometry.supportsResizing ? ResizingHandle.allCases : []
+    }
+
+    /// Resizes a rect, text, or blur annotation by dragging the given handle to a new point.
+    /// No-op if the annotation is not found or does not support resizing (e.g. arrow).
+    func resizeAnnotation(id: UUID, handle: ResizingHandle, to newPoint: CGPoint) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }),
+              let currentBounds = annotations[index].geometry.rectBounds else { return }
+        let newBounds = Self.computeResizedBounds(bounds: currentBounds, handle: handle, to: newPoint)
+        annotations[index].geometry = annotations[index].geometry.withBounds(newBounds)
+    }
+
+    /// Computes new bounds by moving the given resize handle to newPoint.
+    /// The result is always normalized (non-negative width/height).
+    static func computeResizedBounds(bounds: CGRect, handle: ResizingHandle, to newPoint: CGPoint) -> CGRect {
+        var minX = bounds.minX
+        var minY = bounds.minY
+        var maxX = bounds.maxX
+        var maxY = bounds.maxY
+        switch handle {
+        case .topLeft:     minX = newPoint.x; minY = newPoint.y
+        case .topCenter:   minY = newPoint.y
+        case .topRight:    maxX = newPoint.x; minY = newPoint.y
+        case .middleLeft:  minX = newPoint.x
+        case .middleRight: maxX = newPoint.x
+        case .bottomLeft:  minX = newPoint.x; maxY = newPoint.y
+        case .bottomCenter: maxY = newPoint.y
+        case .bottomRight: maxX = newPoint.x; maxY = newPoint.y
+        }
+        return CGRect(
+            x: min(minX, maxX), y: min(minY, maxY),
+            width: abs(maxX - minX), height: abs(maxY - minY)
+        )
     }
 
     // MARK: - Arrow endpoint adjustment

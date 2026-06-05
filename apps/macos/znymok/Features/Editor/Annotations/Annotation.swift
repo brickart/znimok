@@ -44,6 +44,26 @@ enum AnnotationGeometry: Equatable {
         case .arrow: return false
         }
     }
+
+    /// The bounding rect for rect/text/blur geometries; nil for arrow.
+    var rectBounds: CGRect? {
+        switch self {
+        case .rect(let bounds): return bounds
+        case .text(let bounds, _): return bounds
+        case .blur(let bounds): return bounds
+        case .arrow: return nil
+        }
+    }
+
+    /// Returns a copy of this geometry with updated bounds. Arrow geometry is returned unchanged.
+    func withBounds(_ newBounds: CGRect) -> AnnotationGeometry {
+        switch self {
+        case .rect: return .rect(bounds: newBounds)
+        case .text(_, let content): return .text(bounds: newBounds, content: content)
+        case .blur: return .blur(bounds: newBounds)
+        case .arrow: return self
+        }
+    }
 }
 
 /// The eight cardinal resize handles for rect-like annotations.

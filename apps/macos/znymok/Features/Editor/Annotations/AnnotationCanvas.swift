@@ -130,16 +130,14 @@ final class AnnotationCanvas: ObservableObject {
         return annotation.geometry.supportsResizing ? ResizingHandle.allCases : []
     }
 
-    /// Resizes a rect, text, or blur annotation by dragging the given handle to a new point.
     /// No-op if the annotation is not found or does not support resizing (e.g. arrow).
     func resizeAnnotation(id: UUID, handle: ResizingHandle, to newPoint: CGPoint) {
         guard let index = annotations.firstIndex(where: { $0.id == id }),
-              let currentBounds = annotations[index].geometry.rectBounds else { return }
+              let currentBounds = annotations[index].geometry.bounds else { return }
         let newBounds = Self.computeResizedBounds(bounds: currentBounds, handle: handle, to: newPoint)
         annotations[index].geometry = annotations[index].geometry.withBounds(newBounds)
     }
 
-    /// Computes new bounds by moving the given resize handle to newPoint.
     /// The result is always normalized (non-negative width/height).
     static func computeResizedBounds(bounds: CGRect, handle: ResizingHandle, to newPoint: CGPoint) -> CGRect {
         var minX = bounds.minX

@@ -1,3 +1,10 @@
+# IN-PROGRESS ISSUES
+
+The following issues already have a branch with commits. Prioritise these before picking
+up new work — resuming existing work is always preferred over starting fresh:
+
+{{IN_PROGRESS}}
+
 # ISSUES
 
 Here are the open issues in the repo:

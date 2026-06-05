@@ -8,9 +8,30 @@ import Foundation
 final class AppComponents: ObservableObject {
     let shell: AppShell
     private let editorHost = LiveEditorHost()
+    private let shortcutBinding: ScreenshotShortcutBinding
 
     init() {
-        shell = makeLiveAppShell()
+        let preferencesModel = PreferencesModel(store: UserDefaultsShortcutStore())
+        let checker = LivePermissionChecker()
+        let capture = LiveCaptureStarter()
+        let shell = AppShell(
+            capture: capture,
+            preferences: LivePreferencesOpener(model: preferencesModel),
+            termination: LiveAppTerminator(),
+            permissions: checker,
+            permissionSetup: LivePermissionSetupPresenter(checker: checker)
+        )
+        capture.onCaptureSuccess = { [weak shell] session in
+            shell?.presentEditor(session)
+        }
+
+        self.shell = shell
+        shortcutBinding = ScreenshotShortcutBinding(
+            model: preferencesModel,
+            registrar: CarbonScreenshotShortcutRegistrar()
+        ) { [weak shell] in
+            shell?.takeScreenshot()
+        }
         editorHost.attach(to: shell)
     }
 }

@@ -4,12 +4,12 @@ import SwiftUI
 /// Production CaptureStarting. Uses a CaptureOverlayWindow on the display containing the mouse
 /// cursor, captures the selected region via ScreenshotService, and reports success via
 /// onCaptureSuccess so AppShell can open the Temporary Editor.
-final class LiveCaptureStarter: CaptureStarting {
+final class LiveCaptureStarter: @MainActor CaptureStarting {
     var onCaptureSuccess: ((EditorSession) -> Void)?
     private var overlayWindow: CaptureOverlayWindow?
     private let screenshotService = ScreenshotService()
 
-    func startCapture() {
+    @MainActor func startCapture() {
         let mouseLocation = NSEvent.mouseLocation
         let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) })
                      ?? NSScreen.main

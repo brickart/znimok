@@ -8,6 +8,31 @@ Only work on the issue specified.
 
 Work on branch {{BRANCH}}. Make commits and run tests.
 
+# RESUME CHECK
+
+**First — check if this issue is already closed:**
+
+!`gh issue view {{TASK_ID}} --json state --jq '.state'`
+
+If the state is `CLOSED`: output <promise>COMPLETE</promise> immediately and stop.
+
+**Second — check for prior work on this branch:**
+
+<branch-commits>
+!`git log main..HEAD --oneline`
+</branch-commits>
+
+<prior-progress>
+!`gh issue view {{TASK_ID}} --comments --jq '[.comments[-3:][].body] | join("\n---\n")' 2>/dev/null || echo "none"`
+</prior-progress>
+
+If branch-commits is **empty**: this is a fresh start — skip to CONTEXT and begin the task normally.
+
+If branch-commits shows prior commits:
+- Identify what is already complete
+- If work is incomplete: continue from where it left off, then proceed to COMMIT
+- If everything is already done: run `npm run typecheck && npm run test` to confirm, then `git commit --allow-empty -m "RALPH: verify complete — issue #{{TASK_ID}}"`, then output <promise>COMPLETE</promise> and stop
+
 # CONTEXT
 
 Here are the last 10 commits:
@@ -52,6 +77,8 @@ Keep it concise.
 # THE ISSUE
 
 If the task is not complete, leave a comment on the issue with what was done.
+
+Check done marks of completed acceptance criteria.
 
 Do not close the issue - this will be done later.
 

@@ -18,26 +18,30 @@ struct EditorView: View {
     @State private var keyMonitor: Any?
 
     var body: some View {
-        VStack(spacing: 0) {
-            EditorHeader(canvas: canvas, zoomLevel: $zoomLevel,
-                         onCopyImage: onCopyImage, onSavePNG: onSavePNG)
-            Divider()
-            ZStack {
-                CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
-                    .gesture(arrowCreationGesture)
-                AnnotationOverlay(canvas: canvas)
-                ManualRedactionView(canvas: canvas)
+        if #available(macOS 14.0, *) {
+            VStack(spacing: 0) {
+                EditorHeader(canvas: canvas, zoomLevel: $zoomLevel,
+                             onCopyImage: onCopyImage, onSavePNG: onSavePNG)
+                Divider()
+                ZStack {
+                    CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
+                        .gesture(arrowCreationGesture)
+                    AnnotationOverlay(canvas: canvas)
+                    ManualRedactionView(canvas: canvas)
+                }
+#if DEBUG
+                EditorDevTools(session: session, zoomLevel: zoomLevel, canvas: canvas)
+#endif
             }
-            #if DEBUG
-            EditorDevTools(session: session, zoomLevel: zoomLevel, canvas: canvas)
-            #endif
+            .frame(minWidth: 720, minHeight: 480)
+            .onKeyPress(.escape) {
+                canvas.pressEscape() ? .handled : .ignored
+            }
+            .onAppear(perform: startKeyMonitor)
+            .onDisappear(perform: stopKeyMonitor)
+        } else {
+            // Fallback on earlier versions
         }
-        .frame(minWidth: 720, minHeight: 480)
-        .onKeyPress(.escape) {
-            canvas.pressEscape() ? .handled : .ignored
-        }
-        .onAppear(perform: startKeyMonitor)
-        .onDisappear(perform: stopKeyMonitor)
     }
 
     /// Drag gesture that creates an arrow annotation when the Arrow tool is active.

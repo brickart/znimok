@@ -26,6 +26,8 @@ final class LivePermissionChecker: PermissionChecking {
 /// focus, so permissions granted in System Settings flip it into the completed state.
 @MainActor
 final class LivePermissionSetupPresenter: PermissionSetupPresenting {
+    private static let contentSize = NSSize(width: 420, height: 420)
+
     private let checker: PermissionChecking
     private var window: NSWindow?
     private var model: PermissionSetupModel?
@@ -48,10 +50,12 @@ final class LivePermissionSetupPresenter: PermissionSetupPresenting {
             onClose: { [weak self] in self?.close() }
         )
         let controller = NSHostingController(rootView: PermissionSetupView(model: model))
+        controller.sizingOptions = []
         let window = NSWindow(contentViewController: controller)
         window.title = "Permission Setup"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
+        window.setContentSize(Self.contentSize)
         window.center()
 
         keyObserver = NotificationCenter.default.addObserver(

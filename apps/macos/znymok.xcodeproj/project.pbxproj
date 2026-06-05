@@ -17,6 +17,9 @@
 		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
 		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
 		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
+		000000000000000000000117 /* ScreenshotShortcutBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000107 /* ScreenshotShortcutBinding.swift */; };
+		000000000000000000000118 /* CarbonScreenshotShortcutRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */; };
+		000000000000000000000119 /* ScreenshotShortcutBindingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */; };
 		000000000000000000000211 /* PermissionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* PermissionKind.swift */; };
 		000000000000000000000212 /* PermissionSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* PermissionSetupModel.swift */; };
 		000000000000000000000213 /* PermissionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* PermissionSetupView.swift */; };
@@ -77,6 +80,9 @@
 		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
+		000000000000000000000107 /* ScreenshotShortcutBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutBinding.swift; sourceTree = "<group>"; };
+		000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbonScreenshotShortcutRegistrar.swift; sourceTree = "<group>"; };
+		000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutBindingTests.swift; sourceTree = "<group>"; };
 		000000000000000000000201 /* PermissionKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionKind.swift; sourceTree = "<group>"; };
 		000000000000000000000202 /* PermissionSetupModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupModel.swift; sourceTree = "<group>"; };
 		000000000000000000000203 /* PermissionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupView.swift; sourceTree = "<group>"; };
@@ -208,6 +214,8 @@
 				000000000000000000000102 /* EditorSession.swift */,
 				000000000000000000000103 /* LiveAppShell.swift */,
 				000000000000000000000501 /* AppComponents.swift */,
+				000000000000000000000107 /* ScreenshotShortcutBinding.swift */,
+				000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */,
 			);
 			path = AppShell;
 			sourceTree = "<group>";
@@ -275,6 +283,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000106 /* AppShellTests.swift */,
+				000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */,
 				000000000000000000000305 /* ScreenshotShortcutTests.swift */,
 				000000000000000000000306 /* PreferencesModelTests.swift */,
 				000000000000000000000206 /* PermissionSetupTests.swift */,
@@ -392,6 +401,8 @@
 				000000000000000000000111 /* AppShell.swift in Sources */,
 				000000000000000000000112 /* EditorSession.swift in Sources */,
 				000000000000000000000113 /* LiveAppShell.swift in Sources */,
+				000000000000000000000117 /* ScreenshotShortcutBinding.swift in Sources */,
+				000000000000000000000118 /* CarbonScreenshotShortcutRegistrar.swift in Sources */,
 				000000000000000000000114 /* MenuBarContent.swift in Sources */,
 				000000000000000000000211 /* PermissionKind.swift in Sources */,
 				000000000000000000000212 /* PermissionSetupModel.swift in Sources */,
@@ -429,6 +440,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000116 /* AppShellTests.swift in Sources */,
+				000000000000000000000119 /* ScreenshotShortcutBindingTests.swift in Sources */,
 				000000000000000000000315 /* ScreenshotShortcutTests.swift in Sources */,
 				000000000000000000000316 /* PreferencesModelTests.swift in Sources */,
 				000000000000000000000216 /* PermissionSetupTests.swift in Sources */,

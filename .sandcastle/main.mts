@@ -23,7 +23,19 @@
 
 import * as sandcastle from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
+import { execSync } from "child_process";
 import { z } from "zod";
+
+function branchHasCommits(branch: string): boolean {
+  try {
+    return (
+      execSync(`git log main..${branch} --oneline`, { encoding: "utf8" }).trim()
+        .length > 0
+    );
+  } catch {
+    return false;
+  }
+}
 
 // The planner emits its plan as JSON inside <plan> tags; Output.object extracts
 // and validates it against this schema. We use Zod here, but any Standard
@@ -58,6 +70,71 @@ const copyToWorktree = ["node_modules"];
 // Main loop
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Pre-flight: use open GitHub issues as the source of truth.
+//   1. Fetch all open Sandcastle issues — anything not in this set is skipped.
+//   2. For open-issue branches that are fully merged, close them now so the
+//      planner never re-picks them.
+//   3. Collect which open issues are already in-progress (branch has commits)
+//      so the planner can prioritise resuming over starting fresh.
+// ---------------------------------------------------------------------------
+
+// Source of truth: open issues labeled Sandcastle
+const openIssueIds = new Set<string>(
+  (
+    JSON.parse(
+      execSync(
+        "gh issue list --state open --label Sandcastle --json number --limit 100",
+        { encoding: "utf8" },
+      ),
+    ) as Array<{ number: number }>
+  ).map((i) => String(i.number)),
+);
+
+const sandcastleBranches = execSync('git branch --list "sandcastle/issue-*"', {
+  encoding: "utf8",
+})
+  .split("\n")
+  .map((b) => b.trim().replace(/^\* /, ""))
+  .filter(Boolean);
+
+for (const branch of sandcastleBranches) {
+  const match = branch.match(/sandcastle\/issue-(\d+)/);
+  if (!match) continue;
+  const issueId = match[1];
+
+  // Issue is closed — nothing to do, skip silently.
+  if (!openIssueIds.has(issueId!)) continue;
+
+  // A branch is truly merged when: (1) a merge commit referencing it exists in
+  // main, AND (2) the branch has no remaining commits relative to main.
+  const mergeEvidence = execSync(
+    `git log main --oneline --grep="sandcastle/issue-${issueId}" -1`,
+    { encoding: "utf8" },
+  ).trim();
+  const isMergedIntoMain = mergeEvidence.length > 0 && !branchHasCommits(branch);
+
+  if (isMergedIntoMain) {
+    console.log(`Pre-flight: issue #${issueId} merged into main — closing.`);
+    try {
+      execSync(
+        `gh issue close ${issueId} --comment "Merged into main by Sandcastle"`,
+        { stdio: "inherit" },
+      );
+    } catch {
+      // ignore
+    }
+  }
+}
+
+// Issues that are open and have a branch with commits — resume these first.
+const inProgressIds = sandcastleBranches
+  .map((b) => b.match(/sandcastle\/issue-(\d+)/)?.[1])
+  .filter(
+    (id): id is string =>
+      !!id && openIssueIds.has(id) && branchHasCommits(`sandcastle/issue-${id}`),
+  );
+
 for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   console.log(`\n=== Iteration ${iteration}/${MAX_ITERATIONS} ===\n`);
 
@@ -77,8 +154,14 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     // not write code. (Structured output requires maxIterations: 1.)
     maxIterations: 1,
     // Opus for planning: dependency analysis benefits from deeper reasoning.
-    agent: sandcastle.claudeCode("claude-opus-4-7"),
+    agent: sandcastle.claudeCode("claude-sonnet-4-6"),
     promptFile: "./.sandcastle/plan-prompt.md",
+    promptArgs: {
+      IN_PROGRESS:
+        inProgressIds.length > 0
+          ? inProgressIds.map((id: string) => `- #${id}`).join("\n")
+          : "(none)",
+    },
     // Extract and validate the <plan> JSON into a typed object. Throws
     // StructuredOutputError if the tag is missing, the JSON is malformed, or
     // validation fails — which aborts the loop.
@@ -124,7 +207,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
         const implement = await sandbox.run({
           name: "implementer",
           maxIterations: 100,
-          agent: sandcastle.claudeCode("claude-opus-4-7"),
+          agent: sandcastle.claudeCode("claude-sonnet-4-6"),
           promptFile: "./.sandcastle/implement-prompt.md",
           promptArgs: {
             TASK_ID: issue.id,
@@ -138,7 +221,7 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
           const review = await sandbox.run({
             name: "reviewer",
             maxIterations: 1,
-            agent: sandcastle.claudeCode("claude-opus-4-7"),
+            agent: sandcastle.claudeCode("claude-sonnet-4-6"),
             promptFile: "./.sandcastle/review-prompt.md",
             promptArgs: {
               BRANCH: issue.branch,
@@ -205,11 +288,10 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
   // uses to know which branches to merge and which issues to close.
   // -------------------------------------------------------------------------
   await sandcastle.run({
-    hooks,
     sandbox: docker(),
     name: "merger",
-    maxIterations: 1,
-    agent: sandcastle.claudeCode("claude-opus-4-7"),
+    maxIterations: 50,
+    agent: sandcastle.claudeCode("claude-sonnet-4-6"),
     promptFile: "./.sandcastle/merge-prompt.md",
     promptArgs: {
       // A markdown list of branch names, one per line.
@@ -219,7 +301,30 @@ for (let iteration = 1; iteration <= MAX_ITERATIONS; iteration++) {
     },
   });
 
-  console.log("\nBranches merged.");
+  console.log("\nVerifying merges and closing issues...");
+  for (const issue of completedIssues) {
+    const mergeEvidence = execSync(
+      `git log main --oneline --grep="sandcastle/issue-${issue.id}" -1`,
+      { encoding: "utf8" },
+    ).trim();
+    const isMerged =
+      mergeEvidence.length > 0 && !branchHasCommits(issue.branch);
+    if (isMerged) {
+      console.log(`  ✓ Issue #${issue.id} confirmed in main — closing.`);
+      try {
+        execSync(
+          `gh issue close ${issue.id} --comment "Completed by Sandcastle"`,
+          { stdio: "inherit" },
+        );
+      } catch {
+        // Already closed; ignore.
+      }
+    } else {
+      console.warn(
+        `  ✗ Issue #${issue.id}: merge not confirmed in main — skipping close.`,
+      );
+    }
+  }
 }
 
 console.log("\nAll done.");

@@ -15,6 +15,51 @@ final class AnnotationCanvas: ObservableObject {
             .map { ($0, AnnotationStyle.default) }
     )
 
+    private var history = EditHistory()
+
+    var canUndo: Bool { history.canUndo }
+    var canRedo: Bool { history.canRedo }
+    var historyUndoDepth: Int { history.undoDepth }
+    var historyRedoDepth: Int { history.redoDepth }
+
+    // MARK: - Undo / Redo
+
+    /// Reverts annotations to the previous snapshot. Clears selection and editing state.
+    /// Returns true if there was something to undo.
+    @discardableResult
+    func undo() -> Bool {
+        guard let previous = history.undo(current: annotations) else { return false }
+        annotations = previous
+        selectedID = nil
+        editingID = nil
+        return true
+    }
+
+    /// Reapplies a previously undone snapshot. Clears selection and editing state.
+    /// Returns true if there was something to redo.
+    @discardableResult
+    func redo() -> Bool {
+        guard let next = history.redo(current: annotations) else { return false }
+        annotations = next
+        selectedID = nil
+        editingID = nil
+        return true
+    }
+
+    // MARK: - Move / Resize lifecycle
+
+    /// Snapshots the current state before a drag-move begins so the full move can be undone.
+    func beginMove() {
+        guard selectedID != nil else { return }
+        history.push(annotations)
+    }
+
+    /// Snapshots the current state before a resize drag begins.
+    func beginResize() {
+        guard selectedID != nil else { return }
+        history.push(annotations)
+    }
+
     var selectedAnnotation: Annotation? {
         guard let id = selectedID else { return nil }
         return annotations.first { $0.id == id }
@@ -33,6 +78,7 @@ final class AnnotationCanvas: ObservableObject {
     /// Adds an annotation and selects it. Active tool is preserved (Tool Persistence).
     /// Text annotations immediately enter editing mode so the user can type right away.
     func add(_ annotation: Annotation) {
+        history.push(annotations)
         annotations.append(annotation)
         selectedID = annotation.id
         if case .text = annotation.geometry {
@@ -59,9 +105,11 @@ final class AnnotationCanvas: ObservableObject {
     // MARK: - Text editing
 
     /// Begins editing a text annotation. No-op if id is not a text annotation.
+    /// Pushes to history so the full text editing session can be undone as one step.
     func beginEditing(id: UUID) {
         guard let annotation = annotations.first(where: { $0.id == id }),
               case .text = annotation.geometry else { return }
+        history.push(annotations)
         selectedID = id
         editingID = id
     }
@@ -105,6 +153,7 @@ final class AnnotationCanvas: ObservableObject {
     /// Removes the selected annotation and clears selection and editing state.
     func deleteSelected() {
         guard let id = selectedID else { return }
+        history.push(annotations)
         if editingID == id { editingID = nil }
         annotations.removeAll { $0.id == id }
         selectedID = nil
@@ -114,6 +163,7 @@ final class AnnotationCanvas: ObservableObject {
     func applyStyle(_ style: AnnotationStyle) {
         if let id = selectedID,
            let index = annotations.firstIndex(where: { $0.id == id }) {
+            history.push(annotations)
             annotations[index].style = style
         }
         if activeTool != .selectMove {

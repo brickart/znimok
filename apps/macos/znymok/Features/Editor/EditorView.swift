@@ -6,13 +6,21 @@ import SwiftUI
 /// Debug builds append an EditorDevTools inspector strip (excluded from Release via #if DEBUG).
 struct EditorView: View {
     let session: EditorSession
+    /// Called when Cmd+C is pressed or Copy Image is tapped. Defaults to no-op until
+    /// the Rendering/Export slice wires in the real copy action.
+    var onCopyImage: () -> Void = {}
+    /// Called when Cmd+S is pressed or Save PNG is tapped. Defaults to no-op until
+    /// the Rendering/Export slice wires in the real save action.
+    var onSavePNG: () -> Void = {}
+
     @StateObject private var canvas = AnnotationCanvas()
     @State private var zoomLevel: CGFloat = 1.0
     @State private var keyMonitor: Any?
 
     var body: some View {
         VStack(spacing: 0) {
-            EditorHeader(canvas: canvas, zoomLevel: $zoomLevel)
+            EditorHeader(canvas: canvas, zoomLevel: $zoomLevel,
+                         onCopyImage: onCopyImage, onSavePNG: onSavePNG)
             Divider()
             ZStack {
                 CheckerboardCanvas(image: session.image, zoomLevel: zoomLevel)
@@ -48,15 +56,41 @@ struct EditorView: View {
 
     private func startKeyMonitor() {
         let canvasRef = canvas
+        let copyFn = onCopyImage
+        let saveFn = onSavePNG
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let mods = event.modifierFlags
+            let isCmd = mods.contains(.command)
+            let isShift = mods.contains(.shift)
+
+            // Delete / Backspace (keyCode 51) and Forward Delete (keyCode 117):
+            // only consume when not actively editing text.
+            if !canvasRef.isEditing && (event.keyCode == 51 || event.keyCode == 117) {
+                canvasRef.deleteSelected()
+                return nil
+            }
+
             guard let chars = event.charactersIgnoringModifiers?.lowercased() else { return event }
             switch chars {
-            case "b": canvasRef.setActiveTool(.blur);       return nil
-            case "v": canvasRef.setActiveTool(.selectMove); return nil
-            case "a": canvasRef.setActiveTool(.arrow);      return nil
-            case "r": canvasRef.setActiveTool(.rectangle);  return nil
-            case "t": canvasRef.setActiveTool(.text);       return nil
-            default:  return event
+            // Tool shortcuts — unmodified only, so Cmd+A/V/etc. pass through.
+            case "v" where !isCmd: canvasRef.setActiveTool(.selectMove); return nil
+            case "a" where !isCmd: canvasRef.setActiveTool(.arrow);      return nil
+            case "r" where !isCmd: canvasRef.setActiveTool(.rectangle);  return nil
+            case "t" where !isCmd: canvasRef.setActiveTool(.text);       return nil
+            case "b" where !isCmd: canvasRef.setActiveTool(.blur);       return nil
+            // Undo / Redo
+            case "z" where isCmd:
+                isShift ? canvasRef.redo() : canvasRef.undo()
+                return nil
+            // Copy Image (routes to export action)
+            case "c" where isCmd:
+                copyFn()
+                return nil
+            // Save PNG (routes to export action)
+            case "s" where isCmd:
+                saveFn()
+                return nil
+            default: return event
             }
         }
     }

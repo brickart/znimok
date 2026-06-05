@@ -29,6 +29,12 @@ struct EditorDevTools: View {
                         devRow("Size", "\(Int(sz.width)) × \(Int(sz.height)) pt")
                     }
                 }
+                devColumn("History") {
+                    devRow("Undo",  "\(canvas.historyUndoDepth)")
+                    devRow("Redo",  "\(canvas.historyRedoDepth)")
+                    devRow("CanUndo", canvas.canUndo ? "yes" : "no")
+                    devRow("CanRedo", canvas.canRedo ? "yes" : "no")
+                }
                 if !redactions.isEmpty {
                     devColumn("Redactions") {
                         ForEach(redactions.indices, id: \.self) { i in

@@ -9,6 +9,8 @@ import SwiftUI
 struct EditorHeader: View {
     @ObservedObject var canvas: AnnotationCanvas
     @Binding var zoomLevel: CGFloat
+    var onCopyImage: () -> Void = {}
+    var onSavePNG: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 6) {
@@ -40,10 +42,10 @@ struct EditorHeader: View {
 
             Spacer()
 
-            Button(action: {}) { Image(systemName: "arrow.uturn.backward") }
-                .help("Undo (Cmd+Z)").disabled(true)
-            Button(action: {}) { Image(systemName: "arrow.uturn.forward") }
-                .help("Redo (Cmd+Shift+Z)").disabled(true)
+            Button(action: { canvas.undo() }) { Image(systemName: "arrow.uturn.backward") }
+                .help("Undo (Cmd+Z)").disabled(!canvas.canUndo)
+            Button(action: { canvas.redo() }) { Image(systemName: "arrow.uturn.forward") }
+                .help("Redo (Cmd+Shift+Z)").disabled(!canvas.canRedo)
 
             divider()
 
@@ -63,11 +65,11 @@ struct EditorHeader: View {
 
             divider()
 
-            Button("Copy Image", action: {})
+            Button("Copy Image", action: onCopyImage)
                 .buttonStyle(.bordered).controlSize(.small)
                 .help("Copy prepared screenshot (Cmd+C)")
 
-            Button("Save PNG…", action: {})
+            Button("Save PNG…", action: onSavePNG)
                 .buttonStyle(.borderedProminent).controlSize(.small)
                 .help("Save as PNG (Cmd+S)")
 

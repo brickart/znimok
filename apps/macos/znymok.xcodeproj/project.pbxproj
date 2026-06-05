@@ -50,6 +50,8 @@
 		000000000000000000000711 /* AnnotationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* AnnotationOverlay.swift */; };
 		000000000000000000000712 /* ManualRedactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000702 /* ManualRedactionView.swift */; };
 		000000000000000000000716 /* ManualRedactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000706 /* ManualRedactionTests.swift */; };
+		000000000000000000000811 /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000801 /* EditHistory.swift */; };
+		000000000000000000000812 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000802 /* EditHistoryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -108,6 +110,8 @@
 		000000000000000000000701 /* AnnotationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationOverlay.swift; sourceTree = "<group>"; };
 		000000000000000000000702 /* ManualRedactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionView.swift; sourceTree = "<group>"; };
 		000000000000000000000706 /* ManualRedactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionTests.swift; sourceTree = "<group>"; };
+		000000000000000000000801 /* EditHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistory.swift; sourceTree = "<group>"; };
+		000000000000000000000802 /* EditHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -260,6 +264,7 @@
 				000000000000000000000602 /* AnnotationStyle.swift */,
 				000000000000000000000603 /* Annotation.swift */,
 				000000000000000000000604 /* AnnotationCanvas.swift */,
+				000000000000000000000801 /* EditHistory.swift */,
 				000000000000000000000606 /* RectangleTool.swift */,
 				000000000000000000000701 /* AnnotationOverlay.swift */,
 			);
@@ -276,6 +281,7 @@
 				000000000000000000000403 /* RegionCaptureTests.swift */,
 				000000000000000000000508 /* EditorWindowControllerTests.swift */,
 				000000000000000000000605 /* AnnotationCanvasTests.swift */,
+				000000000000000000000802 /* EditHistoryTests.swift */,
 				000000000000000000000607 /* RectangleToolTests.swift */,
 				000000000000000000000608 /* ArrowToolTests.swift */,
 				000000000000000000000706 /* ManualRedactionTests.swift */,
@@ -411,6 +417,7 @@
 				000000000000000000000612 /* AnnotationStyle.swift in Sources */,
 				000000000000000000000613 /* Annotation.swift in Sources */,
 				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
+				000000000000000000000811 /* EditHistory.swift in Sources */,
 				000000000000000000000616 /* RectangleTool.swift in Sources */,
 				000000000000000000000711 /* AnnotationOverlay.swift in Sources */,
 				000000000000000000000712 /* ManualRedactionView.swift in Sources */,
@@ -428,6 +435,7 @@
 				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
 				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
 				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
+				000000000000000000000812 /* EditHistoryTests.swift in Sources */,
 				000000000000000000000617 /* RectangleToolTests.swift in Sources */,
 				000000000000000000000618 /* ArrowToolTests.swift in Sources */,
 				000000000000000000000716 /* ManualRedactionTests.swift in Sources */,

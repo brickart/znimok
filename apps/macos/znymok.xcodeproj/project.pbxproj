@@ -8,53 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		000000000000000000000031 /* ZnymokApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* ZnymokApp.swift */; };
-		000000000000000000000033 /* ScreenshotView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* ScreenshotView.swift */; };
-		000000000000000000000034 /* ScreenshotViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000024 /* ScreenshotViewModel.swift */; };
-		000000000000000000000035 /* ScreenshotService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000025 /* ScreenshotService.swift */; };
 		000000000000000000000036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000026 /* Assets.xcassets */; };
-		000000000000000000000111 /* AppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000101 /* AppShell.swift */; };
-		000000000000000000000112 /* EditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000102 /* EditorSession.swift */; };
-		000000000000000000000113 /* LiveAppShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* LiveAppShell.swift */; };
-		000000000000000000000114 /* MenuBarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000104 /* MenuBarContent.swift */; };
-		000000000000000000000116 /* AppShellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* AppShellTests.swift */; };
-		000000000000000000000117 /* ScreenshotShortcutBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000107 /* ScreenshotShortcutBinding.swift */; };
-		000000000000000000000118 /* CarbonScreenshotShortcutRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */; };
-		000000000000000000000119 /* ScreenshotShortcutBindingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */; };
-		000000000000000000000211 /* PermissionKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* PermissionKind.swift */; };
-		000000000000000000000212 /* PermissionSetupModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* PermissionSetupModel.swift */; };
-		000000000000000000000213 /* PermissionSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* PermissionSetupView.swift */; };
-		000000000000000000000214 /* LivePermissionSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* LivePermissionSetup.swift */; };
-		000000000000000000000216 /* PermissionSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000206 /* PermissionSetupTests.swift */; };
-		000000000000000000000311 /* ScreenshotShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000301 /* ScreenshotShortcut.swift */; };
-		000000000000000000000312 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000302 /* ShortcutStore.swift */; };
-		000000000000000000000313 /* PreferencesModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000303 /* PreferencesModel.swift */; };
-		000000000000000000000314 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000304 /* PreferencesView.swift */; };
-		000000000000000000000315 /* ScreenshotShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000305 /* ScreenshotShortcutTests.swift */; };
-		000000000000000000000316 /* PreferencesModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000306 /* PreferencesModelTests.swift */; };
-		000000000000000000000411 /* RegionCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000401 /* RegionCapture.swift */; };
-		000000000000000000000412 /* CaptureOverlayWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000402 /* CaptureOverlayWindow.swift */; };
-		000000000000000000000413 /* RegionCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000403 /* RegionCaptureTests.swift */; };
-		000000000000000000000511 /* AppComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000501 /* AppComponents.swift */; };
-		000000000000000000000512 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000502 /* EditorView.swift */; };
-		000000000000000000000513 /* EditorHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000503 /* EditorHeader.swift */; };
-		000000000000000000000514 /* CheckerboardCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000504 /* CheckerboardCanvas.swift */; };
-		000000000000000000000515 /* EditorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000505 /* EditorWindowController.swift */; };
-		000000000000000000000516 /* LiveEditorHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000506 /* LiveEditorHost.swift */; };
-		000000000000000000000517 /* EditorDevTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000507 /* EditorDevTools.swift */; };
-		000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000508 /* EditorWindowControllerTests.swift */; };
-		000000000000000000000611 /* AnnotationTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000601 /* AnnotationTool.swift */; };
-		000000000000000000000612 /* AnnotationStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000602 /* AnnotationStyle.swift */; };
-		000000000000000000000613 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000603 /* Annotation.swift */; };
-		000000000000000000000614 /* AnnotationCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000604 /* AnnotationCanvas.swift */; };
-		000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000605 /* AnnotationCanvasTests.swift */; };
-		000000000000000000000616 /* RectangleTool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000606 /* RectangleTool.swift */; };
-		000000000000000000000617 /* RectangleToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000607 /* RectangleToolTests.swift */; };
-		000000000000000000000618 /* ArrowToolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000608 /* ArrowToolTests.swift */; };
-		000000000000000000000711 /* AnnotationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* AnnotationOverlay.swift */; };
-		000000000000000000000712 /* ManualRedactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000702 /* ManualRedactionView.swift */; };
-		000000000000000000000716 /* ManualRedactionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000706 /* ManualRedactionTests.swift */; };
-		000000000000000000000811 /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000801 /* EditHistory.swift */; };
-		000000000000000000000812 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000802 /* EditHistoryTests.swift */; };
+		000000000000000000000116 /* ZnymokTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* ZnymokTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,54 +25,9 @@
 /* Begin PBXFileReference section */
 		000000000000000000000020 /* Znymok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Znymok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000021 /* ZnymokApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokApp.swift; sourceTree = "<group>"; };
-		000000000000000000000023 /* ScreenshotView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotView.swift; sourceTree = "<group>"; };
-		000000000000000000000024 /* ScreenshotViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotViewModel.swift; sourceTree = "<group>"; };
-		000000000000000000000025 /* ScreenshotService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotService.swift; sourceTree = "<group>"; };
 		000000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		000000000000000000000101 /* AppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShell.swift; sourceTree = "<group>"; };
-		000000000000000000000102 /* EditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSession.swift; sourceTree = "<group>"; };
-		000000000000000000000103 /* LiveAppShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveAppShell.swift; sourceTree = "<group>"; };
-		000000000000000000000104 /* MenuBarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarContent.swift; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		000000000000000000000106 /* AppShellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
-		000000000000000000000107 /* ScreenshotShortcutBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutBinding.swift; sourceTree = "<group>"; };
-		000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarbonScreenshotShortcutRegistrar.swift; sourceTree = "<group>"; };
-		000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutBindingTests.swift; sourceTree = "<group>"; };
-		000000000000000000000201 /* PermissionKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionKind.swift; sourceTree = "<group>"; };
-		000000000000000000000202 /* PermissionSetupModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupModel.swift; sourceTree = "<group>"; };
-		000000000000000000000203 /* PermissionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupView.swift; sourceTree = "<group>"; };
-		000000000000000000000204 /* LivePermissionSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePermissionSetup.swift; sourceTree = "<group>"; };
-		000000000000000000000206 /* PermissionSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupTests.swift; sourceTree = "<group>"; };
-		000000000000000000000301 /* ScreenshotShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcut.swift; sourceTree = "<group>"; };
-		000000000000000000000302 /* ShortcutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStore.swift; sourceTree = "<group>"; };
-		000000000000000000000303 /* PreferencesModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModel.swift; sourceTree = "<group>"; };
-		000000000000000000000304 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
-		000000000000000000000305 /* ScreenshotShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotShortcutTests.swift; sourceTree = "<group>"; };
-		000000000000000000000306 /* PreferencesModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesModelTests.swift; sourceTree = "<group>"; };
-		000000000000000000000401 /* RegionCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCapture.swift; sourceTree = "<group>"; };
-		000000000000000000000402 /* CaptureOverlayWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureOverlayWindow.swift; sourceTree = "<group>"; };
-		000000000000000000000403 /* RegionCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureTests.swift; sourceTree = "<group>"; };
-		000000000000000000000501 /* AppComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppComponents.swift; sourceTree = "<group>"; };
-		000000000000000000000502 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
-		000000000000000000000503 /* EditorHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorHeader.swift; sourceTree = "<group>"; };
-		000000000000000000000504 /* CheckerboardCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckerboardCanvas.swift; sourceTree = "<group>"; };
-		000000000000000000000505 /* EditorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWindowController.swift; sourceTree = "<group>"; };
-		000000000000000000000506 /* LiveEditorHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveEditorHost.swift; sourceTree = "<group>"; };
-		000000000000000000000507 /* EditorDevTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorDevTools.swift; sourceTree = "<group>"; };
-		000000000000000000000508 /* EditorWindowControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorWindowControllerTests.swift; sourceTree = "<group>"; };
-		000000000000000000000601 /* AnnotationTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTool.swift; sourceTree = "<group>"; };
-		000000000000000000000602 /* AnnotationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationStyle.swift; sourceTree = "<group>"; };
-		000000000000000000000603 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
-		000000000000000000000604 /* AnnotationCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvas.swift; sourceTree = "<group>"; };
-		000000000000000000000605 /* AnnotationCanvasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationCanvasTests.swift; sourceTree = "<group>"; };
-		000000000000000000000606 /* RectangleTool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleTool.swift; sourceTree = "<group>"; };
-		000000000000000000000607 /* RectangleToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleToolTests.swift; sourceTree = "<group>"; };
-		000000000000000000000608 /* ArrowToolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrowToolTests.swift; sourceTree = "<group>"; };
-		000000000000000000000701 /* AnnotationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationOverlay.swift; sourceTree = "<group>"; };
-		000000000000000000000702 /* ManualRedactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionView.swift; sourceTree = "<group>"; };
-		000000000000000000000706 /* ManualRedactionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualRedactionTests.swift; sourceTree = "<group>"; };
-		000000000000000000000801 /* EditHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistory.swift; sourceTree = "<group>"; };
-		000000000000000000000802 /* EditHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
+		000000000000000000000106 /* ZnymokTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,142 +70,17 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000021 /* ZnymokApp.swift */,
-				000000000000000000000121 /* AppShell */,
-				000000000000000000000122 /* MenuBar */,
-				000000000000000000000420 /* Capture */,
-				000000000000000000000220 /* Preferences */,
-				000000000000000000000005 /* Features */,
-				000000000000000000000007 /* Services */,
 				000000000000000000000026 /* Assets.xcassets */,
 			);
 			path = znymok;
 			sourceTree = "<group>";
 		};
-		000000000000000000000005 /* Features */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000006 /* Screenshot */,
-				000000000000000000000221 /* PermissionSetup */,
-				000000000000000000000520 /* Editor */,
-			);
-			path = Features;
-			sourceTree = "<group>";
-		};
-		000000000000000000000006 /* Screenshot */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000023 /* ScreenshotView.swift */,
-				000000000000000000000024 /* ScreenshotViewModel.swift */,
-			);
-			path = Screenshot;
-			sourceTree = "<group>";
-		};
-		000000000000000000000007 /* Services */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000025 /* ScreenshotService.swift */,
-			);
-			path = Services;
-			sourceTree = "<group>";
-		};
-		000000000000000000000121 /* AppShell */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000101 /* AppShell.swift */,
-				000000000000000000000102 /* EditorSession.swift */,
-				000000000000000000000103 /* LiveAppShell.swift */,
-				000000000000000000000501 /* AppComponents.swift */,
-				000000000000000000000107 /* ScreenshotShortcutBinding.swift */,
-				000000000000000000000108 /* CarbonScreenshotShortcutRegistrar.swift */,
-			);
-			path = AppShell;
-			sourceTree = "<group>";
-		};
-		000000000000000000000122 /* MenuBar */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000104 /* MenuBarContent.swift */,
-			);
-			path = MenuBar;
-			sourceTree = "<group>";
-		};
 		000000000000000000000123 /* znymokTests */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000106 /* AppShellTests.swift */,
-				000000000000000000000109 /* ScreenshotShortcutBindingTests.swift */,
-				000000000000000000000305 /* ScreenshotShortcutTests.swift */,
-				000000000000000000000306 /* PreferencesModelTests.swift */,
-				000000000000000000000206 /* PermissionSetupTests.swift */,
-				000000000000000000000403 /* RegionCaptureTests.swift */,
-				000000000000000000000508 /* EditorWindowControllerTests.swift */,
-				000000000000000000000605 /* AnnotationCanvasTests.swift */,
-				000000000000000000000802 /* EditHistoryTests.swift */,
-				000000000000000000000607 /* RectangleToolTests.swift */,
-				000000000000000000000608 /* ArrowToolTests.swift */,
-				000000000000000000000706 /* ManualRedactionTests.swift */,
+				000000000000000000000106 /* ZnymokTests.swift */,
 			);
 			path = znymokTests;
-			sourceTree = "<group>";
-		};
-		000000000000000000000220 /* Preferences */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000301 /* ScreenshotShortcut.swift */,
-				000000000000000000000302 /* ShortcutStore.swift */,
-				000000000000000000000303 /* PreferencesModel.swift */,
-				000000000000000000000304 /* PreferencesView.swift */,
-			);
-			path = Preferences;
-			sourceTree = "<group>";
-		};
-		000000000000000000000221 /* PermissionSetup */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000201 /* PermissionKind.swift */,
-				000000000000000000000202 /* PermissionSetupModel.swift */,
-				000000000000000000000203 /* PermissionSetupView.swift */,
-				000000000000000000000204 /* LivePermissionSetup.swift */,
-			);
-			path = PermissionSetup;
-			sourceTree = "<group>";
-		};
-		000000000000000000000420 /* Capture */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000401 /* RegionCapture.swift */,
-				000000000000000000000402 /* CaptureOverlayWindow.swift */,
-			);
-			path = Capture;
-			sourceTree = "<group>";
-		};
-		000000000000000000000520 /* Editor */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000502 /* EditorView.swift */,
-				000000000000000000000503 /* EditorHeader.swift */,
-				000000000000000000000504 /* CheckerboardCanvas.swift */,
-				000000000000000000000505 /* EditorWindowController.swift */,
-				000000000000000000000506 /* LiveEditorHost.swift */,
-				000000000000000000000507 /* EditorDevTools.swift */,
-				000000000000000000000702 /* ManualRedactionView.swift */,
-				000000000000000000000620 /* Annotations */,
-			);
-			path = Editor;
-			sourceTree = "<group>";
-		};
-		000000000000000000000620 /* Annotations */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000601 /* AnnotationTool.swift */,
-				000000000000000000000602 /* AnnotationStyle.swift */,
-				000000000000000000000603 /* Annotation.swift */,
-				000000000000000000000604 /* AnnotationCanvas.swift */,
-				000000000000000000000801 /* EditHistory.swift */,
-				000000000000000000000606 /* RectangleTool.swift */,
-				000000000000000000000701 /* AnnotationOverlay.swift */,
-			);
-			path = Annotations;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -398,40 +183,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000031 /* ZnymokApp.swift in Sources */,
-				000000000000000000000111 /* AppShell.swift in Sources */,
-				000000000000000000000112 /* EditorSession.swift in Sources */,
-				000000000000000000000113 /* LiveAppShell.swift in Sources */,
-				000000000000000000000117 /* ScreenshotShortcutBinding.swift in Sources */,
-				000000000000000000000118 /* CarbonScreenshotShortcutRegistrar.swift in Sources */,
-				000000000000000000000114 /* MenuBarContent.swift in Sources */,
-				000000000000000000000211 /* PermissionKind.swift in Sources */,
-				000000000000000000000212 /* PermissionSetupModel.swift in Sources */,
-				000000000000000000000213 /* PermissionSetupView.swift in Sources */,
-				000000000000000000000214 /* LivePermissionSetup.swift in Sources */,
-				000000000000000000000311 /* ScreenshotShortcut.swift in Sources */,
-				000000000000000000000312 /* ShortcutStore.swift in Sources */,
-				000000000000000000000313 /* PreferencesModel.swift in Sources */,
-				000000000000000000000314 /* PreferencesView.swift in Sources */,
-				000000000000000000000411 /* RegionCapture.swift in Sources */,
-				000000000000000000000412 /* CaptureOverlayWindow.swift in Sources */,
-				000000000000000000000033 /* ScreenshotView.swift in Sources */,
-				000000000000000000000034 /* ScreenshotViewModel.swift in Sources */,
-				000000000000000000000035 /* ScreenshotService.swift in Sources */,
-				000000000000000000000511 /* AppComponents.swift in Sources */,
-				000000000000000000000512 /* EditorView.swift in Sources */,
-				000000000000000000000513 /* EditorHeader.swift in Sources */,
-				000000000000000000000514 /* CheckerboardCanvas.swift in Sources */,
-				000000000000000000000515 /* EditorWindowController.swift in Sources */,
-				000000000000000000000516 /* LiveEditorHost.swift in Sources */,
-				000000000000000000000517 /* EditorDevTools.swift in Sources */,
-				000000000000000000000611 /* AnnotationTool.swift in Sources */,
-				000000000000000000000612 /* AnnotationStyle.swift in Sources */,
-				000000000000000000000613 /* Annotation.swift in Sources */,
-				000000000000000000000614 /* AnnotationCanvas.swift in Sources */,
-				000000000000000000000811 /* EditHistory.swift in Sources */,
-				000000000000000000000616 /* RectangleTool.swift in Sources */,
-				000000000000000000000711 /* AnnotationOverlay.swift in Sources */,
-				000000000000000000000712 /* ManualRedactionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -439,18 +190,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				000000000000000000000116 /* AppShellTests.swift in Sources */,
-				000000000000000000000119 /* ScreenshotShortcutBindingTests.swift in Sources */,
-				000000000000000000000315 /* ScreenshotShortcutTests.swift in Sources */,
-				000000000000000000000316 /* PreferencesModelTests.swift in Sources */,
-				000000000000000000000216 /* PermissionSetupTests.swift in Sources */,
-				000000000000000000000413 /* RegionCaptureTests.swift in Sources */,
-				000000000000000000000518 /* EditorWindowControllerTests.swift in Sources */,
-				000000000000000000000615 /* AnnotationCanvasTests.swift in Sources */,
-				000000000000000000000812 /* EditHistoryTests.swift in Sources */,
-				000000000000000000000617 /* RectangleToolTests.swift in Sources */,
-				000000000000000000000618 /* ArrowToolTests.swift in Sources */,
-				000000000000000000000716 /* ManualRedactionTests.swift in Sources */,
+				000000000000000000000116 /* ZnymokTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -646,7 +386,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = XKH6SKT57G;
+				DEVELOPMENT_TEAM = LS4795RTJB;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;
@@ -664,7 +404,7 @@
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = XKH6SKT57G;
+				DEVELOPMENT_TEAM = LS4795RTJB;
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				MARKETING_VERSION = 1.0;

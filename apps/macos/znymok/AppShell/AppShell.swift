@@ -18,6 +18,7 @@ protocol AppTerminating: AnyObject {
 
 /// Opens the focused Permission Setup window. The Permission Setup slice provides the real window;
 /// faked in tests.
+@MainActor
 protocol PermissionSetupPresenting: AnyObject {
     func presentPermissionSetup()
 }

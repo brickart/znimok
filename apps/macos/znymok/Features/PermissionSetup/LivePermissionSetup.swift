@@ -3,18 +3,28 @@ import ApplicationServices
 import CoreGraphics
 import SwiftUI
 
-/// Production `PermissionChecking` backed by macOS permission preflight APIs.
+/// Production `PermissionChecking`.
 ///
-/// Both checks are synchronous snapshots, so the capture gate can decide immediately whether to start
-/// Region Capture or open Permission Setup.
+/// Both checks are synchronous snapshots that never trigger a system prompt: `AXIsProcessTrusted()`
+/// for Accessibility and `CGPreflightScreenCaptureAccess()` for Screen Recording. Both reflect live
+/// TCC state, so a grant made in System Settings is picked up the next time the presenter refreshes
+/// (on app activation / window focus).
+@MainActor
 final class LivePermissionChecker: PermissionChecking {
     func status(of kind: PermissionKind) -> PermissionStatus {
         switch kind {
-        case .screenRecording:
-            return CGPreflightScreenCaptureAccess() ? .granted : .missing
         case .accessibility:
             return AXIsProcessTrusted() ? .granted : .missing
+        case .screenRecording:
+            return CGPreflightScreenCaptureAccess() ? .granted : .missing
         }
+    }
+}
+
+final class LivePermissionSettingsOpener: PermissionSettingsOpening {
+    func openSettings(for kind: PermissionKind) {
+        guard let url = kind.systemSettingsURL else { return }
+        NSWorkspace.shared.open(url)
     }
 }
 
@@ -26,15 +36,22 @@ final class LivePermissionChecker: PermissionChecking {
 /// focus, so permissions granted in System Settings flip it into the completed state.
 @MainActor
 final class LivePermissionSetupPresenter: PermissionSetupPresenting {
-    private static let contentSize = NSSize(width: 420, height: 420)
+    private static let contentSize = NSSize(width: 480, height: 520)
 
     private let checker: PermissionChecking
+    private let settingsOpener: PermissionSettingsOpening
     private var window: NSWindow?
     private var model: PermissionSetupModel?
     private var keyObserver: NSObjectProtocol?
+    private var appActivationObserver: NSObjectProtocol?
+    private var refreshTimer: Timer?
 
-    init(checker: PermissionChecking) {
+    init(
+        checker: PermissionChecking,
+        settingsOpener: PermissionSettingsOpening = LivePermissionSettingsOpener()
+    ) {
         self.checker = checker
+        self.settingsOpener = settingsOpener
     }
 
     func presentPermissionSetup() {
@@ -47,6 +64,7 @@ final class LivePermissionSetupPresenter: PermissionSetupPresenting {
         let model = PermissionSetupModel(
             checker: checker,
             scheduler: DispatchCompletionScheduler(),
+            settingsOpener: settingsOpener,
             onClose: { [weak self] in self?.close() }
         )
         let controller = NSHostingController(rootView: PermissionSetupView(model: model))
@@ -66,8 +84,21 @@ final class LivePermissionSetupPresenter: PermissionSetupPresenting {
             Task { @MainActor in model?.refresh() }
         }
 
+        // Re-check whenever any app is activated — in particular when the user switches back from
+        // System Settings after toggling a permission. This is the workspace notification center, the
+        // signal the previous shipping build relied on, and it fires even with the window left non-key
+        // (e.g. Settings and Permission Setup side by side).
+        appActivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak model] _ in
+            Task { @MainActor in model?.refresh() }
+        }
+
         self.model = model
         self.window = window
+        startRefreshTimer()
         focus(window)
     }
 
@@ -80,9 +111,22 @@ final class LivePermissionSetupPresenter: PermissionSetupPresenting {
         if let keyObserver {
             NotificationCenter.default.removeObserver(keyObserver)
         }
+        if let appActivationObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(appActivationObserver)
+        }
         keyObserver = nil
+        appActivationObserver = nil
+        refreshTimer?.invalidate()
+        refreshTimer = nil
         window?.close()
         window = nil
         model = nil
+    }
+
+    private func startRefreshTimer() {
+        refreshTimer?.invalidate()
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.75, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.model?.refresh() }
+        }
     }
 }

@@ -16,6 +16,15 @@ final class DispatchCompletionScheduler: CompletionScheduler {
     }
 }
 
+/// Opens System Settings to the specific privacy pane for a permission row.
+protocol PermissionSettingsOpening: AnyObject {
+    func openSettings(for kind: PermissionKind)
+}
+
+final class NoopPermissionSettingsOpener: PermissionSettingsOpening {
+    func openSettings(for kind: PermissionKind) {}
+}
+
 /// State for the focused Permission Setup window.
 ///
 /// This is the Permission Setup deep module: it owns the required permission rows, recomputes whether
@@ -37,21 +46,27 @@ final class PermissionSetupModel: ObservableObject {
 
     private let checker: PermissionChecking
     private let scheduler: CompletionScheduler
+    private let settingsOpener: PermissionSettingsOpening
     private let autoCloseDelay: TimeInterval
     private let onClose: () -> Void
     private var didScheduleAutoClose = false
+    #if DEBUG
+    private(set) var isDebugOverrideActive = false
+    #endif
 
     /// Default Permission Completion auto-close delay, inside the PRD's 1.2–1.5s window.
-    static let defaultAutoCloseDelay: TimeInterval = 1.35
+    nonisolated static let defaultAutoCloseDelay: TimeInterval = 1.35
 
     init(
         checker: PermissionChecking,
         scheduler: CompletionScheduler,
+        settingsOpener: PermissionSettingsOpening = NoopPermissionSettingsOpener(),
         autoCloseDelay: TimeInterval = PermissionSetupModel.defaultAutoCloseDelay,
         onClose: @escaping () -> Void
     ) {
         self.checker = checker
         self.scheduler = scheduler
+        self.settingsOpener = settingsOpener
         self.autoCloseDelay = autoCloseDelay
         self.onClose = onClose
         self.rows = PermissionKind.allCases.map { PermissionRow(kind: $0, status: checker.status(of: $0)) }
@@ -64,6 +79,9 @@ final class PermissionSetupModel: ObservableObject {
     /// Re-queries every row against the live checker. Called when the window regains focus after the
     /// user visits System Settings, so newly granted permissions flip the window into completion.
     func refresh() {
+        #if DEBUG
+        guard !isDebugOverrideActive else { return }
+        #endif
         for index in rows.indices {
             rows[index].status = checker.status(of: rows[index].kind)
         }
@@ -75,6 +93,14 @@ final class PermissionSetupModel: ObservableObject {
         onClose()
     }
 
+    func openSettings(for kind: PermissionKind) {
+        settingsOpener.openSettings(for: kind)
+    }
+
+    private func status(for kind: PermissionKind) -> PermissionStatus {
+        rows.first(where: { $0.kind == kind })?.status ?? .missing
+    }
+
     private func evaluateCompletion() {
         let allGranted = rows.allSatisfy { $0.status == .granted }
         if allGranted {
@@ -84,6 +110,12 @@ final class PermissionSetupModel: ObservableObject {
             phase = .requesting
             didScheduleAutoClose = false
         }
+    }
+
+    private func updateStatus(_ status: PermissionStatus, for kind: PermissionKind) {
+        guard let index = rows.firstIndex(where: { $0.kind == kind }) else { return }
+        rows[index].status = status
+        evaluateCompletion()
     }
 
     private func scheduleAutoCloseIfNeeded() {
@@ -100,18 +132,26 @@ final class PermissionSetupModel: ObservableObject {
 #if DEBUG
 extension PermissionSetupModel {
     /// Devtools: force a single row to a specific status to exercise the checking/missing/granted UI.
+    /// Activates the override lock so refresh() won't clobber the forced state.
     func debugSet(_ status: PermissionStatus, for kind: PermissionKind) {
-        guard let index = rows.firstIndex(where: { $0.kind == kind }) else { return }
-        rows[index].status = status
-        evaluateCompletion()
+        isDebugOverrideActive = true
+        updateStatus(status, for: kind)
     }
 
     /// Devtools: force every row to granted to exercise the Permission Completion state and auto-close.
+    /// Activates the override lock so refresh() won't clobber the forced state.
     func debugForceCompleted() {
+        isDebugOverrideActive = true
         for index in rows.indices {
             rows[index].status = .granted
         }
         evaluateCompletion()
+    }
+
+    /// Devtools: release the override lock and re-query the live checker.
+    func debugReset() {
+        isDebugOverrideActive = false
+        refresh()
     }
 }
 #endif

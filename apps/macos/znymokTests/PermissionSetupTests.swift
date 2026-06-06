@@ -28,15 +28,24 @@ final class PermissionSetupTests: XCTestCase {
         }
     }
 
+    private final class SettingsOpenerSpy: PermissionSettingsOpening {
+        private(set) var openedKinds: [PermissionKind] = []
+        func openSettings(for kind: PermissionKind) {
+            openedKinds.append(kind)
+        }
+    }
+
     private func makeModel(
         checker: CheckerStub,
         scheduler: ManualScheduler = ManualScheduler(),
+        settingsOpener: PermissionSettingsOpening = NoopPermissionSettingsOpener(),
         autoCloseDelay: TimeInterval = PermissionSetupModel.defaultAutoCloseDelay,
         onClose: @escaping () -> Void = {}
     ) -> PermissionSetupModel {
         PermissionSetupModel(
             checker: checker,
             scheduler: scheduler,
+            settingsOpener: settingsOpener,
             autoCloseDelay: autoCloseDelay,
             onClose: onClose
         )
@@ -89,6 +98,13 @@ final class PermissionSetupTests: XCTestCase {
         XCTAssertEqual(closeCount, 1)
     }
 
+    func test_openSettings_routesSelectedPermissionToOpener() {
+        let opener = SettingsOpenerSpy()
+        let model = makeModel(checker: CheckerStub(default: .missing), settingsOpener: opener)
+        model.openSettings(for: .screenRecording)
+        XCTAssertEqual(opener.openedKinds, [.screenRecording])
+    }
+
     func test_refresh_picksUpNewlyGrantedPermissionsAndCompletes() {
         let checker = CheckerStub(default: .missing)
         let scheduler = ManualScheduler()
@@ -122,6 +138,35 @@ final class PermissionSetupTests: XCTestCase {
     }
 
     #if DEBUG
+    func test_debugSet_blocksRefreshFromOverridingForcedState() {
+        let checker = CheckerStub(default: .missing)
+        let model = makeModel(checker: checker)
+        model.debugSet(.granted, for: .screenRecording)
+        XCTAssertTrue(model.isDebugOverrideActive)
+        model.refresh()
+        XCTAssertEqual(model.rows.first(where: { $0.kind == .screenRecording })?.status, .granted)
+    }
+
+    func test_debugForceCompleted_blocksRefreshFromReverting() {
+        let checker = CheckerStub(default: .missing)
+        let scheduler = ManualScheduler()
+        let model = makeModel(checker: checker, scheduler: scheduler)
+        model.debugForceCompleted()
+        XCTAssertTrue(model.isDebugOverrideActive)
+        model.refresh()
+        XCTAssertEqual(model.phase, .completed)
+    }
+
+    func test_debugReset_clearsOverrideAndRestoresLiveCheckerState() {
+        let checker = CheckerStub(default: .missing)
+        let model = makeModel(checker: checker)
+        model.debugSet(.granted, for: .screenRecording)
+        XCTAssertTrue(model.isDebugOverrideActive)
+        model.debugReset()
+        XCTAssertFalse(model.isDebugOverrideActive)
+        XCTAssertEqual(model.rows.first(where: { $0.kind == .screenRecording })?.status, .missing)
+    }
+
     func test_debugForceCompleted_grantsAllRowsAndCompletes() {
         let model = makeModel(checker: CheckerStub(default: .missing))
         model.debugForceCompleted()

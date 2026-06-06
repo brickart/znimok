@@ -27,6 +27,29 @@ enum PermissionKind: String, CaseIterable, Identifiable {
             return "Znymok registers a global screenshot shortcut, which needs Accessibility access."
         }
     }
+
+    var setupActionTitle: String {
+        switch self {
+        case .screenRecording: return "Set up Screen Recording"
+        case .accessibility: return "Set up Accessibility"
+        }
+    }
+
+    var setupDescription: String {
+        switch self {
+        case .screenRecording:
+            return "Allow your screen to be captured when you take a screenshot."
+        case .accessibility:
+            return "Allow Znymok to listen for your global screenshot shortcut."
+        }
+    }
+
+    var systemImageName: String {
+        switch self {
+        case .screenRecording: return "display"
+        case .accessibility: return "cursorarrow.click"
+        }
+    }
 }
 
 /// The live status of a single required permission, as shown in a Permission Setup row.
@@ -46,6 +69,9 @@ struct PermissionRow: Identifiable, Equatable {
     var id: PermissionKind { kind }
     var title: String { kind.title }
     var explanation: String { kind.explanation }
+    var setupActionTitle: String { kind.setupActionTitle }
+    var setupDescription: String { kind.setupDescription }
+    var systemImageName: String { kind.systemImageName }
 }
 
 /// Reports the current status of a required permission.
@@ -54,4 +80,15 @@ struct PermissionRow: Identifiable, Equatable {
 /// capture gate and the Permission Setup window both read status through this seam.
 protocol PermissionChecking: AnyObject {
     func status(of kind: PermissionKind) -> PermissionStatus
+}
+
+extension PermissionKind {
+    var systemSettingsURL: URL? {
+        switch self {
+        case .screenRecording:
+            return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        case .accessibility:
+            return URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+        }
+    }
 }

@@ -10,6 +10,10 @@
 		000000000000000000000031 /* ZnymokApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* ZnymokApp.swift */; };
 		000000000000000000000036 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000026 /* Assets.xcassets */; };
 		000000000000000000000116 /* ZnymokTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000106 /* ZnymokTests.swift */; };
+		000000000000000000000210 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000202 /* AppDelegate.swift */; };
+		000000000000000000000211 /* AppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* AppCoordinator.swift */; };
+		000000000000000000000212 /* Activation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* Activation.swift */; };
+		000000000000000000000213 /* ActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000205 /* ActivationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +29,10 @@
 /* Begin PBXFileReference section */
 		000000000000000000000020 /* Znymok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Znymok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000021 /* ZnymokApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokApp.swift; sourceTree = "<group>"; };
+		000000000000000000000202 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		000000000000000000000203 /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
+		000000000000000000000204 /* Activation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activation.swift; sourceTree = "<group>"; };
+		000000000000000000000205 /* ActivationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivationTests.swift; sourceTree = "<group>"; };
 		000000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000106 /* ZnymokTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokTests.swift; sourceTree = "<group>"; };
@@ -69,16 +77,36 @@
 		000000000000000000000004 /* znymok */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000021 /* ZnymokApp.swift */,
+				000000000000000000000200 /* App */,
+				000000000000000000000201 /* Shared */,
 				000000000000000000000026 /* Assets.xcassets */,
 			);
 			path = znymok;
+			sourceTree = "<group>";
+		};
+		000000000000000000000200 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000021 /* ZnymokApp.swift */,
+				000000000000000000000202 /* AppDelegate.swift */,
+				000000000000000000000203 /* AppCoordinator.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		000000000000000000000201 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000204 /* Activation.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		000000000000000000000123 /* znymokTests */ = {
 			isa = PBXGroup;
 			children = (
 				000000000000000000000106 /* ZnymokTests.swift */,
+				000000000000000000000205 /* ActivationTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -183,6 +211,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000031 /* ZnymokApp.swift in Sources */,
+				000000000000000000000210 /* AppDelegate.swift in Sources */,
+				000000000000000000000211 /* AppCoordinator.swift in Sources */,
+				000000000000000000000212 /* Activation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -191,6 +222,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000116 /* ZnymokTests.swift in Sources */,
+				000000000000000000000213 /* ActivationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -225,7 +257,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -254,7 +286,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -316,7 +348,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -373,7 +405,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MTL_FAST_MATH = YES;
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
@@ -388,7 +420,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LS4795RTJB;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -406,7 +438,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LS4795RTJB;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

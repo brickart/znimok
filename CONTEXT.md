@@ -64,6 +64,10 @@ _Avoid_: Window capture, full-screen capture, scrolling capture, multi-screen ca
 The MVP editor is a centered, short-lived utility window for the current screenshot, not a workspace, project, library, or history view. It has a useful minimum size for tiny captures, a single header row, and at most one editor window open for the current capture task.
 _Avoid_: Screenshot workspace, project editor, screenshot library
 
+**Capture Preview**:
+A deliberately throwaway Layer 1 window that displays the freshly captured image to prove the capture pipeline works end to end. It has no toolbar, no annotation tools, no checkerboard, and no edit history; it only shows the image plus a small pixel-dimensions and scale label for verification. It is temporary scaffolding replaced by the Temporary Editor in Layer 3 and is not part of the final MVP surface.
+_Avoid_: Temporary Editor, screenshot library, preview history
+
 **Editor Sizing**:
 The editor opens centered on the active display, sized from the captured image plus header and padding, with a useful minimum around 720 x 480 pt and a maximum relative to the display. Users can resize the editor within constraints; small captures are centered on the canvas and large captures initially fit within the available window.
 _Avoid_: Tiny editor window, oversized editor window
@@ -159,18 +163,11 @@ scripts/
 
 ## apps/macos
 
-- Swift 5 / SwiftUI, macOS 13+ deployment target
+- Swift 5 / SwiftUI, macOS 14+ deployment target (built against the latest SDK; Apple Intelligence features are gated to macOS 26+ via `if #available`)
 - App target: **Znymok** (scheme: `Znymok`); unit-test target: **ZnymokTests** (`znymokTests/`)
 - Bundle ID: `com.znymok.app`
-- Runs as a menu bar utility (`LSUIElement`, no Dock icon)
-- Source layout inside `znymok/`:
-  - `ZnymokApp.swift` — `@main` entry point; hosts the `MenuBarExtra`
-  - `AppShell/` — UI-agnostic app coordinator (`AppShell`) with its production wiring (`LiveAppShell`) and the `EditorSession` model
-  - `MenuBar/MenuBarContent.swift` — menu bar menu (Take Screenshot, Preferences, Quit)
-  - `Preferences/` — MVP Preferences: the AppKit-free `ScreenshotShortcut` value type, `ShortcutStore` (UserDefaults-backed persistence), `PreferencesModel`, and the SwiftUI `PreferencesView` + shortcut recorder
-  - `Features/PermissionSetup/` — Permission Setup window: domain (`PermissionKind`), deep model (`PermissionSetupModel`), SwiftUI view, and live checker/presenter. The capture gate lives in `AppShell`.
-  - `Features/Screenshot/` — screenshot capture UI and view model
-  - `Services/ScreenshotService.swift` — screen capture logic
+- Runs as a menu bar utility (`LSUIElement`; `.accessory` at rest, Dock icon only while a window is open)
+- Source is organized **feature-first** — each feature owns a pure `Core/`, a thin `Live/` shell, and `UI/`, with `App/` as the composition root and `Shared/` for cross-cutting code. See ADR 0004.
 - Built and notarized by `scripts/build-dmg.sh`; released via `.github/workflows/macos-release.yml` on `v*` tags
 
 ## Shared code

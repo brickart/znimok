@@ -14,6 +14,7 @@
 		000000000000000000000211 /* AppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* AppCoordinator.swift */; };
 		000000000000000000000212 /* Activation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* Activation.swift */; };
 		000000000000000000000213 /* ActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000205 /* ActivationTests.swift */; };
+		000000000000000000000214 /* Activation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000204 /* Activation.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -29,13 +30,13 @@
 /* Begin PBXFileReference section */
 		000000000000000000000020 /* Znymok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Znymok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000021 /* ZnymokApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokApp.swift; sourceTree = "<group>"; };
+		000000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000106 /* ZnymokTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokTests.swift; sourceTree = "<group>"; };
 		000000000000000000000202 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		000000000000000000000203 /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
 		000000000000000000000204 /* Activation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Activation.swift; sourceTree = "<group>"; };
 		000000000000000000000205 /* ActivationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivationTests.swift; sourceTree = "<group>"; };
-		000000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		000000000000000000000105 /* ZnymokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ZnymokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		000000000000000000000106 /* ZnymokTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZnymokTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -84,6 +85,15 @@
 			path = znymok;
 			sourceTree = "<group>";
 		};
+		000000000000000000000123 /* znymokTests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000106 /* ZnymokTests.swift */,
+				000000000000000000000205 /* ActivationTests.swift */,
+			);
+			path = znymokTests;
+			sourceTree = "<group>";
+		};
 		000000000000000000000200 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -100,15 +110,6 @@
 				000000000000000000000204 /* Activation.swift */,
 			);
 			path = Shared;
-			sourceTree = "<group>";
-		};
-		000000000000000000000123 /* znymokTests */ = {
-			isa = PBXGroup;
-			children = (
-				000000000000000000000106 /* ZnymokTests.swift */,
-				000000000000000000000205 /* ActivationTests.swift */,
-			);
-			path = znymokTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -164,7 +165,6 @@
 					};
 					000000000000000000000131 = {
 						CreatedOnToolsVersion = 15.3;
-						TestTargetID = 000000000000000000000010;
 					};
 				};
 			};
@@ -223,6 +223,7 @@
 			files = (
 				000000000000000000000116 /* ZnymokTests.swift in Sources */,
 				000000000000000000000213 /* ActivationTests.swift in Sources */,
+				000000000000000000000214 /* Activation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -415,7 +416,6 @@
 		000000000000000000000152 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LS4795RTJB;
@@ -426,14 +426,12 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Znymok.app/Contents/MacOS/Znymok";
 			};
 			name = Debug;
 		};
 		000000000000000000000153 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = LS4795RTJB;
@@ -444,7 +442,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Znymok.app/Contents/MacOS/Znymok";
 			};
 			name = Release;
 		};
@@ -458,7 +455,7 @@
 				000000000000000000000042 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
 		000000000000000000000050 /* Build configuration list for PBXProject "znymok" */ = {
 			isa = XCConfigurationList;
@@ -467,7 +464,7 @@
 				000000000000000000000052 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
 		000000000000000000000151 /* Build configuration list for PBXNativeTarget "ZnymokTests" */ = {
 			isa = XCConfigurationList;
@@ -476,7 +473,7 @@
 				000000000000000000000153 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};

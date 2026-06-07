@@ -3,18 +3,24 @@ import AppKit
 /// App-lifecycle shell for Znymok's menu-bar behavior (ADR 0004 — the impure side that
 /// `Activation` keeps out of its pure rule).
 ///
-/// Owns the `AppCoordinator` composition root and keeps the activation policy in sync with
-/// the number of open Znymok windows: `.accessory` (no Dock icon) at rest, `.regular` (Dock
-/// icon) while any window is open. Window bookkeeping lives here; the decision lives in the
-/// pure `Activation` rule. Which windows "count" is decided by `activationPolicy(for:)`, kept
-/// `static` so it can be unit-tested against real `NSWindow`s without launching the app.
+/// Owns the `AppCoordinator` composition root, the menu-bar `NSStatusItem` (the camera icon
+/// with **Take Screenshot** / **Quit**), and keeps the activation policy in sync with the
+/// number of open Znymok windows: `.accessory` (no Dock icon) at rest, `.regular` (Dock icon)
+/// while any window is open. The status item is AppKit rather than SwiftUI `MenuBarExtra`
+/// because, on this project's macOS, a `MenuBarExtra` self-terminates the app when Control
+/// Center reshuffles the menu bar at launch and otherwise leaves the item invisible (see
+/// `ZnymokApp` for the full rationale). Window bookkeeping lives here; the decision — including
+/// which windows "count" — lives in the pure `Activation` rule (`Activation.policy(forWindows:)`),
+/// unit-tested without launching the app.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let coordinator = AppCoordinator()
+    private var statusItem: NSStatusItem?
     private var observers: [NSObjectProtocol] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         coordinator.start()
+        installStatusItem()
         observeWindowChanges()
         syncActivationPolicy()
     }
@@ -23,12 +29,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observers.forEach(NotificationCenter.default.removeObserver)
     }
 
-    /// Activation policy for a given set of app windows. An ordinary on-screen window (one that
-    /// is visible and can become main) means a Dock icon; the `MenuBarExtra` status item and
-    /// other non-main panels don't count. Pure given its input, so it's unit-tested directly.
-    static func activationPolicy(for windows: [NSWindow]) -> NSApplication.ActivationPolicy {
-        let count = windows.filter { $0.isVisible && $0.canBecomeMain }.count
-        return Activation.policy(forOpenWindowCount: count)
+    /// Build the menu-bar camera item and its menu.
+    private func installStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder",
+                                     accessibilityDescription: "Znymok")
+        // Force visibility: macOS persists per-bundle-id status-item visibility under
+        // `"NSStatusItem VisibleCC Item-0"`, and a build that showed-then-vanished its item
+        // (e.g. the old MenuBarExtra that self-terminated) leaves a `0` there, which silently
+        // hides the item on every later launch. We have no "hide" affordance yet, so the item
+        // is always visible.
+        item.isVisible = true
+
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Take Screenshot", action: #selector(takeScreenshot), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Znymok", action: #selector(quit), keyEquivalent: "q")
+        menu.items.forEach { $0.target = self }
+        item.menu = menu
+
+        statusItem = item
+    }
+
+    @objc private func takeScreenshot() {
+        coordinator.takeScreenshot()
+    }
+
+    @objc private func quit() {
+        NSApplication.shared.terminate(nil)
     }
 
     /// Re-sync the activation policy whenever a window opens or closes.
@@ -47,10 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Apply the activation policy for the app's current windows.
     private func syncActivationPolicy() {
-        // Defer to the next runloop tick so a window that's closing has already left
+        // Defer to the next run-loop tick so a window that's closing has already left
         // `NSApp.windows` before we count.
         DispatchQueue.main.async {
-            let policy = AppDelegate.activationPolicy(for: NSApp.windows)
+            let policy = Activation.policy(forWindows: NSApp.windows)
             if NSApp.activationPolicy() != policy {
                 NSApp.setActivationPolicy(policy)
             }

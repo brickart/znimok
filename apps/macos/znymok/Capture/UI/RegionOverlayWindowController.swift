@@ -3,15 +3,19 @@ import AppKit
 /// Hosts the `RegionOverlayView` in a borderless, full-display `NSWindow` at a high window level
 /// (ADR 0004 — the impure UI shell, modeled on `CapturePreviewWindowController`). The window grabs
 /// mouse + key input on the **active display** and reports the overlay view's resolved gesture back
-/// to the coordinator as a committed `RegionSelection` or a cancel. Slice 3 adds the resign-key →
-/// cancel transition; for now the controller is a thin shell whose decisions live in the pure
-/// `RegionOverlay` seam.
+/// to the coordinator as a committed `RegionSelection` or a cancel. Losing key focus is itself a
+/// back-out path (so the overlay never stays stuck covering the screen), routed through the same pure
+/// `RegionOverlay` seam as the drag and Escape transitions.
 @MainActor
-final class RegionOverlayWindowController: NSWindowController {
+final class RegionOverlayWindowController: NSWindowController, NSWindowDelegate {
     /// A valid drag resolved — capture this selection on the active display.
     var onCommit: (RegionSelection) -> Void = { _ in }
     /// The gesture produced nothing to capture — tear the overlay down without a capture.
     var onCancel: () -> Void = {}
+
+    /// The overlay resolves exactly once. Tearing the window down on resolution itself resigns key,
+    /// which would otherwise re-enter `resolve` via the resign-key path; this latch drops the echo.
+    private var resolved = false
 
     init(screen: NSScreen) {
         let window = RegionOverlayWindow(
@@ -36,6 +40,7 @@ final class RegionOverlayWindowController: NSWindowController {
         window.contentView = view
 
         super.init(window: window)
+        window.delegate = self
         view.onOutcome = { [weak self] outcome in self?.resolve(outcome) }
     }
 
@@ -56,7 +61,7 @@ final class RegionOverlayWindowController: NSWindowController {
     /// Znymok is an `.accessory` agent app, so `NSApp.activate` alone doesn't reliably hand a borderless
     /// window key status — without it the crosshair cursor never shows and click-drags don't land. We
     /// activate, order front *regardless* of the app being frontmost, force key, and make the overlay
-    /// view first responder so mouse (and Slice 3's key) events flow.
+    /// view first responder so mouse and key (Escape) events flow.
     func present() {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -70,7 +75,15 @@ final class RegionOverlayWindowController: NSWindowController {
         close()
     }
 
+    /// Losing key focus cancels the overlay so it never stays stuck covering the screen — the same
+    /// silent-cancel outcome as Escape, decided by the pure seam.
+    func windowDidResignKey(_ notification: Notification) {
+        resolve(RegionOverlay.outcome(for: .resignedKey))
+    }
+
     private func resolve(_ outcome: RegionOverlayOutcome) {
+        guard !resolved else { return }
+        resolved = true
         switch outcome {
         case .commit(let selection): onCommit(selection)
         case .cancel: onCancel()

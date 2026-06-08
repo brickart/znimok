@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import os.log
 
 /// Composition root that wires each feature's `Live` implementation into its `Core`
@@ -24,9 +24,13 @@ final class AppCoordinator {
     /// capture can replace the previous preview rather than stacking windows.
     private var capturePreview: CapturePreviewWindowController?
 
-    /// True while a capture is running, so a second trigger is dropped rather than overlapped
-    /// (`CaptureGate` `.ignore`). Held across the whole async capture (`performCapture`), so a rapid
-    /// second hotkey press during capture never starts an overlapping capture.
+    /// The interactive Capture Overlay, retained for the whole selection session and released when
+    /// the gesture resolves (commit or cancel), so a second trigger can't stack a second overlay.
+    private var regionOverlay: RegionOverlayWindowController?
+
+    /// True for the **entire overlay session** — held from presenting the overlay through the
+    /// commit's capture (or a cancel), so the gate drops a second trigger while a selection is in
+    /// progress (`CaptureGate` `.ignore`) rather than stacking overlays.
     private var captureInFlight = false
 
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znymok.app",
@@ -62,30 +66,52 @@ final class AppCoordinator {
         case .routeToSetup:
             presentPermissionSetup()
         case .proceed:
-            await performCapture()
+            presentRegionOverlay()
         }
     }
 
-    /// A fixed sub-rectangle of the active display, in display-local points — throwaway Slice 1
-    /// scaffolding that proves the region-capture/crop pipeline before the interactive Capture
-    /// Overlay (Slice 2) supplies a real, dragged selection. `CaptureLive` clamps it to the display.
-    private static let programmaticRegion = RegionSelection(
-        from: CGPoint(x: 200, y: 200), to: CGPoint(x: 800, y: 600))
-
-    /// Capture a region of the active display (`CaptureLive`, ADR 0002) and show it in the Capture
-    /// Preview. Until the overlay lands (Slice 2) the region is fixed/programmatic; `captureInFlight`
-    /// is held across the whole async capture so a second trigger mid-capture is dropped by the gate
-    /// (`.ignore`) rather than overlapping.
-    private func performCapture() async {
+    /// Present the interactive Capture Overlay on the active display — the display containing the
+    /// cursor — instead of capturing immediately. `captureInFlight` is raised here and held for the
+    /// whole session (present → commit/cancel), so a second trigger while the overlay is up is
+    /// dropped by the gate (`.ignore`) rather than stacking a second overlay.
+    private func presentRegionOverlay() {
+        guard regionOverlay == nil, let screen = activeScreen() else { return }
         captureInFlight = true
-        defer { captureInFlight = false }
-        do {
-            let captured = try await capture.captureRegion(
-                Self.programmaticRegion, excludingWindowIDs: [])
-            presentCapturePreview(captured)
-        } catch {
-            log.error("Capture failed: \(error.localizedDescription, privacy: .public)")
+        let controller = RegionOverlayWindowController(screen: screen)
+        controller.onCommit = { [weak self] selection in self?.commitRegion(selection) }
+        controller.onCancel = { [weak self] in self?.dismissRegionOverlay() }
+        regionOverlay = controller
+        controller.present()
+    }
+
+    /// A valid drag committed — capture exactly that region while the overlay is still up, excluding
+    /// the overlay's own window so its chrome (crosshair/badge/dim) never bakes into the shot, then
+    /// tear the overlay down and show the result in the Capture Preview.
+    private func commitRegion(_ selection: RegionSelection) {
+        let excluded = regionOverlay?.overlayWindowID.map { [$0] } ?? []
+        Task { [weak self] in
+            defer { self?.dismissRegionOverlay() }
+            do {
+                guard let captured = try await self?.capture.captureRegion(
+                    selection, excludingWindowIDs: excluded) else { return }
+                self?.presentCapturePreview(captured)
+            } catch {
+                self?.log.error("Region capture failed: \(error.localizedDescription, privacy: .public)")
+            }
         }
+    }
+
+    /// Tear down the overlay and clear `captureInFlight`, ending the session so the next trigger
+    /// works. Reached on commit completion and (Slice 3 hardens the rest) a silent cancel.
+    private func dismissRegionOverlay() {
+        regionOverlay?.dismiss()
+        regionOverlay = nil
+        captureInFlight = false
+    }
+
+    /// The display containing the cursor (the active display), or the main screen as a fallback.
+    private func activeScreen() -> NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
     }
 
     /// Show the freshly captured image in a throwaway Capture Preview window, replacing any previous

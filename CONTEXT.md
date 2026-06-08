@@ -60,6 +60,10 @@ _Avoid_: Immediate clipboard capture, floating preview workflow
 The only MVP capture mode: the user selects a rectangular screen area of at least 6 x 6 px on the active display, meaning the display containing the mouse cursor when the hotkey is pressed. Smaller selections cancel silently and leave any existing editor open; window, full-screen, timed, scrolling, previous-area, and true multi-screen capture support are post-MVP.
 _Avoid_: Window capture, full-screen capture, scrolling capture, multi-screen capture
 
+**Capture Overlay**:
+The interactive region-selection surface shown between the trigger and the capture: a borderless, full-display window over the active display that grabs mouse and key input. It uses a **hybrid** visual treatment — full-screen crosshair guide lines following the pointer immediately (the affordance that the overlay is live, drawn by the overlay itself so it never depends on the window owning key-window cursor rects), and once a drag begins a selection rectangle, a live `W × H px` size badge anchored to the selection, a **1.5pt** accent border, and a **20%** dim that fades in *outside* the selection so the chosen region pops. The screen stays live (not freeze-frame); the overlay's own chrome (crosshair, badge, dim, cursor) is excluded from the shot so nothing bakes into the image. Commit is on mouse-up; a sub-threshold or zero-size drag and (Escape, resign-key) cancel silently and leave any open Capture Preview untouched.
+_Avoid_: Freeze-frame overlay, persistent selection window, multi-display overlay, heavy dim
+
 **Temporary Editor**:
 The MVP editor is a centered, short-lived utility window for the current screenshot, not a workspace, project, library, or history view. It has a useful minimum size for tiny captures, a single header row, and at most one editor window open for the current capture task.
 _Avoid_: Screenshot workspace, project editor, screenshot library

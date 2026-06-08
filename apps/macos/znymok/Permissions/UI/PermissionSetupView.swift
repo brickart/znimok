@@ -3,22 +3,39 @@ import SwiftUI
 
 /// Drives the Permission Setup window from the pure `PermissionSetupState` (ADR 0004). Holds the
 /// current view state, opens Settings panes through the `PermissionsService`, and exposes a
-/// `refresh()` that re-reads grants and re-applies the pure mapping. A light poll
-/// (`permissionSetupPollInterval`) keeps the rows in sync with System Settings even while the
-/// Settings window stays focused — granting a permission flips its row without returning to Znymok.
-/// The remaining liveness work (capture-probe + Relaunch popup for the screen-recording grant that
-/// only takes effect after a relaunch) is the next slice (#17).
+/// `refresh()` that re-reads grants, runs the capture-probe, and re-applies the pure mapping. A
+/// light poll (`permissionSetupPollInterval`) plus an `NSApplication.didBecomeActiveNotification`
+/// observer keep the rows in sync with System Settings even while the Settings window stays focused
+/// — granting a permission flips its row without returning to or reopening Znymok. When the probe
+/// reports the "granted but needs relaunch" state it raises `onRelaunchNeeded` for the controller's
+/// Relaunch popup.
 @MainActor
 final class PermissionSetupViewModel: ObservableObject {
-    @Published private(set) var state: PermissionSetupState
+    /// On every change, a fresh transition into `shouldRelaunch` fires `onRelaunchNeeded` exactly
+    /// once so the controller raises Znymok's own Relaunch popup without re-prompting each poll.
+    @Published private(set) var state: PermissionSetupState {
+        didSet {
+            if state.shouldRelaunch && !oldValue.shouldRelaunch {
+                onRelaunchNeeded()
+            }
+        }
+    }
 
     private let service: PermissionsService
 
     /// Re-reads grants while the window is open so the rows track Settings without needing focus.
     private var pollTimer: Timer?
 
+    /// Re-checks the moment Znymok becomes active (e.g. the user switches back from System
+    /// Settings), so a just-granted permission flips its row without waiting for the next poll tick.
+    private var activeObserver: NSObjectProtocol?
+
     /// Closes the window. Called by the Done button and by the auto-close timer once complete.
     var onClose: () -> Void = {}
+
+    /// Raised when grants reach the "granted but needs relaunch" state, so the controller can show
+    /// Znymok's own Relaunch popup (PRD User Stories 10–11).
+    var onRelaunchNeeded: () -> Void = {}
 
     init(service: PermissionsService) {
         self.service = service
@@ -34,25 +51,48 @@ final class PermissionSetupViewModel: ObservableObject {
         service.openSettings(for: permission)
     }
 
-    /// Re-read grants and re-apply the pure state mapping.
+    /// Re-read grants, run the capture-probe when Screen Recording reads granted, and re-apply the
+    /// pure state mapping. The probe is what separates a working grant from one that needs a
+    /// relaunch, so the rows, the ready state, and the Relaunch decision all stay in sync.
     func refresh() {
-        state = PermissionSetupState(grants: service.currentGrants())
+        Task { @MainActor in
+            let grants = service.currentGrants()
+            let probe = grants.screenRecording ? await service.probeCapture() : .notRun
+            state = PermissionSetupState(grants: grants, captureProbe: probe)
+        }
     }
 
-    /// Begin polling grants while the window is on screen. Refreshes immediately, then on a light
-    /// timer so a permission granted in Settings is reflected even while Settings stays focused.
+    /// Begin tracking grants while the window is on screen: refresh immediately, on a light poll,
+    /// and whenever Znymok becomes active — so a permission granted in Settings is reflected without
+    /// the window needing focus or a manual reopen.
     func startPolling() {
         refresh()
+        if activeObserver == nil {
+            activeObserver = NotificationCenter.default.addObserver(
+                forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.refresh() }
+            }
+        }
         guard pollTimer == nil else { return }
         pollTimer = Timer.scheduledTimer(withTimeInterval: permissionSetupPollInterval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
     }
 
-    /// Stop polling — when the window closes.
+    /// Stop tracking grants — when the window closes.
     func stopPolling() {
         pollTimer?.invalidate()
         pollTimer = nil
+        if let activeObserver {
+            NotificationCenter.default.removeObserver(activeObserver)
+            self.activeObserver = nil
+        }
+    }
+
+    /// Quit and relaunch Znymok to apply a Screen Recording grant that needs it.
+    func relaunch() {
+        service.relaunch()
     }
 
     func done() {

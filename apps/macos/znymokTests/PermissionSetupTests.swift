@@ -46,11 +46,32 @@ final class PermissionSetupTests: XCTestCase {
             .needsPermissions)
     }
 
-    func testTitleReadyWhenAllGranted() {
+    func testTitleReadyWhenAllGrantedAndProbeSucceeded() {
         let state = PermissionSetupState(
-            grants: PermissionGrants(screenRecording: true, accessibility: true))
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .succeeded)
         XCTAssertEqual(state.title, .ready)
         XCTAssertTrue(state.isComplete)
+    }
+
+    func testNotReadyWhileScreenRecordingProbeHasNotConfirmedCapture() {
+        // Grant flags read true but the probe hasn't confirmed a real capture works yet — Znymok
+        // must not declare itself ready (and auto-close) until capture is proven.
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .notRun)
+        XCTAssertEqual(state.title, .needsPermissions)
+        XCTAssertFalse(state.isComplete)
+    }
+
+    func testNotReadyWhenScreenRecordingGrantedButProbeFailed() {
+        // The "granted but needs relaunch" state: the flag is granted but capture fails, so the
+        // window stays in its needs-permissions state and drives the Relaunch popup instead.
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .failed)
+        XCTAssertEqual(state.title, .needsPermissions)
+        XCTAssertFalse(state.isComplete)
     }
 
     // MARK: Show-window decision
@@ -61,10 +82,60 @@ final class PermissionSetupTests: XCTestCase {
             PermissionSetupState(grants: PermissionGrants(screenRecording: true, accessibility: false)).shouldPresent)
     }
 
-    func testShouldNotPresentWhenAllGranted() {
+    func testShouldNotPresentWhenAllGrantedAndCaptureWorks() {
         let state = PermissionSetupState(
-            grants: PermissionGrants(screenRecording: true, accessibility: true))
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .succeeded)
         XCTAssertFalse(state.shouldPresent)
+    }
+
+    func testShouldPresentWhenScreenRecordingGrantedButProbeFailed() {
+        // Even with both grant flags true, a failed probe means capture won't work until relaunch,
+        // so the setup window must present to surface the Relaunch popup.
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .failed)
+        XCTAssertTrue(state.shouldPresent)
+    }
+
+    // MARK: Relaunch decision (capture-probe)
+
+    func testShouldRelaunchWhenScreenRecordingGrantedButProbeFailed() {
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: false),
+            captureProbe: .failed)
+        XCTAssertTrue(state.shouldRelaunch)
+    }
+
+    func testShouldNotRelaunchWhenProbeSucceeded() {
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: true),
+            captureProbe: .succeeded)
+        XCTAssertFalse(state.shouldRelaunch)
+    }
+
+    func testShouldNotRelaunchBeforeProbeRuns() {
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: false),
+            captureProbe: .notRun)
+        XCTAssertFalse(state.shouldRelaunch)
+    }
+
+    func testShouldNotRelaunchWhenScreenRecordingNotGranted() {
+        // A failed probe is meaningless without the grant flag — no relaunch is offered.
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: false, accessibility: false),
+            captureProbe: .failed)
+        XCTAssertFalse(state.shouldRelaunch)
+    }
+
+    func testScreenRecordingRowStillReadsGrantedWhenProbeFailed() {
+        // The system flag is granted, so the row shows its check; the relaunch nuance is carried
+        // by the popup, not by reverting the row to needs-action.
+        let state = PermissionSetupState(
+            grants: PermissionGrants(screenRecording: true, accessibility: false),
+            captureProbe: .failed)
+        XCTAssertEqual(state.rowState(for: .screenRecording), .granted)
     }
 
     // MARK: Deep-links

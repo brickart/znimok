@@ -39,6 +39,20 @@ enum PermissionRowState: Equatable {
     }
 }
 
+/// Result of the screen-capture probe — a tiny real capture attempt (`SCScreenshotManager`,
+/// ADR 0002) that distinguishes a Screen Recording grant which actually captures from one that
+/// reads granted but won't capture until Znymok relaunches (the macOS "granted but needs relaunch"
+/// gotcha). Fed into the pure state machine as a plain value so the Relaunch decision stays
+/// unit-testable without ScreenCaptureKit. `PermissionsLive` runs the real probe.
+enum CaptureProbe: Equatable {
+    /// Not attempted — Screen Recording isn't granted yet, or the probe hasn't run.
+    case notRun
+    /// A tiny capture succeeded — Screen Recording is truly usable.
+    case succeeded
+    /// The grant flag reads true but the capture failed — Znymok must relaunch to use it.
+    case failed
+}
+
 /// Headline state of the Permission Setup window.
 enum SetupTitle: Equatable {
     /// One or more permissions are missing — the window invites the user to grant them.
@@ -56,11 +70,20 @@ struct PermissionSetupState: Equatable {
     let screenRecording: PermissionRowState
     let accessibility: PermissionRowState
     let title: SetupTitle
+    /// True in the "granted but needs relaunch" state — Screen Recording reads granted yet the
+    /// capture-probe failed. Drives Znymok's own Relaunch popup (PRD User Stories 10–11). The
+    /// screen-recording row still reads `.granted` (the system flag is on); the relaunch nuance is
+    /// carried by the popup, not by reverting the row.
+    let shouldRelaunch: Bool
 
-    init(grants: PermissionGrants) {
+    init(grants: PermissionGrants, captureProbe: CaptureProbe = .notRun) {
         self.screenRecording = PermissionRowState(granted: grants.screenRecording)
         self.accessibility = PermissionRowState(granted: grants.accessibility)
-        self.title = (grants.screenRecording && grants.accessibility) ? .ready : .needsPermissions
+        // Screen Recording only counts as usable once a real capture succeeds: a granted flag whose
+        // probe failed (or hasn't run) needs a relaunch first, so it does not reach "ready".
+        let screenRecordingUsable = grants.screenRecording && captureProbe == .succeeded
+        self.title = (screenRecordingUsable && grants.accessibility) ? .ready : .needsPermissions
+        self.shouldRelaunch = grants.screenRecording && captureProbe == .failed
     }
 
     /// Row state for one required permission.
@@ -106,12 +129,19 @@ let permissionSetupPollInterval: TimeInterval = 1.0
 
 /// What the app needs from the impure permission layer, expressed without AppKit/TCC so features
 /// depend only on this `Core` protocol (ADR 0004). `PermissionsLive` is the real implementation;
-/// previews and tests can substitute a stub. This Layer 1 slice reads grants on demand and opens
-/// Settings panes; live re-detection, the capture-probe, and the Relaunch action arrive next slice.
+/// previews and tests can substitute a stub. Reads grants on demand, opens Settings panes, runs the
+/// capture-probe that detects the "granted but needs relaunch" state, and relaunches the app.
 @MainActor
 protocol PermissionsService: AnyObject {
     /// The current grant state, read fresh from the system.
     func currentGrants() -> PermissionGrants
     /// Open the System Settings pane for a permission so the user can grant it.
     func openSettings(for permission: RequiredPermission)
+    /// Attempt a tiny real screen capture (ADR 0002) to tell a working Screen Recording grant from
+    /// one that reads granted but won't capture until relaunch. Only meaningful once the grant flag
+    /// is already true; otherwise returns `.notRun`.
+    func probeCapture() async -> CaptureProbe
+    /// Quit and relaunch Znymok to apply a Screen Recording grant that only takes effect after a
+    /// relaunch (PRD User Story 10).
+    func relaunch()
 }

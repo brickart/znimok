@@ -53,9 +53,15 @@ final class RegionOverlayWindowController: NSWindowController {
     }
 
     /// Bring the overlay up as the key window on its display, activating the app so it receives input.
+    /// Znymok is an `.accessory` agent app, so `NSApp.activate` alone doesn't reliably hand a borderless
+    /// window key status — without it the crosshair cursor never shows and click-drags don't land. We
+    /// activate, order front *regardless* of the app being frontmost, force key, and make the overlay
+    /// view first responder so mouse (and Slice 3's key) events flow.
     func present() {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        window?.orderFrontRegardless()
+        if let content = window?.contentView { window?.makeFirstResponder(content) }
     }
 
     /// Order the overlay out and release its window — called once the gesture is resolved.

@@ -2,9 +2,10 @@ import AppKit
 
 /// The Capture Overlay's drawing + input surface (ADR 0004 — the thin AppKit shell over the pure
 /// `RegionOverlay` decision seam). It fills its borderless, display-sized window and renders the
-/// **hybrid** look locked in CONTEXT.md ("Capture Overlay"): the native crosshair cursor plus a live
-/// coordinate readout immediately, and — once a drag begins — a selection rectangle, a 1.5pt accent
-/// border, a live `W × H px` badge, and a 20% dim that fades in *outside* the selection.
+/// **hybrid** look locked in CONTEXT.md ("Capture Overlay"): full-screen crosshair guide lines that
+/// follow the pointer immediately (so the overlay is visibly live even before a drag), and — once a
+/// drag begins — a selection rectangle, a 1.5pt accent border, a live `W × H px` size badge anchored
+/// to the selection, and a 20% dim that fades in *outside* the selection.
 ///
 /// Mouse points arrive in the view's bottom-left coordinate space and are flipped into the top-left,
 /// display-local points `RegionSelection` expects before the gesture is resolved through
@@ -22,24 +23,26 @@ final class RegionOverlayView: NSView {
     // Tuned hybrid values (resolved by the hand-run prototype, locked in CONTEXT.md).
     private static let dimAlpha: CGFloat = 0.20
     private static let borderWidth: CGFloat = 1.5
+    private static let crosshairWidth: CGFloat = 1
     private static let fadeDuration: CFTimeInterval = 0.15
     private static let labelFontSize: CGFloat = 11
 
-    /// The pointer in view points (bottom-left origin); drives the crosshair coordinate readout.
+    /// The pointer in view points (bottom-left origin); drives the crosshair guide lines.
     private var pointer: CGPoint = .zero
     /// The drag's anchor in view points, set on mouse-down and cleared when the gesture resolves.
     private var dragAnchor: CGPoint?
 
+    private let crosshairLayer = CAShapeLayer()
     private let dimLayer = CAShapeLayer()
     private let borderLayer = CAShapeLayer()
     private let badgeLayer = CATextLayer()
-    private let coordinateLayer = CATextLayer()
 
     init(scale: CGFloat, displayPointSize: CGSize) {
         self.scale = scale
         self.displayPointSize = displayPointSize
         super.init(frame: CGRect(origin: .zero, size: displayPointSize))
         wantsLayer = true
+        autoresizingMask = [.width, .height]
         configureLayers()
     }
 
@@ -53,6 +56,16 @@ final class RegionOverlayView: NSView {
     // MARK: Layers
 
     private func configureLayers() {
+        // Full-screen guide lines — the immediate "overlay is live" affordance, drawn ourselves so it
+        // never depends on the window owning key-window cursor rects.
+        crosshairLayer.strokeColor = NSColor.white.withAlphaComponent(0.6).cgColor
+        crosshairLayer.fillColor = NSColor.clear.cgColor
+        crosshairLayer.lineWidth = Self.crosshairWidth
+        crosshairLayer.shadowColor = NSColor.black.cgColor
+        crosshairLayer.shadowOpacity = 0.5
+        crosshairLayer.shadowRadius = 1
+        crosshairLayer.shadowOffset = .zero
+
         dimLayer.fillColor = NSColor.black.withAlphaComponent(Self.dimAlpha).cgColor
         dimLayer.fillRule = .evenOdd
         dimLayer.opacity = 0
@@ -64,9 +77,8 @@ final class RegionOverlayView: NSView {
 
         configureLabel(badgeLayer)
         badgeLayer.opacity = 0
-        configureLabel(coordinateLayer)
 
-        for sublayer in [dimLayer, borderLayer, badgeLayer, coordinateLayer] {
+        for sublayer in [crosshairLayer, dimLayer, borderLayer, badgeLayer] {
             sublayer.contentsScale = scale
             layer?.addSublayer(sublayer)
         }
@@ -107,26 +119,25 @@ final class RegionOverlayView: NSView {
         super.viewDidMoveToWindow()
         guard let window else { return }
         pointer = convert(window.mouseLocationOutsideOfEventStream, from: nil)
-        updateCoordinateReadout()
+        updateCrosshair()
     }
 
     override func mouseMoved(with event: NSEvent) {
         pointer = convert(event.locationInWindow, from: nil)
-        updateCoordinateReadout()
+        updateCrosshair()
     }
 
     override func mouseDown(with event: NSEvent) {
         pointer = convert(event.locationInWindow, from: nil)
         dragAnchor = pointer
+        hideCrosshair()
         revealDragChrome()
         updateSelectionLayers()
-        updateCoordinateReadout()
     }
 
     override func mouseDragged(with event: NSEvent) {
         pointer = convert(event.locationInWindow, from: nil)
         updateSelectionLayers()
-        updateCoordinateReadout()
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -141,7 +152,24 @@ final class RegionOverlayView: NSView {
 
     // MARK: Chrome
 
-    /// Fade the 20% outside-dim in on drag start and reveal the selection border + badge.
+    /// Draw the full-screen crosshair guide lines through the current pointer.
+    private func updateCrosshair() {
+        withoutImplicitAnimation {
+            let path = CGMutablePath()
+            path.move(to: CGPoint(x: 0, y: pointer.y))
+            path.addLine(to: CGPoint(x: bounds.width, y: pointer.y))
+            path.move(to: CGPoint(x: pointer.x, y: 0))
+            path.addLine(to: CGPoint(x: pointer.x, y: bounds.height))
+            crosshairLayer.path = path
+        }
+    }
+
+    /// Once a drag starts the guide lines give way to the selection rectangle.
+    private func hideCrosshair() {
+        withoutImplicitAnimation { crosshairLayer.opacity = 0 }
+    }
+
+    /// Fade the 20% outside-dim in on drag start and reveal the selection border + size badge.
     private func revealDragChrome() {
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
@@ -166,16 +194,10 @@ final class RegionOverlayView: NSView {
 
             let selection = RegionSelection(from: topLeft(anchor), to: topLeft(pointer))
                 .clamped(to: displayBounds)
+            // Anchor the size badge just above the selection's top-left corner so it reads as the
+            // selection's size without sitting under the dragging cursor.
             position(badgeLayer, text: selection.sizeBadge(scale: scale),
-                     at: CGPoint(x: rect.minX, y: rect.minY - Self.labelFontSize - 12))
-        }
-    }
-
-    private func updateCoordinateReadout() {
-        withoutImplicitAnimation {
-            position(coordinateLayer,
-                     text: RegionSelection.coordinateLabel(for: topLeft(pointer)),
-                     at: CGPoint(x: pointer.x + 12, y: pointer.y - Self.labelFontSize - 16))
+                     at: CGPoint(x: rect.minX, y: rect.maxY + 6))
         }
     }
 

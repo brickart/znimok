@@ -1,4 +1,5 @@
 import AppKit
+import os.log
 
 /// App-lifecycle shell for Znymok's menu-bar behavior (ADR 0004 — the impure side that
 /// `Activation` keeps out of its pure rule).
@@ -15,38 +16,48 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let coordinator = AppCoordinator()
-    private var statusItem: NSStatusItem?
-    private var observers: [NSObjectProtocol] = []
+
+    /// Strong reference for the process lifetime. `NSStatusBar` does **not** retain the item;
+    /// dropping this reference removes the icon from the menu bar. Created exactly once in
+    /// `installStatusItem()`; macOS owns the menu-bar slot and we don't fight it (see that method).
+    private var statusItem: NSStatusItem!
+
+    private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znymok.app",
+                             category: "MenuBar")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         coordinator.start()
         installStatusItem()
-        observeWindowChanges()
         syncActivationPolicy()
     }
-
-    deinit {
-        observers.forEach(NotificationCenter.default.removeObserver)
-    }
-
+    
     /// Build the menu-bar camera item and its menu.
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "camera.viewfinder",
-                                     accessibilityDescription: "Znymok")
-        // Force visibility: macOS persists per-bundle-id status-item visibility under
-        // `"NSStatusItem VisibleCC Item-0"`, and a build that showed-then-vanished its item
-        // (e.g. the old MenuBarExtra that self-terminated) leaves a `0` there, which silently
-        // hides the item on every later launch. We have no "hide" affordance yet, so the item
-        // is always visible.
-        item.isVisible = true
+        // Stable (no UUID) autosave name so a slot the user sets with ⌘-drag persists across runs.
+        item.autosaveName = "com.znymok.app.mainStatusItem.v2"
+
+        if let button = item.button {
+            let image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Znymok")
+            image?.isTemplate = true // adapts to dark/light menu bar
+            button.image = image
+        }
 
         let menu = NSMenu()
-        menu.addItem(withTitle: "Take Screenshot", action: #selector(takeScreenshot), keyEquivalent: "")
+        let takeScreenshotItem = NSMenuItem(title: "Take Screenshot", action: #selector(takeScreenshot), keyEquivalent: "")
+        takeScreenshotItem.target = self
+        menu.addItem(takeScreenshotItem)
+
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Znymok", action: #selector(quit), keyEquivalent: "q")
-        menu.items.forEach { $0.target = self }
+
+        let quitItem = NSMenuItem(title: "Quit Znymok", action: #selector(quit), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
         item.menu = menu
+
+        // We expose no "hide" affordance, so the item should always be visible.
+        item.isVisible = true
 
         statusItem = item
     }
@@ -57,20 +68,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quit() {
         NSApplication.shared.terminate(nil)
-    }
-
-    /// Re-sync the activation policy whenever a window opens or closes.
-    private func observeWindowChanges() {
-        let center = NotificationCenter.default
-        let names: [Notification.Name] = [
-            NSWindow.didBecomeKeyNotification,
-            NSWindow.willCloseNotification,
-        ]
-        observers = names.map { name in
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.syncActivationPolicy()
-            }
-        }
     }
 
     /// Apply the activation policy for the app's current windows.

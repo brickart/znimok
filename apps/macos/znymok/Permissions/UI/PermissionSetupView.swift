@@ -167,12 +167,14 @@ private struct PermissionRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    if case .needsAction = state {
-                        Text("Set up \(title)")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.accentColor)
-                            .padding(.top, 2)
-                    }
+                    // Always laid out so granting a permission (which hides the link) doesn't
+                    // re-center the title/description — only its visibility changes.
+                    Text("Set up \(title)")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.top, 2)
+                        .opacity(state == .needsAction ? 1 : 0)
+                        .accessibilityHidden(state != .needsAction)
                 }
                 Spacer(minLength: 12)
                 trailing

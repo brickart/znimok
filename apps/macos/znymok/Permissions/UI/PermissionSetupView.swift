@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Drives the Permission Setup window from the pure `PermissionSetupState` (ADR 0004). Holds the
@@ -44,11 +45,14 @@ struct PermissionSetupView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            AppPreviewView()
+                .padding(.top, 24)
+                .padding(.horizontal, 28)
             header
             Divider()
             content
         }
-        .frame(width: 460)
+        .frame(width: 480)
         .onChange(of: viewModel.state.isComplete) { _, isComplete in
             guard isComplete else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + permissionSetupAutoCloseDelay) {
@@ -115,7 +119,9 @@ struct PermissionSetupView: View {
 }
 
 /// One Permission Setup row: an icon tile, the permission name and why Znymok needs it, and a
-/// trailing control that is either a "Request" button (needs action) or a granted checkmark.
+/// trailing status circle (empty = needs action, green check = granted). The whole row is the
+/// click target — tapping it opens the right System Settings pane — so it highlights on hover and
+/// shows the pointing-hand cursor to advertise that it's interactive.
 private struct PermissionRow: View {
     let permission: RequiredPermission
     let icon: String
@@ -124,21 +130,31 @@ private struct PermissionRow: View {
     let state: PermissionRowState
     let action: () -> Void
 
+    @State private var isHovering = false
+
     var body: some View {
-        HStack(spacing: 14) {
-            iconTile
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(explanation)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+        Button(action: action) {
+            HStack(spacing: 14) {
+                iconTile
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(explanation)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                trailing
             }
-            Spacer(minLength: 12)
-            trailing
+            .padding(12)
+            .contentShape(Rectangle())
+            .background(rowBackground)
         }
-        .padding(12)
-        .background(rowBackground)
+        .buttonStyle(.plain)
+        .onHover { hovering in
+            isHovering = hovering
+            if hovering { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
     }
 
     private var iconTile: some View {
@@ -156,9 +172,10 @@ private struct PermissionRow: View {
     private var trailing: some View {
         switch state {
         case .needsAction:
-            Button("Request", action: action)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.regular)
+            Circle()
+                .strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1.5)
+                .frame(width: 22, height: 22)
+                .accessibilityLabel("Needs setup")
         case .granted:
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 22))
@@ -169,6 +186,33 @@ private struct PermissionRow: View {
 
     private var rowBackground: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(Color(nsColor: .controlBackgroundColor))
+            .fill(Color(nsColor: isHovering ? .controlColor : .controlBackgroundColor))
+    }
+}
+
+/// Placeholder for the eventual product screenshot or animated GIF. A gradient-gray card with a
+/// camera glyph and caption, matching the reference's "App Preview" box. Swap the contents for an
+/// `Image("AppPreview")` (asset catalog) or an animated preview when the asset is ready.
+private struct AppPreviewView: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(nsColor: .quaternaryLabelColor), Color(nsColor: .tertiaryLabelColor)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(height: 300)
+            .frame(maxWidth: .infinity)
+            .overlay(
+                VStack(spacing: 8) {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 36, weight: .regular))
+                    Text("App Preview")
+                        .font(.callout)
+                }
+                .foregroundStyle(.secondary)
+            )
     }
 }

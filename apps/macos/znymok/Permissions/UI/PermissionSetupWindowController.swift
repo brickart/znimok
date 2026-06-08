@@ -20,7 +20,7 @@ final class PermissionSetupWindowController: NSWindowController, NSWindowDelegat
         self.viewModel = viewModel
 
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 380),
+            contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false

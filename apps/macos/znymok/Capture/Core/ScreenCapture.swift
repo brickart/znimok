@@ -39,6 +39,14 @@ struct CapturedImage {
 @MainActor
 protocol ScreenCapture {
     /// Capture the full active display and return the image plus its metrics. Throws if no display
-    /// can be captured.
+    /// can be captured. Superseded by `captureRegion(_:excludingWindowIDs:)` once the Capture Overlay
+    /// is wired (Layer 2, Slice 2).
     func captureActiveDisplay() async throws -> CapturedImage
+
+    /// Capture a sub-rectangle of the active display — the **region-capture** path (PRD User Stories
+    /// 16–20). The selection is in display-local points; it is clamped to the display bounds, cropped
+    /// at full Retina resolution, and the given windows are excluded so the Capture Overlay's chrome
+    /// never bakes into the shot (Slice 2). The cursor is excluded as for the full-display path.
+    func captureRegion(_ selection: RegionSelection,
+                       excludingWindowIDs: [CGWindowID]) async throws -> CapturedImage
 }

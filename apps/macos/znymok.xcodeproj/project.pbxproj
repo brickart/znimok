@@ -34,6 +34,12 @@
 		000000000000000000000430 /* CapturePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000417 /* CapturePreviewView.swift */; };
 		000000000000000000000431 /* CapturePreviewWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000418 /* CapturePreviewWindowController.swift */; };
 		000000000000000000000432 /* CapturePreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000419 /* CapturePreviewTests.swift */; };
+		000000000000000000000460 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
+		000000000000000000000461 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
+		000000000000000000000462 /* RegionCaptureConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000451 /* RegionCaptureConfig.swift */; };
+		000000000000000000000463 /* RegionCaptureConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000451 /* RegionCaptureConfig.swift */; };
+		000000000000000000000464 /* RegionSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000452 /* RegionSelectionTests.swift */; };
+		000000000000000000000465 /* RegionCaptureConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000453 /* RegionCaptureConfigTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +77,10 @@
 		000000000000000000000417 /* CapturePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewView.swift; sourceTree = "<group>"; };
 		000000000000000000000418 /* CapturePreviewWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewWindowController.swift; sourceTree = "<group>"; };
 		000000000000000000000419 /* CapturePreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewTests.swift; sourceTree = "<group>"; };
+		000000000000000000000450 /* RegionSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelection.swift; sourceTree = "<group>"; };
+		000000000000000000000451 /* RegionCaptureConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureConfig.swift; sourceTree = "<group>"; };
+		000000000000000000000452 /* RegionSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelectionTests.swift; sourceTree = "<group>"; };
+		000000000000000000000453 /* RegionCaptureConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureConfigTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -131,6 +141,8 @@
 				000000000000000000000413 /* ShortcutTests.swift */,
 				000000000000000000000414 /* CaptureGateTests.swift */,
 				000000000000000000000419 /* CapturePreviewTests.swift */,
+				000000000000000000000452 /* RegionSelectionTests.swift */,
+				000000000000000000000453 /* RegionCaptureConfigTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -210,6 +222,8 @@
 			children = (
 				000000000000000000000412 /* CaptureGate.swift */,
 				000000000000000000000415 /* ScreenCapture.swift */,
+				000000000000000000000450 /* RegionSelection.swift */,
+				000000000000000000000451 /* RegionCaptureConfig.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -359,6 +373,8 @@
 				000000000000000000000421 /* ShortcutsLive.swift in Sources */,
 				000000000000000000000422 /* CaptureGate.swift in Sources */,
 				000000000000000000000427 /* ScreenCapture.swift in Sources */,
+				000000000000000000000460 /* RegionSelection.swift in Sources */,
+				000000000000000000000462 /* RegionCaptureConfig.swift in Sources */,
 				000000000000000000000429 /* CaptureLive.swift in Sources */,
 				000000000000000000000430 /* CapturePreviewView.swift in Sources */,
 				000000000000000000000431 /* CapturePreviewWindowController.swift in Sources */,
@@ -379,7 +395,11 @@
 				000000000000000000000425 /* ShortcutTests.swift in Sources */,
 				000000000000000000000426 /* CaptureGateTests.swift in Sources */,
 				000000000000000000000428 /* ScreenCapture.swift in Sources */,
+				000000000000000000000461 /* RegionSelection.swift in Sources */,
+				000000000000000000000463 /* RegionCaptureConfig.swift in Sources */,
 				000000000000000000000432 /* CapturePreviewTests.swift in Sources */,
+				000000000000000000000464 /* RegionSelectionTests.swift in Sources */,
+				000000000000000000000465 /* RegionCaptureConfigTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

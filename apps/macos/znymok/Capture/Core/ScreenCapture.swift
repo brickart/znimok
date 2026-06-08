@@ -33,16 +33,11 @@ struct CapturedImage {
 
 /// What the app needs from the impure screen-capture layer, expressed without AppKit/ScreenCaptureKit
 /// so features depend only on this `Core` protocol (ADR 0004). `CaptureLive` is the real
-/// `SCScreenshotManager` implementation (ADR 0002); tests can substitute a stub. Captures the full
-/// active display — the one containing the cursor — with the cursor excluded, read from the live
+/// `SCScreenshotManager` implementation (ADR 0002); tests can substitute a stub. Captures a region of
+/// the active display — the one containing the cursor — with the cursor excluded, read from the live
 /// screen.
 @MainActor
 protocol ScreenCapture {
-    /// Capture the full active display and return the image plus its metrics. Throws if no display
-    /// can be captured. Superseded by `captureRegion(_:excludingWindowIDs:)` once the Capture Overlay
-    /// is wired (Layer 2, Slice 2).
-    func captureActiveDisplay() async throws -> CapturedImage
-
     /// Capture a sub-rectangle of the active display — the **region-capture** path (PRD User Stories
     /// 16–20). The selection is in display-local points; it is clamped to the display bounds, cropped
     /// at full Retina resolution, and the given windows are excluded so the Capture Overlay's chrome

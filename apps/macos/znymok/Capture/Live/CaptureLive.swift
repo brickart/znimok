@@ -3,13 +3,13 @@ import CoreGraphics
 import ScreenCaptureKit
 import os.log
 
-/// The impure screen-capture shell (ADR 0004): a one-shot full-display capture via
+/// The impure screen-capture shell (ADR 0004): a one-shot region capture via
 /// `SCScreenshotManager.captureImage(...)` (ADR 0002) — no `SCStream` lifecycle for a single still.
-/// Captures the **active display** (the one containing the cursor when the trigger fires), excludes
-/// the mouse cursor (`showsCursor = false`), and reads the **live** screen, so a playing video stays
-/// mid-frame in the result. Keeping the read live — rather than freezing a frame — is what lets
-/// Layer 2's dimming overlay drop in via `SCContentFilter` window exclusion. Verified by
-/// hand-running.
+/// Captures a sub-rectangle of the **active display** (the one containing the cursor when the trigger
+/// fires), excludes the mouse cursor (`showsCursor = false`) and the Capture Overlay's own window,
+/// and reads the **live** screen, so a playing video stays mid-frame in the result. Keeping the read
+/// live — rather than freezing a frame — is what lets Layer 2's dimming overlay drop in via
+/// `SCContentFilter` window exclusion. Verified by hand-running.
 @MainActor
 final class CaptureLive: ScreenCapture {
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znymok.app",
@@ -18,27 +18,6 @@ final class CaptureLive: ScreenCapture {
     enum CaptureError: Error {
         /// No `SCDisplay` matched the active screen — there is nothing to capture.
         case noActiveDisplay
-    }
-
-    func captureActiveDisplay() async throws -> CapturedImage {
-        let content = try await SCShareableContent.excludingDesktopWindows(
-            false, onScreenWindowsOnly: false)
-        guard let (display, scale) = activeDisplay(among: content.displays) else {
-            throw CaptureError.noActiveDisplay
-        }
-
-        let filter = SCContentFilter(display: display, excludingWindows: [])
-        let config = SCStreamConfiguration()
-        config.showsCursor = false
-        // `SCDisplay` dimensions are in points; scale up to native pixels so the still is full Retina
-        // resolution rather than a downscaled point-sized image.
-        config.width = Int((CGFloat(display.width) * scale).rounded())
-        config.height = Int((CGFloat(display.height) * scale).rounded())
-
-        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-        let metrics = CapturedImageMetrics(pixelWidth: image.width, pixelHeight: image.height, scale: scale)
-        log.notice("Captured active display: \(image.width, privacy: .public)×\(image.height, privacy: .public) px @\(scale, privacy: .public)x")
-        return CapturedImage(cgImage: image, metrics: metrics)
     }
 
     func captureRegion(_ selection: RegionSelection,

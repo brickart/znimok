@@ -49,7 +49,6 @@ struct PermissionSetupView: View {
                 .padding(.top, 24)
                 .padding(.horizontal, 28)
             header
-            Divider()
             content
         }
         .frame(width: 480)
@@ -142,6 +141,12 @@ private struct PermissionRow: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if case .needsAction = state {
+                        Text("Set up \(title)")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.top, 2)
+                    }
                 }
                 Spacer(minLength: 12)
                 trailing
@@ -186,7 +191,7 @@ private struct PermissionRow: View {
 
     private var rowBackground: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(Color(nsColor: isHovering ? .controlColor : .controlBackgroundColor))
+            .fill(isHovering ? Color(nsColor: .quaternaryLabelColor) : Color.clear)
     }
 }
 
@@ -203,7 +208,7 @@ private struct AppPreviewView: View {
                     endPoint: .bottom
                 )
             )
-            .frame(height: 300)
+            .frame(height: 200)
             .frame(maxWidth: .infinity)
             .overlay(
                 VStack(spacing: 8) {

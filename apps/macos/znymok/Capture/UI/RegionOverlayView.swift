@@ -144,10 +144,18 @@ final class RegionOverlayView: NSView {
         pointer = convert(event.locationInWindow, from: nil)
         guard let anchor = dragAnchor else { return }
         dragAnchor = nil
-        onOutcome(RegionOverlay.outcomeForDrag(from: topLeft(anchor),
-                                               to: topLeft(pointer),
-                                               displayBounds: displayBounds,
-                                               scale: scale))
+        onOutcome(RegionOverlay.outcome(for: .dragCompleted(from: topLeft(anchor),
+                                                            to: topLeft(pointer),
+                                                            displayBounds: displayBounds,
+                                                            scale: scale)))
+    }
+
+    /// Escape backs out of the overlay — mid-drag or not — without taking a capture. AppKit routes
+    /// the Escape key to `cancelOperation(_:)` on the first responder, so the overlay never relies on
+    /// matching a raw key code.
+    override func cancelOperation(_ sender: Any?) {
+        dragAnchor = nil
+        onOutcome(RegionOverlay.outcome(for: .escape))
     }
 
     // MARK: Chrome

@@ -28,6 +28,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         coordinator.start()
         installStatusItem()
+        observeWindowChanges()
+        syncActivationPolicy()
+    }
+
+    /// Re-sync the activation policy whenever a window opens (becomes key) or closes, so the Dock
+    /// icon follows the pure `Activation` rule live — on while a window is open, off at rest. The
+    /// rule ignores non-main windows (e.g. the status item), so menu interactions don't flip it.
+    private func observeWindowChanges() {
+        let center = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.willCloseNotification] {
+            center.addObserver(self, selector: #selector(windowVisibilityChanged),
+                               name: name, object: nil)
+        }
+    }
+
+    @objc private func windowVisibilityChanged(_ notification: Notification) {
         syncActivationPolicy()
     }
     

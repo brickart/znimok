@@ -13,12 +13,15 @@ macOS 26 (and Apple Silicon). Gating it with `if #available` is exactly the mech
 built for "new APIs on an old floor," so the MVP installs broadly today and the AI features
 light up for users on 26+ without forking the codebase.
 
-Related permission note: Layer 1's hotkey uses a native **NSEvent** global monitor rather than
-Carbon `RegisterEventHotKey`, to stay pure-Swift and dependency-free. NSEvent global *keyboard*
-monitoring requires the **Accessibility** permission, so the MVP asks for two TCC permissions
-(Screen Recording for capture + Accessibility for the hotkey) instead of one. Accepted because
-the mechanism is isolated behind the `Shortcuts/Live` seam (ADR 0004) and is swappable later
-with no ripple, so it does not warrant its own ADR.
+Related permission note: Layer 1's hotkey uses a **CGEventTap** (Quartz Event Services) rather
+than Carbon `RegisterEventHotKey`, to stay pure-Swift and dependency-free. It first shipped as an
+`NSEvent` global monitor, but that API is observe-only — it cannot consume the key, so Cmd+Shift+1
+leaked through to whatever app was frontmost (e.g. Xcode also acted on it). A `.defaultTap`
+CGEventTap consumes the matched key so only Znymok reacts. Session-wide key capture still requires
+the **Accessibility** permission, so the MVP asks for two TCC permissions (Screen Recording for
+capture + Accessibility for the hotkey) instead of one. Accepted because the mechanism is isolated
+behind the `Shortcuts/Live` seam (ADR 0004) — indeed the NSEvent→CGEventTap swap touched only that
+seam — so it does not warrant its own ADR.
 
 Considered and rejected: a **hard macOS 26 minimum** — dead-simple (no availability gating) but
 amputates almost the entire MVP audience for a framework only Layer 5 calls. A **macOS 13 floor**

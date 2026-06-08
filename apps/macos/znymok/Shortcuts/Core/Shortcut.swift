@@ -1,8 +1,8 @@
 import Foundation
 
-/// A modifier key that can be part of a global shortcut. A pure mirror of AppKit's
-/// `NSEvent.ModifierFlags` so the matcher stays free of NSEvent (ADR 0004) and is unit-testable
-/// without launching the app. `ShortcutsLive` maps real event flags into this at the seam.
+/// A modifier key that can be part of a global shortcut. A pure mirror of the system's event
+/// modifier flags so the matcher stays free of any event framework (ADR 0004) and is unit-testable
+/// without launching the app. `ShortcutsLive` maps real `CGEventFlags` into this at the seam.
 struct ShortcutModifiers: OptionSet, Equatable {
     let rawValue: Int
 
@@ -13,10 +13,10 @@ struct ShortcutModifiers: OptionSet, Equatable {
 }
 
 /// A global keyboard shortcut: a key plus the exact set of modifiers that must accompany it. Pure
-/// value type so the match decision (`matches(keyCode:modifiers:)`) is unit-tested without
-/// `NSEvent`; `ShortcutsLive` feeds it plain values pulled off the real event.
+/// value type so the match decision (`matches(keyCode:modifiers:)`) is unit-tested without any event
+/// framework; `ShortcutsLive` feeds it plain values pulled off the real `CGEvent`.
 struct Shortcut: Equatable {
-    /// The hardware key code (matches `NSEvent.keyCode`), independent of layout/modifiers.
+    /// The hardware key code (matches the event's keyboard keycode), independent of layout/modifiers.
     let keyCode: UInt16
     /// The modifiers that must be held — exactly, no more and no less.
     let modifiers: ShortcutModifiers
@@ -35,9 +35,9 @@ extension Shortcut {
     static let captureDefault = Shortcut(keyCode: 0x12, modifiers: [.command, .shift])
 }
 
-/// What the app needs from the impure global-hotkey layer, expressed without AppKit so the feature
-/// depends only on this `Core` protocol (ADR 0004). `ShortcutsLive` is the real `NSEvent` global
-/// monitor; tests can substitute a stub. Starting delivers `onTrigger` on each match of the
+/// What the app needs from the impure global-hotkey layer, expressed without any event framework so
+/// the feature depends only on this `Core` protocol (ADR 0004). `ShortcutsLive` is the real
+/// CGEventTap; tests can substitute a stub. Starting delivers `onTrigger` on each match of the
 /// configured shortcut.
 @MainActor
 protocol ShortcutMonitor: AnyObject {

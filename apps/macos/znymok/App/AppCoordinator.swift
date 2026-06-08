@@ -9,19 +9,24 @@ import os.log
 /// monitor (`ShortcutsLive`) and routes both that hotkey and the menu's **Take Screenshot** item
 /// through the pure `CaptureGate`, so permission handling is identical regardless of trigger. A
 /// missing permission re-shows Permission Setup (PRD User Story 13); with everything granted the
-/// gate's `proceed` path is reached. The actual capture is stubbed/logged in this slice — real
-/// capture lands in the next slice.
+/// gate's `proceed` path captures the full active display (`CaptureLive`) and shows it in the
+/// throwaway Capture Preview window.
 @MainActor
 final class AppCoordinator {
     private let permissions: PermissionsService = PermissionsLive()
     private let shortcuts: ShortcutMonitor = ShortcutsLive()
+    private let capture: ScreenCapture = CaptureLive()
 
     /// Retained while open so the window outlives `start()`; released when the user closes it.
     private var permissionSetup: PermissionSetupWindowController?
 
+    /// The throwaway Capture Preview for the latest capture, retained while open. Held so a new
+    /// capture can replace the previous preview rather than stacking windows.
+    private var capturePreview: CapturePreviewWindowController?
+
     /// True while a capture is running, so a second trigger is dropped rather than overlapped
-    /// (`CaptureGate` `.ignore`). The stub capture below is synchronous, so this is the seam the
-    /// real async capture will hold across its lifetime in the next slice.
+    /// (`CaptureGate` `.ignore`). Held across the whole async capture (`performCapture`), so a rapid
+    /// second hotkey press during capture never starts an overlapping capture.
     private var captureInFlight = false
 
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znymok.app",
@@ -57,16 +62,32 @@ final class AppCoordinator {
         case .routeToSetup:
             presentPermissionSetup()
         case .proceed:
-            performCapture()
+            await performCapture()
         }
     }
 
-    /// Stubbed capture for this slice: reaching here proves the trigger → gate → proceed path works
-    /// end to end. Real `SCScreenshotManager` capture (ADR 0002) replaces this in the next slice.
-    private func performCapture() {
+    /// Capture the full active display (`CaptureLive`, ADR 0002) and show it in the Capture Preview.
+    /// `captureInFlight` is held across the whole async capture so a second trigger mid-capture is
+    /// dropped by the gate (`.ignore`) rather than overlapping.
+    private func performCapture() async {
         captureInFlight = true
-        log.notice("Capture gate: proceed — stub capture (real capture arrives in the next slice)")
-        captureInFlight = false
+        defer { captureInFlight = false }
+        do {
+            let captured = try await capture.captureActiveDisplay()
+            presentCapturePreview(captured)
+        } catch {
+            log.error("Capture failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Show the freshly captured image in a throwaway Capture Preview window, replacing any previous
+    /// preview so windows don't stack. Opening it flips the Dock icon on via the `Activation` rule.
+    private func presentCapturePreview(_ captured: CapturedImage) {
+        capturePreview?.close()
+        let controller = CapturePreviewWindowController(captured: captured)
+        controller.onWindowClose = { [weak self] in self?.capturePreview = nil }
+        capturePreview = controller
+        controller.present()
     }
 
     /// Present the Permission Setup window only when permissions aren't complete — a permission is

@@ -2,7 +2,7 @@ import Foundation
 
 /// A macOS permission Znymok must hold before it can capture and bind its global hotkey.
 /// Layer 1 requires exactly two (ADR 0005): Screen Recording (to capture the screen) and
-/// Accessibility (to register the Cmd+Shift+1 `NSEvent` global monitor).
+/// Accessibility (for the Cmd+Shift+1 CGEventTap that captures the hotkey session-wide).
 enum RequiredPermission: CaseIterable {
     case screenRecording
     case accessibility

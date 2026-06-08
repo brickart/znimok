@@ -21,6 +21,13 @@
 		000000000000000000000323 /* PermissionSetupWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000304 /* PermissionSetupWindowController.swift */; };
 		000000000000000000000324 /* PermissionSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000301 /* PermissionSetup.swift */; };
 		000000000000000000000325 /* PermissionSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000305 /* PermissionSetupTests.swift */; };
+		000000000000000000000420 /* Shortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000410 /* Shortcut.swift */; };
+		000000000000000000000421 /* ShortcutsLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000411 /* ShortcutsLive.swift */; };
+		000000000000000000000422 /* CaptureGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000412 /* CaptureGate.swift */; };
+		000000000000000000000423 /* Shortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000410 /* Shortcut.swift */; };
+		000000000000000000000424 /* CaptureGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000412 /* CaptureGate.swift */; };
+		000000000000000000000425 /* ShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000413 /* ShortcutTests.swift */; };
+		000000000000000000000426 /* CaptureGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000414 /* CaptureGateTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +55,11 @@
 		000000000000000000000303 /* PermissionSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupView.swift; sourceTree = "<group>"; };
 		000000000000000000000304 /* PermissionSetupWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupWindowController.swift; sourceTree = "<group>"; };
 		000000000000000000000305 /* PermissionSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionSetupTests.swift; sourceTree = "<group>"; };
+		000000000000000000000410 /* Shortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcut.swift; sourceTree = "<group>"; };
+		000000000000000000000411 /* ShortcutsLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutsLive.swift; sourceTree = "<group>"; };
+		000000000000000000000412 /* CaptureGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureGate.swift; sourceTree = "<group>"; };
+		000000000000000000000413 /* ShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutTests.swift; sourceTree = "<group>"; };
+		000000000000000000000414 /* CaptureGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureGateTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -91,6 +103,8 @@
 			children = (
 				000000000000000000000200 /* App */,
 				000000000000000000000310 /* Permissions */,
+				000000000000000000000400 /* Shortcuts */,
+				000000000000000000000403 /* Capture */,
 				000000000000000000000201 /* Shared */,
 				000000000000000000000026 /* Assets.xcassets */,
 			);
@@ -103,6 +117,8 @@
 				000000000000000000000106 /* ZnymokTests.swift */,
 				000000000000000000000205 /* ActivationTests.swift */,
 				000000000000000000000305 /* PermissionSetupTests.swift */,
+				000000000000000000000413 /* ShortcutTests.swift */,
+				000000000000000000000414 /* CaptureGateTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -140,6 +156,47 @@
 				000000000000000000000304 /* PermissionSetupWindowController.swift */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		000000000000000000000400 /* Shortcuts */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000401 /* Core */,
+				000000000000000000000402 /* Live */,
+			);
+			path = Shortcuts;
+			sourceTree = "<group>";
+		};
+		000000000000000000000401 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000410 /* Shortcut.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		000000000000000000000402 /* Live */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000411 /* ShortcutsLive.swift */,
+			);
+			path = Live;
+			sourceTree = "<group>";
+		};
+		000000000000000000000403 /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000404 /* Core */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		000000000000000000000404 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000412 /* CaptureGate.swift */,
+			);
+			path = Core;
 			sourceTree = "<group>";
 		};
 		000000000000000000000200 /* App */ = {
@@ -266,6 +323,9 @@
 				000000000000000000000321 /* PermissionsLive.swift in Sources */,
 				000000000000000000000322 /* PermissionSetupView.swift in Sources */,
 				000000000000000000000323 /* PermissionSetupWindowController.swift in Sources */,
+				000000000000000000000420 /* Shortcut.swift in Sources */,
+				000000000000000000000421 /* ShortcutsLive.swift in Sources */,
+				000000000000000000000422 /* CaptureGate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -278,6 +338,10 @@
 				000000000000000000000214 /* Activation.swift in Sources */,
 				000000000000000000000324 /* PermissionSetup.swift in Sources */,
 				000000000000000000000325 /* PermissionSetupTests.swift in Sources */,
+				000000000000000000000423 /* Shortcut.swift in Sources */,
+				000000000000000000000424 /* CaptureGate.swift in Sources */,
+				000000000000000000000425 /* ShortcutTests.swift in Sources */,
+				000000000000000000000426 /* CaptureGateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

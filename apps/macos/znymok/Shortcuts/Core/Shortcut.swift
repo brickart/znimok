@@ -1,0 +1,48 @@
+import Foundation
+
+/// A modifier key that can be part of a global shortcut. A pure mirror of AppKit's
+/// `NSEvent.ModifierFlags` so the matcher stays free of NSEvent (ADR 0004) and is unit-testable
+/// without launching the app. `ShortcutsLive` maps real event flags into this at the seam.
+struct ShortcutModifiers: OptionSet, Equatable {
+    let rawValue: Int
+
+    static let command = ShortcutModifiers(rawValue: 1 << 0)
+    static let shift = ShortcutModifiers(rawValue: 1 << 1)
+    static let option = ShortcutModifiers(rawValue: 1 << 2)
+    static let control = ShortcutModifiers(rawValue: 1 << 3)
+}
+
+/// A global keyboard shortcut: a key plus the exact set of modifiers that must accompany it. Pure
+/// value type so the match decision (`matches(keyCode:modifiers:)`) is unit-tested without
+/// `NSEvent`; `ShortcutsLive` feeds it plain values pulled off the real event.
+struct Shortcut: Equatable {
+    /// The hardware key code (matches `NSEvent.keyCode`), independent of layout/modifiers.
+    let keyCode: UInt16
+    /// The modifiers that must be held — exactly, no more and no less.
+    let modifiers: ShortcutModifiers
+
+    /// Whether a key event with the given key code and modifiers matches this shortcut. Modifiers
+    /// must match exactly so Cmd+Shift+1 does not also fire when an extra modifier (e.g. Control)
+    /// is held.
+    func matches(keyCode: UInt16, modifiers: ShortcutModifiers) -> Bool {
+        self.keyCode == keyCode && self.modifiers == modifiers
+    }
+}
+
+extension Shortcut {
+    /// The MVP development default global capture shortcut, **Cmd+Shift+1** (CONTEXT.md
+    /// "Screenshot Shortcut"). `0x12` is the hardware key code for the top-row "1" key.
+    static let captureDefault = Shortcut(keyCode: 0x12, modifiers: [.command, .shift])
+}
+
+/// What the app needs from the impure global-hotkey layer, expressed without AppKit so the feature
+/// depends only on this `Core` protocol (ADR 0004). `ShortcutsLive` is the real `NSEvent` global
+/// monitor; tests can substitute a stub. Starting delivers `onTrigger` on each match of the
+/// configured shortcut.
+@MainActor
+protocol ShortcutMonitor: AnyObject {
+    /// Begin watching for the capture shortcut; `onTrigger` fires once per matching key press.
+    func start(onTrigger: @escaping () -> Void)
+    /// Stop watching and release the underlying monitor.
+    func stop()
+}

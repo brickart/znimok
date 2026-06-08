@@ -94,4 +94,11 @@ final class PermissionSetupTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(permissionSetupAutoCloseDelay, 1.2)
         XCTAssertLessThanOrEqual(permissionSetupAutoCloseDelay, 1.5)
     }
+
+    // MARK: Live sync poll
+
+    func testPollIntervalIsLiveButLight() {
+        XCTAssertGreaterThan(permissionSetupPollInterval, 0)
+        XCTAssertLessThanOrEqual(permissionSetupPollInterval, 2.0)
+    }
 }

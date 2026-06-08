@@ -3,15 +3,19 @@ import SwiftUI
 
 /// Drives the Permission Setup window from the pure `PermissionSetupState` (ADR 0004). Holds the
 /// current view state, opens Settings panes through the `PermissionsService`, and exposes a
-/// `refresh()` that re-reads grants and re-applies the pure mapping. In this slice `refresh()` is
-/// called when the user returns focus to the window (so the rows and the "Znymok is ready" state
-/// can be seen after granting in Settings); the full liveness — a light poll, the app-active
-/// observer, the capture-probe, and the Relaunch popup — is the next slice (#17).
+/// `refresh()` that re-reads grants and re-applies the pure mapping. A light poll
+/// (`permissionSetupPollInterval`) keeps the rows in sync with System Settings even while the
+/// Settings window stays focused — granting a permission flips its row without returning to Znymok.
+/// The remaining liveness work (capture-probe + Relaunch popup for the screen-recording grant that
+/// only takes effect after a relaunch) is the next slice (#17).
 @MainActor
 final class PermissionSetupViewModel: ObservableObject {
     @Published private(set) var state: PermissionSetupState
 
     private let service: PermissionsService
+
+    /// Re-reads grants while the window is open so the rows track Settings without needing focus.
+    private var pollTimer: Timer?
 
     /// Closes the window. Called by the Done button and by the auto-close timer once complete.
     var onClose: () -> Void = {}
@@ -19,6 +23,10 @@ final class PermissionSetupViewModel: ObservableObject {
     init(service: PermissionsService) {
         self.service = service
         self.state = PermissionSetupState(grants: service.currentGrants())
+    }
+
+    deinit {
+        pollTimer?.invalidate()
     }
 
     /// Open the System Settings pane for a row's permission.
@@ -29,6 +37,22 @@ final class PermissionSetupViewModel: ObservableObject {
     /// Re-read grants and re-apply the pure state mapping.
     func refresh() {
         state = PermissionSetupState(grants: service.currentGrants())
+    }
+
+    /// Begin polling grants while the window is on screen. Refreshes immediately, then on a light
+    /// timer so a permission granted in Settings is reflected even while Settings stays focused.
+    func startPolling() {
+        refresh()
+        guard pollTimer == nil else { return }
+        pollTimer = Timer.scheduledTimer(withTimeInterval: permissionSetupPollInterval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refresh() }
+        }
+    }
+
+    /// Stop polling — when the window closes.
+    func stopPolling() {
+        pollTimer?.invalidate()
+        pollTimer = nil
     }
 
     func done() {
@@ -52,6 +76,8 @@ struct PermissionSetupView: View {
             content
         }
         .frame(width: 480)
+        .onAppear { viewModel.startPolling() }
+        .onDisappear { viewModel.stopPolling() }
         .onChange(of: viewModel.state.isComplete) { _, isComplete in
             guard isComplete else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + permissionSetupAutoCloseDelay) {

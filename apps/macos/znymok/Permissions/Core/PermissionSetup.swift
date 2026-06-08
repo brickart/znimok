@@ -99,6 +99,11 @@ extension RequiredPermission {
 /// documented value (the UI starts the actual timer).
 let permissionSetupAutoCloseDelay: TimeInterval = 1.4
 
+/// How often the open window re-reads grants so the rows track System Settings without the window
+/// needing focus. Kept short enough to feel live but light on a couple of TCC reads per tick. Owned
+/// by Core so the cadence is one documented value (the UI runs the actual timer).
+let permissionSetupPollInterval: TimeInterval = 1.0
+
 /// What the app needs from the impure permission layer, expressed without AppKit/TCC so features
 /// depend only on this `Core` protocol (ADR 0004). `PermissionsLive` is the real implementation;
 /// previews and tests can substitute a stub. This Layer 1 slice reads grants on demand and opens

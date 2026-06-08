@@ -66,14 +66,22 @@ final class AppCoordinator {
         }
     }
 
-    /// Capture the full active display (`CaptureLive`, ADR 0002) and show it in the Capture Preview.
-    /// `captureInFlight` is held across the whole async capture so a second trigger mid-capture is
-    /// dropped by the gate (`.ignore`) rather than overlapping.
+    /// A fixed sub-rectangle of the active display, in display-local points — throwaway Slice 1
+    /// scaffolding that proves the region-capture/crop pipeline before the interactive Capture
+    /// Overlay (Slice 2) supplies a real, dragged selection. `CaptureLive` clamps it to the display.
+    private static let programmaticRegion = RegionSelection(
+        from: CGPoint(x: 200, y: 200), to: CGPoint(x: 800, y: 600))
+
+    /// Capture a region of the active display (`CaptureLive`, ADR 0002) and show it in the Capture
+    /// Preview. Until the overlay lands (Slice 2) the region is fixed/programmatic; `captureInFlight`
+    /// is held across the whole async capture so a second trigger mid-capture is dropped by the gate
+    /// (`.ignore`) rather than overlapping.
     private func performCapture() async {
         captureInFlight = true
         defer { captureInFlight = false }
         do {
-            let captured = try await capture.captureActiveDisplay()
+            let captured = try await capture.captureRegion(
+                Self.programmaticRegion, excludingWindowIDs: [])
             presentCapturePreview(captured)
         } catch {
             log.error("Capture failed: \(error.localizedDescription, privacy: .public)")

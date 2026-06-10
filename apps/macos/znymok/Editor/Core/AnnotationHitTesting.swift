@@ -48,27 +48,70 @@ enum ResizeHandle: CaseIterable {
     }
 }
 
+/// A draggable adjustment grip on the selected annotation: a Rectangle's eight resize grips, or one of
+/// an Arrow's two endpoints. The canvas draws these as handles; dragging one reshapes the annotation
+/// while the rest of it stays anchored.
+enum AnnotationHandle: Equatable {
+    case rectangle(ResizeHandle)
+    case arrowStart
+    case arrowEnd
+
+    /// The shape that results from dragging this handle to `point`. `constrained` applies the **Shift
+    /// Constraints** (CONTEXT.md): an arrow endpoint snaps to horizontal / vertical / 45 degrees around
+    /// the fixed opposite endpoint. A mismatched handle/shape pair leaves the shape untouched.
+    func adjusting(_ shape: Annotation.Shape, to point: CGPoint, constrained: Bool) -> Annotation.Shape {
+        switch (self, shape) {
+        case let (.rectangle(handle), .rectangle(rect)):
+            return .rectangle(handle.resizing(rect, to: point))
+        case let (.arrowStart, .arrow(_, end)):
+            let start = constrained ? AnnotationGeometry.angleSnapped(point, around: end) : point
+            return .arrow(start: start, end: end)
+        case let (.arrowEnd, .arrow(start, _)):
+            let end = constrained ? AnnotationGeometry.angleSnapped(point, around: start) : point
+            return .arrow(start: start, end: end)
+        default:
+            return shape
+        }
+    }
+}
+
 /// Pure image-space hit-testing for the editor canvas (ADR 0007). Pointer events arrive already
 /// mapped into image pixels by the `CanvasTransform`, so these functions never touch a view.
 enum AnnotationHitTesting {
 
     /// The topmost annotation under `point`, honoring **Stacking Order** (CONTEXT.md): the collection
-    /// is back-to-front, so the last match found scanning from the front wins. Returns `nil` when the
+    /// is back-to-front, so the last match found scanning from the front wins. `tolerance` is the grab
+    /// band for one-dimensional shapes (an arrow); filled shapes ignore it. Returns `nil` when the
     /// point hits empty canvas.
-    static func topmost(in annotations: [Annotation], at point: CGPoint) -> Annotation.ID? {
-        annotations.last { $0.shape.contains(point) }?.id
+    static func topmost(in annotations: [Annotation],
+                        at point: CGPoint,
+                        tolerance: CGFloat = 0) -> Annotation.ID? {
+        annotations.last { $0.shape.contains(point, tolerance: tolerance) }?.id
     }
 
-    /// The resize handle of `annotation` under `point`, or `nil` if none is within `radius` (a
-    /// grab tolerance in image pixels the canvas derives from the on-screen handle size). Corners are
-    /// preferred over edges when both are in range, so corner resizing always wins at a shared point.
+    /// The adjustment handle of `annotation` under `point`, or `nil` if none is within `radius` (a
+    /// grab tolerance in image pixels the canvas derives from the on-screen handle size). For a
+    /// rectangle, corners are preferred over edges; for an arrow, the nearer endpoint wins.
     static func handle(of annotation: Annotation,
                        at point: CGPoint,
-                       radius: CGFloat) -> ResizeHandle? {
-        let rect = annotation.shape.boundingRect
-        return ResizeHandle.hitTestOrder.first { handle in
-            let p = handle.position(in: rect)
-            return abs(p.x - point.x) <= radius && abs(p.y - point.y) <= radius
+                       radius: CGFloat) -> AnnotationHandle? {
+        switch annotation.shape {
+        case .rectangle(let rect):
+            let handle = ResizeHandle.hitTestOrder.first {
+                within($0.position(in: rect), of: point, radius: radius)
+            }
+            return handle.map(AnnotationHandle.rectangle)
+        case .arrow(let start, let end):
+            let candidates: [(AnnotationHandle, CGPoint)] = [(.arrowEnd, end), (.arrowStart, start)]
+            return candidates
+                .filter { within($0.1, of: point, radius: radius) }
+                .min { AnnotationGeometry.distance(from: point, to: $0.1)
+                     < AnnotationGeometry.distance(from: point, to: $1.1) }?
+                .0
         }
+    }
+
+    private static func within(_ a: CGPoint, of b: CGPoint, radius: CGFloat) -> Bool {
+        abs(a.x - b.x) <= radius && abs(a.y - b.y) <= radius
     }
 }

@@ -47,11 +47,23 @@ enum EditorFlatten {
     }
 
     private static func draw(_ annotation: Annotation, in context: CGContext) {
+        context.setStrokeColor(annotation.style.strokeColor.cgColor)
+        context.setLineWidth(annotation.style.strokeWidth)
         switch annotation.shape {
         case .rectangle(let rect):
-            context.setStrokeColor(annotation.style.strokeColor.cgColor)
-            context.setLineWidth(annotation.style.strokeWidth)
             context.stroke(rect)
+        case .arrow(let start, let end):
+            // Shaft plus an open "V" head, rounded so the join reads cleanly — the same geometry the
+            // live canvas draws (`EditorCanvasView`), here at the capture's full resolution.
+            let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: annotation.style.strokeWidth)
+            let (left, right) = AnnotationGeometry.arrowheadWings(from: start, to: end,
+                                                                 length: head.length, width: head.width)
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.beginPath()
+            context.move(to: start); context.addLine(to: end)
+            context.move(to: left); context.addLine(to: end); context.addLine(to: right)
+            context.strokePath()
         }
     }
 }

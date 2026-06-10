@@ -6,8 +6,8 @@ import Foundation
 /// so the model stays a pure, view-free `Core` value type and the flattened export is always
 /// pixel-perfect regardless of the live window size.
 ///
-/// Layer 3 Slice 2 ships only the Rectangle shape; Arrow and Text join the same `shape` enum in
-/// later slices without touching the collection, hit-testing, history, or reducer around it.
+/// Layer 3 Slice 2 ships the Rectangle shape; Slice 3 adds the Arrow. Each new shape joins the same
+/// `shape` enum without touching the collection, history, or reducer around it.
 struct Annotation: Identifiable, Equatable {
     let id: ID
     var shape: Shape
@@ -19,10 +19,13 @@ struct Annotation: Identifiable, Equatable {
         init(_ raw: UUID = UUID()) { self.raw = raw }
     }
 
-    /// The drawable geometry. One case today (Rectangle); Arrow/Text extend it in Slices 3–4.
+    /// The drawable geometry in image-pixel space. Text extends it in Slice 4.
     enum Shape: Equatable {
         /// An axis-aligned rectangle in image-pixel space, always stored standardized (positive size).
         case rectangle(CGRect)
+        /// A straight arrow from `start` to `end`; the head is drawn at `end`. Endpoints are stored
+        /// as given (not standardized) so each can be adjusted independently.
+        case arrow(start: CGPoint, end: CGPoint)
     }
 
     /// The visual treatment. Layer 3 renders every annotation in the fixed **Default Annotation
@@ -64,14 +67,32 @@ extension Annotation.Shape {
         switch self {
         case .rectangle(let rect):
             return rect
+        case .arrow(let start, let end):
+            return CGRect(x: min(start.x, end.x), y: min(start.y, end.y),
+                          width: abs(end.x - start.x), height: abs(end.y - start.y))
         }
     }
 
     /// Whether an image-space point falls inside the shape's body (used to pick it for Move).
-    func contains(_ point: CGPoint) -> Bool {
+    /// `tolerance` is a grab band in image pixels: a filled rectangle has area and ignores it, but a
+    /// one-dimensional arrow is only grabbable within `tolerance` of its line segment.
+    func contains(_ point: CGPoint, tolerance: CGFloat = 0) -> Bool {
         switch self {
         case .rectangle(let rect):
             return rect.contains(point)
+        case .arrow(let start, let end):
+            return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
+        }
+    }
+
+    /// The same shape translated by `delta` — used to move the whole annotation as one undoable drag.
+    func offset(by delta: CGVector) -> Annotation.Shape {
+        switch self {
+        case .rectangle(let rect):
+            return .rectangle(rect.offsetBy(dx: delta.dx, dy: delta.dy))
+        case .arrow(let start, let end):
+            return .arrow(start: CGPoint(x: start.x + delta.dx, y: start.y + delta.dy),
+                          end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))
         }
     }
 }

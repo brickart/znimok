@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The single-row Editor Header (CONTEXT.md "Editor Header") — the locked native unified-toolbar
@@ -17,6 +18,7 @@ struct EditorHeaderView: View {
             Text("Znymok")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.secondary)
+                .allowsHitTesting(false)
 
             separator
 
@@ -35,6 +37,7 @@ struct EditorHeaderView: View {
                 .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1))
                 .frame(width: 15, height: 15)
                 .accessibilityHidden(true)
+                .allowsHitTesting(false)
 
             zoomAffordance
 
@@ -60,6 +63,9 @@ struct EditorHeaderView: View {
         .padding(.trailing, 14)
         .frame(height: 52)
         .frame(maxWidth: .infinity)
+        // Drag the window by the header (it *is* the title bar) — behind the controls, in front of the
+        // material so empty-bar space and the non-interactive labels move the window.
+        .background(WindowDragArea())
         .background(.bar)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
@@ -70,6 +76,7 @@ struct EditorHeaderView: View {
         Rectangle()
             .fill(Color(nsColor: .separatorColor))
             .frame(width: 1, height: 18)
+            .allowsHitTesting(false)
     }
 
     private var zoomAffordance: some View {
@@ -78,6 +85,7 @@ struct EditorHeaderView: View {
             Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
         }
         .foregroundStyle(.secondary)
+        .allowsHitTesting(false)
     }
 
     private func toolButton(_ tool: EditorState.Tool, symbol: String) -> some View {
@@ -152,5 +160,21 @@ private struct TrafficLights: View {
                 .frame(width: 12, height: 12)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// A transparent region that drags the host window when dragged — placed behind the Editor Header so
+/// the header acts as the title bar (the window draws no native one), while the canvas below stays
+/// free to draw. This replaces window-wide `isMovableByWindowBackground`, which also swallowed canvas
+/// drags and made drawing impossible. `performDrag` begins AppKit's modal window-move loop directly,
+/// so interactive controls layered on top keep their own clicks.
+private struct WindowDragArea: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { DragView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class DragView: NSView {
+        override func mouseDown(with event: NSEvent) {
+            window?.performDrag(with: event)
+        }
     }
 }

@@ -7,3 +7,10 @@ extension Color {
                                     green: EditorAccent.green,
                                     blue: EditorAccent.blue)
 }
+
+extension RGBAColor {
+    /// The SwiftUI bridge for drawing an annotation's color on the canvas overlay.
+    var color: Color {
+        Color(.sRGB, red: red, green: green, blue: blue, opacity: alpha)
+    }
+}

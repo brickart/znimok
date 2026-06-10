@@ -17,6 +17,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     var onWindowClose: () -> Void = {}
 
     private let model: EditorModel
+    private var keyMonitor: Any?
 
     private static let headerHeight: CGFloat = 52
     private static let minContentSize = NSSize(width: 720, height: 480)
@@ -72,9 +73,49 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     /// Bring the editor to the front, activating the app so the freshly captured screenshot is ready
     /// to edit. Opening it flips the Dock icon on via the `Activation` rule.
     func present() {
+        installKeyMonitor()
         NSApp.activate(ignoringOtherApps: true)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    // MARK: - Keyboard-First Editing
+
+    /// Keyboard-First Editing (CONTEXT.md): V/R switch tool, Delete/Backspace remove the selection,
+    /// Cmd+Z / Cmd+Shift+Z drive Edit History. A local key-down monitor scoped to this window keeps the
+    /// shortcuts working without a SwiftUI menu scene; events meant for other windows pass straight
+    /// through.
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.window else { return event }
+            return self.handle(event) ? nil : event
+        }
+    }
+
+    private func handle(_ event: NSEvent) -> Bool {
+        let command = event.modifierFlags.contains(.command)
+        let shift = event.modifierFlags.contains(.shift)
+
+        if command, event.charactersIgnoringModifiers?.lowercased() == "z" {
+            if shift { model.redo() } else { model.undo() }
+            return true
+        }
+        guard !command else { return false }
+
+        switch event.keyCode {
+        case 51, 117: // Delete (Backspace) and Forward Delete
+            model.deleteSelection()
+            return true
+        default:
+            break
+        }
+
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "v": model.selectTool(.select); return true
+        case "r": model.selectTool(.rectangle); return true
+        default: return false
+        }
     }
 
     // MARK: - Sizing
@@ -119,6 +160,10 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     // MARK: - NSWindowDelegate
 
     func windowWillClose(_ notification: Notification) {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
+        }
         onWindowClose()
     }
 }

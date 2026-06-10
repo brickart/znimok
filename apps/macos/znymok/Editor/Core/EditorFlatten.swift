@@ -4,12 +4,13 @@ import CoreGraphics
 /// pixel resolution** — the basis of MVP Export (Copy Image, Save PNG). The output is the screenshot
 /// bounds only: no checkerboard Canvas Background, no editor padding, no chrome.
 ///
-/// Slice 1 has no annotation engine yet, so the flatten is effectively identity — it re-draws the
-/// un-annotated image at full resolution. Slice 2 paints the ordered annotations on top here, in
-/// image-pixel space (ADR 0007), and Copy/Save keep working unchanged.
+/// The annotations are drawn on top in their stored image-pixel coordinates (ADR 0007), in
+/// **Stacking Order** (back-to-front), so the exported result matches the canvas exactly at the
+/// capture's full resolution. Copy/Save call the same path.
 enum EditorFlatten {
-    /// Render the prepared result as a full-resolution `CGImage` of exactly the screenshot bounds.
-    static func flatten(_ captured: CapturedImage) -> CGImage {
+    /// Render the prepared result as a full-resolution `CGImage` of exactly the screenshot bounds,
+    /// with `annotations` composited on top in Stacking Order.
+    static func flatten(_ captured: CapturedImage, annotations: [Annotation] = []) -> CGImage {
         let image = captured.cgImage
         let width = image.width
         let height = image.height
@@ -30,7 +31,27 @@ enum EditorFlatten {
         }
 
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
-        // Slice 2: draw annotations here, scaled into pixel space, before making the image.
+
+        // Annotation geometry is image-pixel space with a top-left origin (y-down); the bitmap
+        // context is y-up. Flip into image space so the rectangle lands exactly where it sits on the
+        // canvas, then draw the ordered annotations on top.
+        context.saveGState()
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        for annotation in annotations {
+            draw(annotation, in: context)
+        }
+        context.restoreGState()
+
         return context.makeImage() ?? image
+    }
+
+    private static func draw(_ annotation: Annotation, in context: CGContext) {
+        switch annotation.shape {
+        case .rectangle(let rect):
+            context.setStrokeColor(annotation.style.strokeColor.cgColor)
+            context.setLineWidth(annotation.style.strokeWidth)
+            context.stroke(rect)
+        }
     }
 }

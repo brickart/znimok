@@ -39,8 +39,8 @@ struct EditorHeaderView: View {
             zoomAffordance
 
             HStack(spacing: 2) {
-                iconButton("arrow.uturn.backward", action: {}).disabled(true)
-                iconButton("arrow.uturn.forward", action: {}).disabled(true)
+                iconButton("arrow.uturn.backward", action: model.undo).disabled(!model.editor.canUndo)
+                iconButton("arrow.uturn.forward", action: model.redo).disabled(!model.editor.canRedo)
             }
 
             separator
@@ -80,10 +80,10 @@ struct EditorHeaderView: View {
         .foregroundStyle(.secondary)
     }
 
-    private func toolButton(_ tool: EditorModel.Tool, symbol: String) -> some View {
+    private func toolButton(_ tool: EditorState.Tool, symbol: String) -> some View {
         ToolButton(symbol: symbol,
-                   isSelected: model.selectedTool == tool,
-                   action: { model.selectedTool = tool })
+                   isSelected: model.editor.tool == tool,
+                   action: { model.selectTool(tool) })
     }
 
     private func iconButton(_ symbol: String, action: @escaping () -> Void) -> some View {

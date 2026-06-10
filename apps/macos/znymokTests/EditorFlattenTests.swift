@@ -24,7 +24,45 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(output.height, 6)
     }
 
+    func testFlattenCompositesAnAnnotationAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let rectangle = Annotation(id: Annotation.ID(),
+                                   shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                                   style: .default)
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [rectangle])
+
+        // Bounds-only at full resolution — drawing the rectangle never changes the output size.
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        // The rectangle stroke actually lands on the bitmap, so the pixels differ from the un-annotated
+        // export.
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated))
+    }
+
+    func testFlattenWithoutAnnotationsLeavesTheImageUntouched() {
+        let captured = makeCapturedImage(width: 64, height: 64, scale: 1)
+
+        let plain = EditorFlatten.flatten(captured)
+        let empty = EditorFlatten.flatten(captured, annotations: [])
+
+        XCTAssertEqual(pixels(of: plain), pixels(of: empty))
+    }
+
     // MARK: - Helpers
+
+    private func pixels(of image: CGImage) -> [UInt8] {
+        let width = image.width, height = image.height
+        var data = [UInt8](repeating: 0, count: width * height * 4)
+        let context = CGContext(
+            data: &data, width: width, height: height,
+            bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return data
+    }
 
     private func makeCapturedImage(width: Int, height: Int, scale: CGFloat) -> CapturedImage {
         let context = CGContext(

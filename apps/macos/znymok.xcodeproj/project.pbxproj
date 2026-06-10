@@ -31,9 +31,24 @@
 		000000000000000000000427 /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000415 /* ScreenCapture.swift */; };
 		000000000000000000000428 /* ScreenCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000415 /* ScreenCapture.swift */; };
 		000000000000000000000429 /* CaptureLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000416 /* CaptureLive.swift */; };
-		000000000000000000000430 /* CapturePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000417 /* CapturePreviewView.swift */; };
-		000000000000000000000431 /* CapturePreviewWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000418 /* CapturePreviewWindowController.swift */; };
-		000000000000000000000432 /* CapturePreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000419 /* CapturePreviewTests.swift */; };
+		000000000000000000000540 /* CanvasTransform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000510 /* CanvasTransform.swift */; };
+		000000000000000000000541 /* EditorFlatten.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000511 /* EditorFlatten.swift */; };
+		000000000000000000000542 /* ExportFilename.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000512 /* ExportFilename.swift */; };
+		000000000000000000000543 /* EditorAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000513 /* EditorAccent.swift */; };
+		000000000000000000000544 /* EditorExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000515 /* EditorExportService.swift */; };
+		000000000000000000000545 /* EditorExportLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000514 /* EditorExportLive.swift */; };
+		000000000000000000000546 /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000516 /* EditorModel.swift */; };
+		000000000000000000000547 /* EditorTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000517 /* EditorTheme.swift */; };
+		000000000000000000000548 /* EditorCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000518 /* EditorCanvasView.swift */; };
+		000000000000000000000549 /* EditorHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000519 /* EditorHeaderView.swift */; };
+		000000000000000000000550 /* TemporaryEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000520 /* TemporaryEditorView.swift */; };
+		000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000521 /* TemporaryEditorWindowController.swift */; };
+		000000000000000000000560 /* CanvasTransform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000510 /* CanvasTransform.swift */; };
+		000000000000000000000561 /* EditorFlatten.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000511 /* EditorFlatten.swift */; };
+		000000000000000000000562 /* ExportFilename.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000512 /* ExportFilename.swift */; };
+		000000000000000000000563 /* CanvasTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000530 /* CanvasTransformTests.swift */; };
+		000000000000000000000564 /* EditorFlattenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000531 /* EditorFlattenTests.swift */; };
+		000000000000000000000565 /* ExportFilenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000532 /* ExportFilenameTests.swift */; };
 		000000000000000000000460 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
 		000000000000000000000461 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
 		000000000000000000000462 /* RegionCaptureConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000451 /* RegionCaptureConfig.swift */; };
@@ -79,9 +94,21 @@
 		000000000000000000000414 /* CaptureGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureGateTests.swift; sourceTree = "<group>"; };
 		000000000000000000000415 /* ScreenCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCapture.swift; sourceTree = "<group>"; };
 		000000000000000000000416 /* CaptureLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureLive.swift; sourceTree = "<group>"; };
-		000000000000000000000417 /* CapturePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewView.swift; sourceTree = "<group>"; };
-		000000000000000000000418 /* CapturePreviewWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewWindowController.swift; sourceTree = "<group>"; };
-		000000000000000000000419 /* CapturePreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapturePreviewTests.swift; sourceTree = "<group>"; };
+		000000000000000000000510 /* CanvasTransform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTransform.swift; sourceTree = "<group>"; };
+		000000000000000000000511 /* EditorFlatten.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFlatten.swift; sourceTree = "<group>"; };
+		000000000000000000000512 /* ExportFilename.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFilename.swift; sourceTree = "<group>"; };
+		000000000000000000000513 /* EditorAccent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorAccent.swift; sourceTree = "<group>"; };
+		000000000000000000000514 /* EditorExportLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorExportLive.swift; sourceTree = "<group>"; };
+		000000000000000000000515 /* EditorExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorExportService.swift; sourceTree = "<group>"; };
+		000000000000000000000516 /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
+		000000000000000000000517 /* EditorTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTheme.swift; sourceTree = "<group>"; };
+		000000000000000000000518 /* EditorCanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorCanvasView.swift; sourceTree = "<group>"; };
+		000000000000000000000519 /* EditorHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorHeaderView.swift; sourceTree = "<group>"; };
+		000000000000000000000520 /* TemporaryEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemporaryEditorView.swift; sourceTree = "<group>"; };
+		000000000000000000000521 /* TemporaryEditorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemporaryEditorWindowController.swift; sourceTree = "<group>"; };
+		000000000000000000000530 /* CanvasTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTransformTests.swift; sourceTree = "<group>"; };
+		000000000000000000000531 /* EditorFlattenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFlattenTests.swift; sourceTree = "<group>"; };
+		000000000000000000000532 /* ExportFilenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFilenameTests.swift; sourceTree = "<group>"; };
 		000000000000000000000450 /* RegionSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelection.swift; sourceTree = "<group>"; };
 		000000000000000000000451 /* RegionCaptureConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureConfig.swift; sourceTree = "<group>"; };
 		000000000000000000000452 /* RegionSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelectionTests.swift; sourceTree = "<group>"; };
@@ -135,6 +162,7 @@
 				000000000000000000000310 /* Permissions */,
 				000000000000000000000400 /* Shortcuts */,
 				000000000000000000000403 /* Capture */,
+				000000000000000000000500 /* Editor */,
 				000000000000000000000201 /* Shared */,
 				000000000000000000000026 /* Assets.xcassets */,
 			);
@@ -149,10 +177,12 @@
 				000000000000000000000305 /* PermissionSetupTests.swift */,
 				000000000000000000000413 /* ShortcutTests.swift */,
 				000000000000000000000414 /* CaptureGateTests.swift */,
-				000000000000000000000419 /* CapturePreviewTests.swift */,
 				000000000000000000000452 /* RegionSelectionTests.swift */,
 				000000000000000000000453 /* RegionCaptureConfigTests.swift */,
 				000000000000000000000455 /* RegionOverlayOutcomeTests.swift */,
+				000000000000000000000530 /* CanvasTransformTests.swift */,
+				000000000000000000000531 /* EditorFlattenTests.swift */,
+				000000000000000000000532 /* ExportFilenameTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -250,10 +280,51 @@
 		000000000000000000000406 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				000000000000000000000417 /* CapturePreviewView.swift */,
-				000000000000000000000418 /* CapturePreviewWindowController.swift */,
 				000000000000000000000456 /* RegionOverlayWindowController.swift */,
 				000000000000000000000457 /* RegionOverlayView.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		000000000000000000000500 /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000501 /* Core */,
+				000000000000000000000502 /* Live */,
+				000000000000000000000503 /* UI */,
+			);
+			path = Editor;
+			sourceTree = "<group>";
+		};
+		000000000000000000000501 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000510 /* CanvasTransform.swift */,
+				000000000000000000000511 /* EditorFlatten.swift */,
+				000000000000000000000512 /* ExportFilename.swift */,
+				000000000000000000000513 /* EditorAccent.swift */,
+				000000000000000000000515 /* EditorExportService.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		000000000000000000000502 /* Live */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000514 /* EditorExportLive.swift */,
+			);
+			path = Live;
+			sourceTree = "<group>";
+		};
+		000000000000000000000503 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000516 /* EditorModel.swift */,
+				000000000000000000000517 /* EditorTheme.swift */,
+				000000000000000000000518 /* EditorCanvasView.swift */,
+				000000000000000000000519 /* EditorHeaderView.swift */,
+				000000000000000000000520 /* TemporaryEditorView.swift */,
+				000000000000000000000521 /* TemporaryEditorWindowController.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -390,10 +461,20 @@
 				000000000000000000000462 /* RegionCaptureConfig.swift in Sources */,
 				000000000000000000000466 /* RegionOverlayOutcome.swift in Sources */,
 				000000000000000000000429 /* CaptureLive.swift in Sources */,
-				000000000000000000000430 /* CapturePreviewView.swift in Sources */,
-				000000000000000000000431 /* CapturePreviewWindowController.swift in Sources */,
 				000000000000000000000469 /* RegionOverlayWindowController.swift in Sources */,
 				000000000000000000000470 /* RegionOverlayView.swift in Sources */,
+				000000000000000000000540 /* CanvasTransform.swift in Sources */,
+				000000000000000000000541 /* EditorFlatten.swift in Sources */,
+				000000000000000000000542 /* ExportFilename.swift in Sources */,
+				000000000000000000000543 /* EditorAccent.swift in Sources */,
+				000000000000000000000544 /* EditorExportService.swift in Sources */,
+				000000000000000000000545 /* EditorExportLive.swift in Sources */,
+				000000000000000000000546 /* EditorModel.swift in Sources */,
+				000000000000000000000547 /* EditorTheme.swift in Sources */,
+				000000000000000000000548 /* EditorCanvasView.swift in Sources */,
+				000000000000000000000549 /* EditorHeaderView.swift in Sources */,
+				000000000000000000000550 /* TemporaryEditorView.swift in Sources */,
+				000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,10 +495,15 @@
 				000000000000000000000461 /* RegionSelection.swift in Sources */,
 				000000000000000000000463 /* RegionCaptureConfig.swift in Sources */,
 				000000000000000000000467 /* RegionOverlayOutcome.swift in Sources */,
-				000000000000000000000432 /* CapturePreviewTests.swift in Sources */,
 				000000000000000000000464 /* RegionSelectionTests.swift in Sources */,
 				000000000000000000000465 /* RegionCaptureConfigTests.swift in Sources */,
 				000000000000000000000468 /* RegionOverlayOutcomeTests.swift in Sources */,
+				000000000000000000000560 /* CanvasTransform.swift in Sources */,
+				000000000000000000000561 /* EditorFlatten.swift in Sources */,
+				000000000000000000000562 /* ExportFilename.swift in Sources */,
+				000000000000000000000563 /* CanvasTransformTests.swift in Sources */,
+				000000000000000000000564 /* EditorFlattenTests.swift in Sources */,
+				000000000000000000000565 /* ExportFilenameTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

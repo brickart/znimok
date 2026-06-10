@@ -38,7 +38,9 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.title = "Znymok"
-        window.isMovableByWindowBackground = true
+        // The header drags the window via its own `WindowDragArea`; window-wide background dragging is
+        // OFF so a press-drag on the canvas reaches the drawing gesture instead of moving the window.
+        window.isMovableByWindowBackground = false
 
         // The header draws its own traffic lights centered on the tall bar; hide AppKit's, which are
         // pinned to the top ~28pt strip and would float too high.

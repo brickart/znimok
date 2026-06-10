@@ -108,6 +108,10 @@ enum AnnotationHitTesting {
                 .min { AnnotationGeometry.distance(from: point, to: $0.1)
                      < AnnotationGeometry.distance(from: point, to: $1.1) }?
                 .0
+        case .text:
+            // A Text label has no resize/endpoint handles — it moves by dragging its box and re-edits
+            // by double-click. There is nothing to grab here.
+            return nil
         }
     }
 

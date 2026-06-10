@@ -355,7 +355,199 @@ final class EditorStateTests: XCTestCase {
                        .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)))
     }
 
+    // MARK: - Text tool
+
+    func testTextToolPlacesABoxAndEntersEditing() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+
+        editor.pointerDown(at: CGPoint(x: 40, y: 50))
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertTrue(editor.isEditingText)
+        XCTAssertEqual(editor.editingText, editor.annotations.first?.id)
+        XCTAssertEqual(editor.selection, editor.annotations.first?.id) // placed & selected
+        XCTAssertEqual(textString(of: editor.annotations.first), "")    // empty draft
+    }
+
+    func testCreatingTextKeepsTheTextToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Note")
+
+        XCTAssertEqual(editor.tool, .text) // Tool Persistence
+        XCTAssertFalse(editor.isEditingText)
+    }
+
+    func testCommittingNonEmptyTextStoresItAndIsUndoable() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Note")
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(textString(of: editor.annotations.first), "Note")
+        XCTAssertTrue(editor.canUndo)
+
+        editor.undo()
+        XCTAssertTrue(editor.annotations.isEmpty)
+    }
+
+    func testAnEmptyTextBoxIsDiscardedOnCommit() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "   ") // whitespace only
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertNil(editor.selection)
+        XCTAssertFalse(editor.canUndo) // a discarded draft never touches history
+    }
+
+    func testDoubleClickReEditsACommittedTextAndIsUndoable() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Hi")
+        let id = editor.annotations.first!.id
+
+        editor.selectTool(.select)
+        editor.beginEditingText(id)
+        XCTAssertTrue(editor.isEditingText)
+        editor.updateEditingText("Hello", box: CGRect(x: 10, y: 10, width: 60, height: 30))
+        editor.commitTextEditing()
+
+        XCTAssertEqual(textString(of: editor.annotations.first), "Hello")
+        editor.undo()
+        XCTAssertEqual(textString(of: editor.annotations.first), "Hi") // edit reverts to the prior label
+    }
+
+    func testReEditingAToEmptyTextDeletesItUndoably() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Hi")
+        let id = editor.annotations.first!.id
+
+        editor.beginEditingText(id)
+        editor.updateEditingText("", box: CGRect(x: 10, y: 10, width: 0, height: 30))
+        editor.commitTextEditing()
+
+        XCTAssertTrue(editor.annotations.isEmpty) // emptying a committed label deletes it
+        editor.undo()
+        XCTAssertEqual(editor.annotations.count, 1) // …and the delete is undoable
+    }
+
+    func testReEditingWithNoChangeDoesNotStackHistory() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        let box = CGRect(x: 10, y: 10, width: 40, height: 30)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hi", box: box)
+        editor.commitTextEditing()
+        let id = editor.annotations.first!.id
+
+        editor.beginEditingText(id)
+        editor.updateEditingText("Hi", box: box) // unchanged
+        editor.commitTextEditing()
+
+        editor.undo() // undoes the create, not a phantom edit
+        XCTAssertTrue(editor.annotations.isEmpty)
+    }
+
+    func testTextMovesWithTheSelectTool() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hi", box: CGRect(x: 10, y: 10, width: 80, height: 30))
+        editor.commitTextEditing()
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 20, y: 20)) // inside the box
+        editor.pointerDrag(to: CGPoint(x: 50, y: 40))
+        editor.pointerUp(at: CGPoint(x: 50, y: 40))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape.boundingRect,
+                       CGRect(x: 40, y: 30, width: 80, height: 30))
+    }
+
+    func testDeletingTextIsUndoable() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Hi")
+
+        editor.deleteSelection() // the placed label stays selected after commit
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.undo()
+        XCTAssertEqual(editor.annotations.count, 1)
+    }
+
+    // MARK: - Editor Escape Behavior
+
+    func testEscapeCancelsAnInProgressDrawFirst() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 50, y: 50)) // mid-draw, mouse still down
+
+        XCTAssertEqual(editor.escape(), .canceledDraw)
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertNil(editor.selection)
+        XCTAssertFalse(editor.canUndo) // a cancelled draw never commits
+    }
+
+    func testEscapeCommitsTextEditingBeforeClearingSelection() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hi", box: CGRect(x: 10, y: 10, width: 40, height: 30))
+
+        XCTAssertEqual(editor.escape(), .endedTextEditing)
+        XCTAssertFalse(editor.isEditingText)
+        XCTAssertEqual(editor.annotations.count, 1)   // committed, not discarded
+        XCTAssertNotNil(editor.selection)             // selection survives for the next Escape
+    }
+
+    func testEscapeClearsSelectionWhenOnlySomethingIsSelected() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        XCTAssertNotNil(editor.selection)
+
+        XCTAssertEqual(editor.escape(), .clearedSelection)
+        XCTAssertNil(editor.selection)
+    }
+
+    func testEscapeReportsNothingActiveWhenIdle() {
+        var editor = EditorState()
+
+        XCTAssertEqual(editor.escape(), .nothingActive) // the shell closes the editor on this
+    }
+
+    func testEscapeWalksTextThenSelectionThenClose() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hi", box: CGRect(x: 10, y: 10, width: 40, height: 30))
+
+        XCTAssertEqual(editor.escape(), .endedTextEditing) // 1: commit the label
+        XCTAssertEqual(editor.escape(), .clearedSelection) // 2: drop the selection
+        XCTAssertEqual(editor.escape(), .nothingActive)    // 3: nothing left → close
+    }
+
     // MARK: - Helpers
+
+    private func placeText(_ editor: inout EditorState, at point: CGPoint, string: String,
+                           size: CGSize = CGSize(width: 80, height: 30)) {
+        editor.pointerDown(at: point)
+        editor.updateEditingText(string, box: CGRect(origin: point, size: size))
+        editor.commitTextEditing()
+    }
+
+    private func textString(of annotation: Annotation?) -> String? {
+        guard case let .text(_, string) = annotation?.shape else { return nil }
+        return string
+    }
 
     private func drawRectangle(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
         editor.pointerDown(at: start)

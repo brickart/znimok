@@ -1,4 +1,6 @@
 import CoreGraphics
+import CoreText
+import Foundation
 
 /// Composites the captured image and its annotations into a single bitmap at the capture's **full
 /// pixel resolution** — the basis of MVP Export (Copy Image, Save PNG). The output is the screenshot
@@ -64,6 +66,39 @@ enum EditorFlatten {
             context.move(to: start); context.addLine(to: end)
             context.move(to: left); context.addLine(to: end); context.addLine(to: right)
             context.strokePath()
+        case .text(let box, let string):
+            drawText(string, in: box, style: annotation.style, context: context)
         }
+    }
+
+    /// Draw a Text label upright at the capture's full resolution. The surrounding context is flipped
+    /// into image space (y-down); CoreText glyphs are defined y-up, so a `(1, -1)` text matrix counters
+    /// the flip and the baseline sits at the box top plus the font's ascent. Mirrors the live canvas.
+    private static func drawText(_ string: String, in box: CGRect,
+                                 style: Annotation.Style, context: CGContext) {
+        guard !string.isEmpty else { return }
+        let font = systemFont(size: style.fontSize)
+        let attributes = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: style.strokeColor.cgColor
+        ] as CFDictionary
+        guard let attributed = CFAttributedStringCreate(nil, string as CFString, attributes) else { return }
+        let line = CTLineCreateWithAttributedString(attributed)
+
+        context.saveGState()
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        context.textPosition = CGPoint(x: box.minX, y: box.minY + CTFontGetAscent(font))
+        CTLineDraw(line, context)
+        context.restoreGState()
+    }
+
+    /// The semibold system font at `size`, matching the weight the live canvas and on-canvas field draw
+    /// so the exported label reads identically to the preview. Falls back to plain system/Helvetica.
+    private static func systemFont(size: CGFloat) -> CTFont {
+        let base = CTFontCreateUIFontForLanguage(.system, size, nil)
+            ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let traits = [kCTFontWeightTrait: NSNumber(value: 0.3)] as CFDictionary // ≈ semibold
+        let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontTraitsAttribute: traits] as CFDictionary)
+        return CTFontCreateCopyWithAttributes(base, size, nil, descriptor)
     }
 }

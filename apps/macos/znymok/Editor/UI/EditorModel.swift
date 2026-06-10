@@ -45,6 +45,17 @@ final class EditorModel: ObservableObject {
     func undo() { editor.undo() }
     func redo() { editor.redo() }
 
+    // MARK: - Text editing
+
+    var isEditingText: Bool { editor.isEditingText }
+    func updateEditingText(_ string: String, box: CGRect) { editor.updateEditingText(string, box: box) }
+    func commitTextEditing() { editor.commitTextEditing() }
+    func beginEditingText(_ id: Annotation.ID) { editor.beginEditingText(id) }
+
+    /// Run the Editor Escape Behavior; the window controller closes the editor only on `nothingActive`.
+    @discardableResult
+    func escape() -> EditorState.EscapeOutcome { editor.escape() }
+
     // MARK: - Export
 
     /// Copy Image: always copies the full flattened result — image plus annotations — regardless of

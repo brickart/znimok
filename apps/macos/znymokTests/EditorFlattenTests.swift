@@ -56,6 +56,20 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the arrow lands on the bitmap
     }
 
+    func testFlattenCompositesTextAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let text = Annotation(id: Annotation.ID(),
+                              shape: .text(CGRect(x: 20, y: 20, width: 120, height: 40), string: "Hello"),
+                              style: .default)
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [text])
+
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the label lands on the bitmap
+    }
+
     func testFlattenWithoutAnnotationsLeavesTheImageUntouched() {
         let captured = makeCapturedImage(width: 64, height: 64, scale: 1)
 

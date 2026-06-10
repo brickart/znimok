@@ -9,7 +9,7 @@ struct TemporaryEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             EditorHeaderView(model: model)
-            EditorCanvasView(captured: model.captured)
+            EditorCanvasView(model: model)
         }
         .overlay(alignment: .bottom) {
             if let toast = model.toast {

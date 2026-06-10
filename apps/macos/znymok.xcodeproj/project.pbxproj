@@ -49,6 +49,18 @@
 		000000000000000000000563 /* CanvasTransformTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000530 /* CanvasTransformTests.swift */; };
 		000000000000000000000564 /* EditorFlattenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000531 /* EditorFlattenTests.swift */; };
 		000000000000000000000565 /* ExportFilenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000532 /* ExportFilenameTests.swift */; };
+		000000000000000000000570 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000522 /* Annotation.swift */; };
+		000000000000000000000571 /* AnnotationHitTesting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000523 /* AnnotationHitTesting.swift */; };
+		000000000000000000000572 /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000524 /* EditHistory.swift */; };
+		000000000000000000000573 /* EditorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000525 /* EditorState.swift */; };
+		000000000000000000000580 /* Annotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000522 /* Annotation.swift */; };
+		000000000000000000000581 /* AnnotationHitTesting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000523 /* AnnotationHitTesting.swift */; };
+		000000000000000000000582 /* EditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000524 /* EditHistory.swift */; };
+		000000000000000000000583 /* EditorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000525 /* EditorState.swift */; };
+		000000000000000000000584 /* EditorAccent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000513 /* EditorAccent.swift */; };
+		000000000000000000000590 /* AnnotationHitTestingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000533 /* AnnotationHitTestingTests.swift */; };
+		000000000000000000000591 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000534 /* EditHistoryTests.swift */; };
+		000000000000000000000592 /* EditorStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000535 /* EditorStateTests.swift */; };
 		000000000000000000000460 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
 		000000000000000000000461 /* RegionSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000450 /* RegionSelection.swift */; };
 		000000000000000000000462 /* RegionCaptureConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000451 /* RegionCaptureConfig.swift */; };
@@ -109,6 +121,13 @@
 		000000000000000000000530 /* CanvasTransformTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasTransformTests.swift; sourceTree = "<group>"; };
 		000000000000000000000531 /* EditorFlattenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorFlattenTests.swift; sourceTree = "<group>"; };
 		000000000000000000000532 /* ExportFilenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportFilenameTests.swift; sourceTree = "<group>"; };
+		000000000000000000000522 /* Annotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Annotation.swift; sourceTree = "<group>"; };
+		000000000000000000000523 /* AnnotationHitTesting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationHitTesting.swift; sourceTree = "<group>"; };
+		000000000000000000000524 /* EditHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistory.swift; sourceTree = "<group>"; };
+		000000000000000000000525 /* EditorState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorState.swift; sourceTree = "<group>"; };
+		000000000000000000000533 /* AnnotationHitTestingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationHitTestingTests.swift; sourceTree = "<group>"; };
+		000000000000000000000534 /* EditHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
+		000000000000000000000535 /* EditorStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorStateTests.swift; sourceTree = "<group>"; };
 		000000000000000000000450 /* RegionSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelection.swift; sourceTree = "<group>"; };
 		000000000000000000000451 /* RegionCaptureConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionCaptureConfig.swift; sourceTree = "<group>"; };
 		000000000000000000000452 /* RegionSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionSelectionTests.swift; sourceTree = "<group>"; };
@@ -183,6 +202,9 @@
 				000000000000000000000530 /* CanvasTransformTests.swift */,
 				000000000000000000000531 /* EditorFlattenTests.swift */,
 				000000000000000000000532 /* ExportFilenameTests.swift */,
+				000000000000000000000533 /* AnnotationHitTestingTests.swift */,
+				000000000000000000000534 /* EditHistoryTests.swift */,
+				000000000000000000000535 /* EditorStateTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -304,6 +326,10 @@
 				000000000000000000000512 /* ExportFilename.swift */,
 				000000000000000000000513 /* EditorAccent.swift */,
 				000000000000000000000515 /* EditorExportService.swift */,
+				000000000000000000000522 /* Annotation.swift */,
+				000000000000000000000523 /* AnnotationHitTesting.swift */,
+				000000000000000000000524 /* EditHistory.swift */,
+				000000000000000000000525 /* EditorState.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -475,6 +501,10 @@
 				000000000000000000000549 /* EditorHeaderView.swift in Sources */,
 				000000000000000000000550 /* TemporaryEditorView.swift in Sources */,
 				000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */,
+				000000000000000000000570 /* Annotation.swift in Sources */,
+				000000000000000000000571 /* AnnotationHitTesting.swift in Sources */,
+				000000000000000000000572 /* EditHistory.swift in Sources */,
+				000000000000000000000573 /* EditorState.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -504,6 +534,14 @@
 				000000000000000000000563 /* CanvasTransformTests.swift in Sources */,
 				000000000000000000000564 /* EditorFlattenTests.swift in Sources */,
 				000000000000000000000565 /* ExportFilenameTests.swift in Sources */,
+				000000000000000000000580 /* Annotation.swift in Sources */,
+				000000000000000000000581 /* AnnotationHitTesting.swift in Sources */,
+				000000000000000000000582 /* EditHistory.swift in Sources */,
+				000000000000000000000583 /* EditorState.swift in Sources */,
+				000000000000000000000584 /* EditorAccent.swift in Sources */,
+				000000000000000000000590 /* AnnotationHitTestingTests.swift in Sources */,
+				000000000000000000000591 /* EditHistoryTests.swift in Sources */,
+				000000000000000000000592 /* EditorStateTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

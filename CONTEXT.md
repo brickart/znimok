@@ -32,6 +32,10 @@ _Avoid_: Flattened drawing, paint-only annotation
 The editor keeps undo and redo history for capture edits and exposes visible Undo and Redo buttons in the header. Keyboard shortcuts may mirror the buttons, but the buttons themselves are part of the MVP UI.
 _Avoid_: Hidden history, undo-only editor
 
+**Stacking Order**:
+The implicit front-to-back order of Editable Annotations on the canvas. A newly created annotation sits on top; clicking selects the topmost annotation under the cursor; rendering and the flattened export draw annotations in this order. Stacking Order is implicit (creation order) — there is no layers panel and no bring-to-front/send-to-back controls in the MVP. Distinct from a build **Layer** (the vertical rebuild layers of ADR 0001); never call annotation stacking a "layer".
+_Avoid_: Layers panel, layer reordering UI, calling it a "layer"
+
 **Keyboard-First Editing**:
 MVP editing should be efficient from the keyboard as well as the header. Required shortcuts include V for select/move, A for arrow, R for rectangle, T for text, B for blur or pixelate, capture cancel, editor deselect/cancel, undo, redo, delete selected annotation, copy image, and save PNG.
 _Avoid_: Mouse-only editor, toolbar-only workflow
@@ -69,7 +73,7 @@ The MVP editor is a centered, short-lived utility window for the current screens
 _Avoid_: Screenshot workspace, project editor, screenshot library
 
 **Capture Preview**:
-A deliberately throwaway Layer 1 window that displays the freshly captured image to prove the capture pipeline works end to end. It has no toolbar, no annotation tools, no checkerboard, and no edit history; it only shows the image plus a small pixel-dimensions and scale label for verification. It is temporary scaffolding replaced by the Temporary Editor in Layer 3 and is not part of the final MVP surface.
+A deliberately throwaway Layer 1 window that displays the freshly captured image to prove the capture pipeline works end to end. It has no toolbar, no annotation tools, no checkerboard, and no edit history; it only shows the image plus a small pixel-dimensions and scale label for verification. It is temporary scaffolding replaced by the Temporary Editor in Layer 3 and is not part of the final MVP surface. **Retired in Layer 3 Slice 1**: the Temporary Editor takes over the post-capture display and `Capture/UI/CapturePreview*` is removed.
 _Avoid_: Temporary Editor, screenshot library, preview history
 
 **Editor Sizing**:

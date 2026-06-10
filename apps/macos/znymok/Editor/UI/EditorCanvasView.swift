@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The editor canvas: the captured screenshot drawn at the fixed fit-scale on a subtle checkerboard
@@ -76,44 +77,76 @@ private struct AnnotationLayer: View {
                         model.pointerDown(at: imagePoint(value.startLocation),
                                           handleRadius: handleGrab / transform.scale)
                     }
-                    model.pointerDrag(to: imagePoint(value.location))
+                    model.pointerDrag(to: imagePoint(value.location), shiftConstrained: Self.shiftHeld)
                 }
                 .onEnded { value in
-                    model.pointerUp(at: imagePoint(value.location))
+                    model.pointerUp(at: imagePoint(value.location), shiftConstrained: Self.shiftHeld)
                     isDragging = false
                 }
         )
     }
+
+    /// The live Shift state read at gesture time — SwiftUI's `DragGesture` carries no modifier flags,
+    /// so the shell asks AppKit, keeping the engine's Shift Constraints a pure value-level concern.
+    private static var shiftHeld: Bool { NSEvent.modifierFlags.contains(.shift) }
 
     private func imagePoint(_ canvasPoint: CGPoint) -> CGPoint {
         transform.imagePixel(fromCanvasPoint: canvasPoint)
     }
 
     private func draw(_ annotation: Annotation, in context: inout GraphicsContext) {
+        let color = annotation.style.strokeColor.color
+        let lineWidth = annotation.style.strokeWidth * transform.scale
         switch annotation.shape {
         case .rectangle(let rect):
-            let path = Path(canvasRect(rect))
-            context.stroke(path,
-                           with: .color(annotation.style.strokeColor.color),
-                           lineWidth: annotation.style.strokeWidth * transform.scale)
+            context.stroke(Path(canvasRect(rect)), with: .color(color), lineWidth: lineWidth)
+        case .arrow(let start, let end):
+            context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
+                           with: .color(color),
+                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
         }
     }
 
+    /// The shaft plus open "V" head of an arrow, in canvas points. Head size scales with the stroke so
+    /// it reads at any zoom, mirroring the export path (`EditorFlatten`).
+    private func arrowPath(from start: CGPoint, to end: CGPoint, strokeWidth: CGFloat) -> Path {
+        let a = transform.canvasPoint(fromImagePixel: start)
+        let b = transform.canvasPoint(fromImagePixel: end)
+        let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth * transform.scale)
+        let (left, right) = AnnotationGeometry.arrowheadWings(from: a, to: b,
+                                                              length: head.length, width: head.width)
+        var path = Path()
+        path.move(to: a); path.addLine(to: b)
+        path.move(to: left); path.addLine(to: b); path.addLine(to: right)
+        return path
+    }
+
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
-        let rect = canvasRect(annotation.shape.boundingRect)
-        // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
-        context.stroke(Path(rect),
-                       with: .color(.editorAccent.opacity(0.9)),
-                       style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        for handle in ResizeHandle.allCases {
-            let center = handle.position(in: annotation.shape.boundingRect)
-            let point = transform.canvasPoint(fromImagePixel: center)
-            let box = CGRect(x: point.x - handleSize / 2, y: point.y - handleSize / 2,
-                             width: handleSize, height: handleSize)
-            context.fill(Path(roundedRect: box, cornerRadius: 1.5), with: .color(.white))
-            context.stroke(Path(roundedRect: box, cornerRadius: 1.5),
-                           with: .color(.editorAccent), lineWidth: 1)
+        switch annotation.shape {
+        case .rectangle:
+            let rect = canvasRect(annotation.shape.boundingRect)
+            // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
+            context.stroke(Path(rect),
+                           with: .color(.editorAccent.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            for handle in ResizeHandle.allCases {
+                drawHandle(at: handle.position(in: annotation.shape.boundingRect), in: &context)
+            }
+        case .arrow(let start, let end):
+            // No bounding outline for an arrow — just the two endpoint handles, drawn over the shaft.
+            drawHandle(at: start, in: &context)
+            drawHandle(at: end, in: &context)
         }
+    }
+
+    /// A white square with an accent border at an image-space point — the grabbable selection handle.
+    private func drawHandle(at imagePoint: CGPoint, in context: inout GraphicsContext) {
+        let point = transform.canvasPoint(fromImagePixel: imagePoint)
+        let box = CGRect(x: point.x - handleSize / 2, y: point.y - handleSize / 2,
+                         width: handleSize, height: handleSize)
+        context.fill(Path(roundedRect: box, cornerRadius: 1.5), with: .color(.white))
+        context.stroke(Path(roundedRect: box, cornerRadius: 1.5),
+                       with: .color(.editorAccent), lineWidth: 1)
     }
 
     /// An image-pixel rectangle mapped to canvas points for drawing.

@@ -35,8 +35,12 @@ final class EditorModel: ObservableObject {
     func pointerDown(at point: CGPoint, handleRadius: CGFloat) {
         editor.pointerDown(at: point, handleRadius: handleRadius)
     }
-    func pointerDrag(to point: CGPoint) { editor.pointerDrag(to: point) }
-    func pointerUp(at point: CGPoint) { editor.pointerUp(at: point) }
+    func pointerDrag(to point: CGPoint, shiftConstrained: Bool) {
+        editor.pointerDrag(to: point, shiftConstrained: shiftConstrained)
+    }
+    func pointerUp(at point: CGPoint, shiftConstrained: Bool) {
+        editor.pointerUp(at: point, shiftConstrained: shiftConstrained)
+    }
     func deleteSelection() { editor.deleteSelection() }
     func undo() { editor.undo() }
     func redo() { editor.redo() }

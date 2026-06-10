@@ -81,7 +81,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
 
     // MARK: - Keyboard-First Editing
 
-    /// Keyboard-First Editing (CONTEXT.md): V/R switch tool, Delete/Backspace remove the selection,
+    /// Keyboard-First Editing (CONTEXT.md): V/A/R switch tool, Delete/Backspace remove the selection,
     /// Cmd+Z / Cmd+Shift+Z drive Edit History. A local key-down monitor scoped to this window keeps the
     /// shortcuts working without a SwiftUI menu scene; events meant for other windows pass straight
     /// through.
@@ -113,6 +113,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
 
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "v": model.selectTool(.select); return true
+        case "a": model.selectTool(.arrow); return true
         case "r": model.selectTool(.rectangle); return true
         default: return false
         }

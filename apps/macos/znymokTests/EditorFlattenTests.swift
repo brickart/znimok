@@ -41,6 +41,21 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated))
     }
 
+    func testFlattenCompositesAnArrowAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let arrow = Annotation(id: Annotation.ID(),
+                               shape: .arrow(start: CGPoint(x: 20, y: 20),
+                                             end: CGPoint(x: 160, y: 90)),
+                               style: .default)
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [arrow])
+
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the arrow lands on the bitmap
+    }
+
     func testFlattenWithoutAnnotationsLeavesTheImageUntouched() {
         let captured = makeCapturedImage(width: 64, height: 64, scale: 1)
 

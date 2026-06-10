@@ -211,11 +211,166 @@ final class EditorStateTests: XCTestCase {
         XCTAssertTrue(editor.annotations.isEmpty)
     }
 
+    // MARK: - Arrow tool
+
+    func testArrowToolCreatesByDrag() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        drawArrow(&editor, from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .arrow(start: CGPoint(x: 10, y: 20), end: CGPoint(x: 110, y: 80)))
+    }
+
+    func testCreatingAnArrowKeepsTheArrowToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        drawArrow(&editor, from: .zero, to: CGPoint(x: 60, y: 60))
+
+        XCTAssertEqual(editor.tool, .arrow) // Tool Persistence
+    }
+
+    func testASubThresholdArrowClickCreatesNoAnnotation() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        editor.pointerDown(at: CGPoint(x: 5, y: 5))
+        editor.pointerUp(at: CGPoint(x: 6, y: 6))
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testDraggingTheBodyMovesTheWholeArrow() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 0), handleRadius: 6) // on the shaft
+        editor.pointerDrag(to: CGPoint(x: 60, y: 10))
+        editor.pointerUp(at: CGPoint(x: 60, y: 10))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .arrow(start: CGPoint(x: 10, y: 10), end: CGPoint(x: 110, y: 10)))
+    }
+
+    func testEachArrowEndpointDragsIndependently() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        // Grab the end handle of the just-drawn, selected arrow and drag it down — the start stays put.
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 100, y: 50))
+        editor.pointerUp(at: CGPoint(x: 100, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 50)))
+    }
+
+    // MARK: - Shift Constraints
+
+    func testShiftConstrainsAnArrowWhileDrawing() throws {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 100, y: 8), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 8), shiftConstrained: true)
+
+        // The shallow drag snaps to horizontal — the head lands level with the tail.
+        let end = try XCTUnwrap(arrowEnd(of: editor.selectedAnnotation))
+        XCTAssertEqual(end.y, 0, accuracy: 0.0001)
+    }
+
+    func testShiftConstrainsAnArrowWhileAdjustingAnEndpoint() throws {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        // Drag the end down-ish but hold Shift: it snaps to a clean 45° from the fixed start.
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 100, y: 90), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 90), shiftConstrained: true)
+
+        let end = try XCTUnwrap(arrowEnd(of: editor.selectedAnnotation))
+        XCTAssertEqual(end.x, end.y, accuracy: 0.0001) // exactly diagonal from (0,0)
+    }
+
+    func testShiftConstrainsTheRectangleToolToASquare() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 100, y: 40), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 40), shiftConstrained: true)
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape.boundingRect,
+                       CGRect(x: 0, y: 0, width: 100, height: 100))
+    }
+
+    // MARK: - Undo / redo for the arrow
+
+    func testUndoReversesAnArrowCreate() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: .zero, to: CGPoint(x: 100, y: 100))
+
+        editor.undo()
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertTrue(editor.canRedo)
+    }
+
+    func testUndoReversesAnArrowMove() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 80, y: 30))
+        editor.pointerUp(at: CGPoint(x: 80, y: 30))
+        editor.undo()
+
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)))
+    }
+
+    func testUndoReversesAnArrowEndpointAdjust() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 140, y: 60))
+        editor.pointerUp(at: CGPoint(x: 140, y: 60))
+        editor.undo()
+
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)))
+    }
+
     // MARK: - Helpers
 
     private func drawRectangle(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)
+    }
+
+    private func drawArrow(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    private func arrowEnd(of annotation: Annotation?) -> CGPoint? {
+        guard case let .arrow(_, end) = annotation?.shape else { return nil }
+        return end
     }
 }

@@ -52,7 +52,7 @@ final class AnnotationHitTestingTests: XCTestCase {
                                                  at: CGPoint(x: 103, y: 98),
                                                  radius: 6)
 
-        XCTAssertEqual(handle, .bottomRight)
+        XCTAssertEqual(handle, .rectangle(.bottomRight))
     }
 
     func testHandleHitTestPrefersACornerOverANearbyEdge() {
@@ -64,7 +64,7 @@ final class AnnotationHitTestingTests: XCTestCase {
                                                  at: CGPoint(x: 100, y: 0),
                                                  radius: 60)
 
-        XCTAssertEqual(handle, .topRight)
+        XCTAssertEqual(handle, .rectangle(.topRight))
     }
 
     func testHandleHitTestMissesWhenPointerIsFarFromEveryHandle() {
@@ -102,9 +102,83 @@ final class AnnotationHitTestingTests: XCTestCase {
         XCTAssertEqual(resized, CGRect(x: -30, y: -20, width: 30, height: 20))
     }
 
+    // MARK: - Arrow geometry & hit-testing
+
+    func testArrowBoundingRectSpansItsEndpoints() {
+        let shape = Annotation.Shape.arrow(start: CGPoint(x: 10, y: 80), end: CGPoint(x: 110, y: 20))
+
+        XCTAssertEqual(shape.boundingRect, CGRect(x: 10, y: 20, width: 100, height: 60))
+    }
+
+    func testArrowBodyIsHitOnlyWithinTheGrabTolerance() {
+        let shape = Annotation.Shape.arrow(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0))
+
+        XCTAssertTrue(shape.contains(CGPoint(x: 50, y: 3), tolerance: 5))   // on the line
+        XCTAssertFalse(shape.contains(CGPoint(x: 50, y: 20), tolerance: 5)) // well off it
+    }
+
+    func testArrowEndpointHandlesAreHitByProximity() {
+        let arrow = arrow(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        XCTAssertEqual(AnnotationHitTesting.handle(of: arrow, at: CGPoint(x: 2, y: 1), radius: 6),
+                       .arrowStart)
+        XCTAssertEqual(AnnotationHitTesting.handle(of: arrow, at: CGPoint(x: 98, y: 2), radius: 6),
+                       .arrowEnd)
+        XCTAssertNil(AnnotationHitTesting.handle(of: arrow, at: CGPoint(x: 50, y: 0), radius: 6))
+    }
+
+    func testTopmostPicksAnArrowAlongItsLineWithinTolerance() {
+        let arrow = arrow(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 100))
+
+        let hit = AnnotationHitTesting.topmost(in: [arrow], at: CGPoint(x: 52, y: 48), tolerance: 6)
+
+        XCTAssertEqual(hit, arrow.id)
+    }
+
+    // MARK: - Shift-constraint geometry
+
+    func testSquareCornerUsesTheLargerDimensionAndKeepsDirection() {
+        XCTAssertEqual(AnnotationGeometry.squareCorner(from: .zero, to: CGPoint(x: 100, y: 40)),
+                       CGPoint(x: 100, y: 100))
+        XCTAssertEqual(AnnotationGeometry.squareCorner(from: .zero, to: CGPoint(x: -3, y: -90)),
+                       CGPoint(x: -90, y: -90))
+    }
+
+    func testAngleSnappedConstrainsAShallowDragToHorizontal() {
+        let snapped = AnnotationGeometry.angleSnapped(CGPoint(x: 100, y: 8), around: .zero)
+
+        XCTAssertEqual(snapped.y, 0, accuracy: 0.0001)
+        XCTAssertEqual(snapped.x, CGPoint(x: 100, y: 8).distance(to: .zero), accuracy: 0.0001)
+    }
+
+    func testAngleSnappedConstrainsADiagonalDragTo45Degrees() {
+        let snapped = AnnotationGeometry.angleSnapped(CGPoint(x: 100, y: 90), around: .zero)
+
+        XCTAssertEqual(snapped.x, snapped.y, accuracy: 0.0001) // exactly 45°
+    }
+
+    func testArrowheadWingsSitBehindAndAcrossTheTip() {
+        let (left, right) = AnnotationGeometry.arrowheadWings(
+            from: CGPoint(x: 0, y: 0), to: CGPoint(x: 10, y: 0), length: 4, width: 4)
+
+        // Tip points +x: the back edge is 4 behind the tip (x = 6), spread ±2 across.
+        XCTAssertEqual(left, CGPoint(x: 6, y: -2))
+        XCTAssertEqual(right, CGPoint(x: 6, y: 2))
+    }
+
     // MARK: - Helpers
 
     private func rectangle(_ rect: CGRect) -> Annotation {
         Annotation(id: Annotation.ID(), shape: .rectangle(rect), style: .default)
+    }
+
+    private func arrow(from start: CGPoint, to end: CGPoint) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .arrow(start: start, end: end), style: .default)
+    }
+}
+
+private extension CGPoint {
+    func distance(to other: CGPoint) -> CGFloat {
+        ((x - other.x) * (x - other.x) + (y - other.y) * (y - other.y)).squareRoot()
     }
 }

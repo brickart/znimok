@@ -11,8 +11,8 @@ import CoreGraphics
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The MVP Toolset entries. Only Select/Move and Rectangle are live in Slice 2; Arrow/Text are
-    /// present so the tool model and header don't change shape when those slices land.
+    /// The MVP Toolset entries. Select/Move, Rectangle, and Arrow are live; Text joins in Slice 4
+    /// without changing the tool model or the header.
     enum Tool: CaseIterable {
         case select, arrow, rectangle, text
     }
@@ -25,9 +25,9 @@ struct EditorState {
     private var drag: Drag?
     private var history = EditHistory<[Annotation]>([])
 
-    /// A new rectangle smaller than this (in image pixels, either dimension) is treated as a stray
-    /// click and discarded on mouse-up rather than committed.
-    private let minimumNewRectangle: CGFloat = 3
+    /// A new annotation smaller than this (in image pixels — either rectangle dimension, or an arrow's
+    /// length) is treated as a stray click and discarded on mouse-up rather than committed.
+    private let minimumNewObject: CGFloat = 3
 
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
@@ -57,18 +57,19 @@ struct EditorState {
         // another annotation.
         if let selected = selectedAnnotation,
            let handle = AnnotationHitTesting.handle(of: selected, at: point, radius: handleRadius) {
-            drag = .resizing(id: selected.id, handle: handle, original: selected.shape.boundingRect)
+            drag = .adjusting(id: selected.id, handle: handle, original: selected.shape)
             return
         }
 
         switch tool {
         case .select:
             // Select/Move: pick the topmost annotation under the cursor and start moving it; empty
-            // space clears the selection.
-            if let id = AnnotationHitTesting.topmost(in: annotations, at: point),
+            // space clears the selection. The handle radius doubles as the grab band so a thin arrow
+            // is selectable along its line, not only dead-on.
+            if let id = AnnotationHitTesting.topmost(in: annotations, at: point, tolerance: handleRadius),
                let annotation = annotations.first(where: { $0.id == id }) {
                 selection = id
-                drag = .moving(id: id, start: point, original: annotation.shape.boundingRect)
+                drag = .moving(id: id, start: point, original: annotation.shape)
             } else {
                 selection = nil
             }
@@ -78,53 +79,62 @@ struct EditorState {
             // one (a small box inside a highlighted region is a common screenshot need). Moving an
             // existing box is the Select/Move tool's job. The new box sits on top (newest on top) and
             // becomes selected so its handles are immediately grabbable.
-            let annotation = Annotation(id: Annotation.ID(),
-                                        shape: .rectangle(CGRect(origin: point, size: .zero)),
-                                        style: .default)
-            annotations.append(annotation)
-            selection = annotation.id
-            drag = .creating(id: annotation.id, origin: point)
+            beginCreating(.rectangle(CGRect(origin: point, size: .zero)), at: point)
 
-        case .arrow, .text:
-            // Not live until Slices 3–4.
+        case .arrow:
+            // An Arrow-tool drag draws a fresh arrow from the press point; the head lands wherever the
+            // drag ends. It sits on top and becomes selected so its endpoints are immediately grabbable.
+            beginCreating(.arrow(start: point, end: point), at: point)
+
+        case .text:
+            // Not live until Slice 4.
             break
         }
     }
 
+    private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
+        let annotation = Annotation(id: Annotation.ID(), shape: shape, style: .default)
+        annotations.append(annotation)
+        selection = annotation.id
+        drag = .creating(id: annotation.id, origin: point)
+    }
+
     /// Continue the active gesture to `point`, updating the live annotation for immediate feedback.
-    mutating func pointerDrag(to point: CGPoint) {
+    /// `shiftConstrained` applies the **Shift Constraints** (CONTEXT.md) — square rectangle, snapped
+    /// arrow — live as the drag moves.
+    mutating func pointerDrag(to point: CGPoint, shiftConstrained: Bool = false) {
         switch drag {
         case .creating(let id, let origin):
-            setShape(id, .rectangle(Self.standardRect(from: origin, to: point)))
+            setShape(id, createdShape(from: origin, to: point, constrained: shiftConstrained))
         case .moving(let id, let start, let original):
-            let moved = original.offsetBy(dx: point.x - start.x, dy: point.y - start.y)
-            setShape(id, .rectangle(moved))
-        case .resizing(let id, let handle, let original):
-            setShape(id, .rectangle(handle.resizing(original, to: point)))
+            let delta = CGVector(dx: point.x - start.x, dy: point.y - start.y)
+            setShape(id, original.offset(by: delta))
+        case .adjusting(let id, let handle, let original):
+            setShape(id, handle.adjusting(original, to: point, constrained: shiftConstrained))
         case nil:
             break
         }
     }
 
     /// Finish the active gesture. Commits a real change to Edit History, or silently discards a
-    /// no-op (an unmoved click) or a sub-threshold new rectangle.
-    mutating func pointerUp(at point: CGPoint) {
+    /// no-op (an unmoved click) or a sub-threshold new annotation.
+    mutating func pointerUp(at point: CGPoint, shiftConstrained: Bool = false) {
         defer { drag = nil }
         guard let drag else { return }
 
         switch drag {
         case .creating(let id, let origin):
-            let rect = Self.standardRect(from: origin, to: point)
-            if rect.width < minimumNewRectangle || rect.height < minimumNewRectangle {
+            let shape = createdShape(from: origin, to: point, constrained: shiftConstrained)
+            if isSubThreshold(shape) {
                 annotations.removeAll { $0.id == id }
                 selection = nil
             } else {
-                setShape(id, .rectangle(rect))
+                setShape(id, shape)
                 commit()
             }
-        case .moving(let id, _, let original), .resizing(let id, _, let original):
+        case .moving(let id, _, let original), .adjusting(let id, _, let original):
             // Push only if the geometry actually changed (a plain click should not stack history).
-            if annotations.first(where: { $0.id == id })?.shape.boundingRect != original {
+            if annotations.first(where: { $0.id == id })?.shape != original {
                 commit()
             }
         }
@@ -159,8 +169,31 @@ struct EditorState {
 
     private enum Drag {
         case creating(id: Annotation.ID, origin: CGPoint)
-        case moving(id: Annotation.ID, start: CGPoint, original: CGRect)
-        case resizing(id: Annotation.ID, handle: ResizeHandle, original: CGRect)
+        case moving(id: Annotation.ID, start: CGPoint, original: Annotation.Shape)
+        case adjusting(id: Annotation.ID, handle: AnnotationHandle, original: Annotation.Shape)
+    }
+
+    /// The shape a `creating` drag produces from its origin to the current point, for the active tool,
+    /// with the Shift Constraints folded in. The arrow tool snaps the head; the rectangle tool squares.
+    private func createdShape(from origin: CGPoint, to point: CGPoint, constrained: Bool) -> Annotation.Shape {
+        switch tool {
+        case .arrow:
+            let end = constrained ? AnnotationGeometry.angleSnapped(point, around: origin) : point
+            return .arrow(start: origin, end: end)
+        default:
+            let corner = constrained ? AnnotationGeometry.squareCorner(from: origin, to: point) : point
+            return .rectangle(Self.standardRect(from: origin, to: corner))
+        }
+    }
+
+    /// Whether a freshly drawn shape is too small to keep — a stray click rather than an annotation.
+    private func isSubThreshold(_ shape: Annotation.Shape) -> Bool {
+        switch shape {
+        case .rectangle(let rect):
+            return rect.width < minimumNewObject || rect.height < minimumNewObject
+        case .arrow(let start, let end):
+            return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject
+        }
     }
 
     private mutating func setShape(_ id: Annotation.ID, _ shape: Annotation.Shape) {

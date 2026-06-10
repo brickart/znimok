@@ -27,12 +27,10 @@ User gives an issue number (e.g. `#15`). Run the workflow below for that issue o
 - Explore the codebase for the files and **test files** the issue touches. Fill your context window before writing code.
 - Restate the issue's acceptance criteria as a checklist you'll verify against.
 
-### 3. Branch & mark in progress
+### 3. Branch
 
 - If on `main`, create a branch first: `git checkout -b issue-<N>-<slug>`.
 - Check `git log main..HEAD --oneline` for prior work on an existing branch and continue from there.
-- Move the issue's project card to **In progress**:
-  `.claude/skills/do-work/scripts/set-project-status.sh <N> "In progress"`
 
 ### 4. Implement red-green-refactor
 
@@ -97,28 +95,16 @@ Only after all acceptance criteria are verified and tests are green:
   EOF
   )"
   ```
-- Move the issue's project card to **In review**:
-  `.claude/skills/do-work/scripts/set-project-status.sh <N> "In review"`
-- Report the PR URL to the user. **Do not merge** — leave that to review. The issue closes (and you can move the card to Done) on merge.
+- Report the PR URL to the user. **Do not merge** — leave that to review.
 
-If anything is incomplete, **do not open the PR** — leave the progress comment on the issue, leave the card in **In progress**, and report what's blocking.
+The project board moves itself: opening the PR flips the card to **In review**, and merging it closes the issue and moves the card to **Done**. Don't touch the card status by hand.
+
+If anything is incomplete, **do not open the PR** — leave the progress comment on the issue and report what's blocking.
 
 ## Rules
 
 - Work on a **single** issue only.
 - Never open a PR with failing tests or unmet criteria.
 - The issue closes on **merge**, not before — via `Closes #<N>` in the PR body.
+- Never set project card status by hand — the project board's built-in automation moves cards (PR opened → In review, merged → Done).
 - Use the `CONTEXT.md` glossary's terms; flag ADR conflicts.
-
-## Setup
-
-Moving project cards needs Projects access. `set-project-status.sh` uses the
-`GITHUB_TOKEN` from the repo's `.env` (preferred), falling back to the default
-`gh` login. Whichever it uses must be able to read/write Projects v2:
-
-- **Fine-grained PAT in `.env`** — grant the **Projects** account permission
-  (Read and write) to that token at github.com/settings/tokens.
-- **Default `gh` login** — `gh auth refresh -s project` (interactive).
-
-If neither is granted, continue the workflow and just report that the card
-wasn't moved.

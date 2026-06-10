@@ -1,7 +1,7 @@
 import AppKit
 
 /// Hosts the `RegionOverlayView` in a borderless, full-display `NSWindow` at a high window level
-/// (ADR 0004 — the impure UI shell, modeled on `CapturePreviewWindowController`). The window grabs
+/// (ADR 0004 — the impure UI shell). The window grabs
 /// mouse + key input on the **active display** and reports the overlay view's resolved gesture back
 /// to the coordinator as a committed `RegionSelection` or a cancel. Losing key focus is itself a
 /// back-out path (so the overlay never stays stuck covering the screen), routed through the same pure

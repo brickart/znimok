@@ -9,20 +9,21 @@ import os.log
 /// monitor (`ShortcutsLive`) and routes both that hotkey and the menu's **Take Screenshot** item
 /// through the pure `CaptureGate`, so permission handling is identical regardless of trigger. A
 /// missing permission re-shows Permission Setup (PRD User Story 13); with everything granted the
-/// gate's `proceed` path captures the full active display (`CaptureLive`) and shows it in the
-/// throwaway Capture Preview window.
+/// gate's `proceed` path captures the selected region (`CaptureLive`) and opens it in the
+/// Temporary Editor (Layer 3).
 @MainActor
 final class AppCoordinator {
     private let permissions: PermissionsService = PermissionsLive()
     private let shortcuts: ShortcutMonitor = ShortcutsLive()
     private let capture: ScreenCapture = CaptureLive()
+    private let export: EditorExportService = EditorExportLive()
 
     /// Retained while open so the window outlives `start()`; released when the user closes it.
     private var permissionSetup: PermissionSetupWindowController?
 
-    /// The throwaway Capture Preview for the latest capture, retained while open. Held so a new
-    /// capture can replace the previous preview rather than stacking windows.
-    private var capturePreview: CapturePreviewWindowController?
+    /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can
+    /// replace the previous editor (Editor Replacement) rather than stacking windows.
+    private var editor: TemporaryEditorWindowController?
 
     /// The interactive Capture Overlay, retained for the whole selection session and released when
     /// the gesture resolves (commit or cancel), so a second trigger can't stack a second overlay.
@@ -86,7 +87,7 @@ final class AppCoordinator {
 
     /// A valid drag committed — capture exactly that region while the overlay is still up, excluding
     /// the overlay's own window so its chrome (crosshair/badge/dim) never bakes into the shot, then
-    /// tear the overlay down and show the result in the Capture Preview.
+    /// tear the overlay down and open the result in the Temporary Editor.
     private func commitRegion(_ selection: RegionSelection) {
         let excluded = regionOverlay?.overlayWindowID.map { [$0] } ?? []
         Task { [weak self] in
@@ -94,7 +95,7 @@ final class AppCoordinator {
             do {
                 guard let captured = try await self?.capture.captureRegion(
                     selection, excludingWindowIDs: excluded) else { return }
-                self?.presentCapturePreview(captured)
+                self?.presentEditor(captured)
             } catch {
                 self?.log.error("Region capture failed: \(error.localizedDescription, privacy: .public)")
             }
@@ -114,13 +115,14 @@ final class AppCoordinator {
         NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main
     }
 
-    /// Show the freshly captured image in a throwaway Capture Preview window, replacing any previous
-    /// preview so windows don't stack. Opening it flips the Dock icon on via the `Activation` rule.
-    private func presentCapturePreview(_ captured: CapturedImage) {
-        capturePreview?.close()
-        let controller = CapturePreviewWindowController(captured: captured)
-        controller.onWindowClose = { [weak self] in self?.capturePreview = nil }
-        capturePreview = controller
+    /// Open the freshly captured image in the Temporary Editor, replacing any previous editor only now
+    /// that the new capture has succeeded (Editor Replacement) so a cancelled capture left the old one
+    /// intact. Opening it flips the Dock icon on via the `Activation` rule.
+    private func presentEditor(_ captured: CapturedImage) {
+        editor?.close()
+        let controller = TemporaryEditorWindowController(captured: captured, export: export)
+        controller.onWindowClose = { [weak self] in self?.editor = nil }
+        editor = controller
         controller.present()
     }
 

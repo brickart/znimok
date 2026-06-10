@@ -1,9 +1,7 @@
 import CoreGraphics
 
-/// Pixel dimensions and backing scale of a captured image, plus the small label the throwaway
-/// Capture Preview shows for verification (PRD User Story 20). Pure value type so the label
-/// formatting — the only logic worth testing here — is unit-tested without launching the app or
-/// capturing a real screen (ADR 0004).
+/// Pixel dimensions and backing scale of a captured image. The Temporary Editor uses `scale` to draw
+/// a Retina capture at its natural point size (`CanvasTransform`) and exports at the full pixel size.
 struct CapturedImageMetrics: Equatable {
     /// Width of the captured image in real pixels (e.g. 2880 on a 1440-pt Retina display).
     let pixelWidth: Int
@@ -11,21 +9,10 @@ struct CapturedImageMetrics: Equatable {
     let pixelHeight: Int
     /// Backing scale factor of the captured display — 2 for Retina, 1 otherwise.
     let scale: CGFloat
-
-    /// The Capture Preview's verification label, e.g. `2880 × 1800 px · @2x`. Pixel dimensions prove
-    /// the capture's resolution; the scale suffix proves Retina handling at a glance.
-    var label: String {
-        "\(pixelWidth) × \(pixelHeight) px · @\(scaleText)x"
-    }
-
-    /// Whole scales read as `2`, fractional scales keep one decimal (`1.5`) — never a trailing `.0`.
-    private var scaleText: String {
-        scale == scale.rounded() ? String(Int(scale)) : String(format: "%.1f", scale)
-    }
 }
 
 /// A freshly captured screen image: the raw `CGImage` from ScreenCaptureKit plus its metrics. The
-/// Capture Preview renders the image and shows the metrics' label.
+/// Temporary Editor renders the image on the canvas and flattens it for export.
 struct CapturedImage {
     let cgImage: CGImage
     let metrics: CapturedImageMetrics

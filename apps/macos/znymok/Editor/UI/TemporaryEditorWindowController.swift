@@ -91,7 +91,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
 
     // MARK: - Keyboard-First Editing
 
-    /// Keyboard-First Editing (CONTEXT.md): V/A/R/T switch tool, Delete/Backspace remove the selection,
+    /// Keyboard-First Editing (CONTEXT.md): V/A/R/T/B switch tool, Delete/Backspace remove the selection,
     /// Cmd+Z / Cmd+Shift+Z drive Edit History, Cmd+C / Cmd+S export, and Escape runs the Editor Escape
     /// Behavior (closing the window only when nothing is active). A local key-down monitor scoped to this
     /// window keeps the shortcuts working without a SwiftUI menu scene; events meant for other windows
@@ -149,6 +149,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case "a": model.selectTool(.arrow); return true
         case "r": model.selectTool(.rectangle); return true
         case "t": model.selectTool(.text); return true
+        case "b": model.selectTool(.redaction); return true
         default: return false
         }
     }

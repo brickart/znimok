@@ -43,7 +43,12 @@ final class EditorModel: ObservableObject {
 
     // MARK: - Engine intents
 
-    func selectTool(_ tool: EditorState.Tool) { editor.selectTool(tool) }
+    func selectTool(_ tool: EditorState.Tool) {
+        editor.selectTool(tool)
+        // Start the preview build the moment the tool is picked — the select→drag gap dwarfs the
+        // build, so the live effect is ready before the first drag frame needs it.
+        if tool == .redaction { prepareRedactionPreview() }
+    }
     func pointerDown(at point: CGPoint, handleRadius: CGFloat) {
         editor.pointerDown(at: point, handleRadius: handleRadius)
     }
@@ -77,6 +82,76 @@ final class EditorModel: ObservableObject {
         viewport.canvasResized(to: size)
     }
 
+    // MARK: - Manual Redaction preview
+
+    /// The whole screenshot pixelated once (the base image never changes, ADR 0008), built off the
+    /// main thread when the Blur tool is first selected. Every patch the canvas draws — including
+    /// each live drag frame — is an O(1) crop of the `ready` image, which is what keeps a
+    /// screen-sized redaction smooth on a Retina capture.
+    enum RedactionPreview {
+        case idle
+        case building
+        case ready(RedactionEffect.Pixelated)
+        /// The screenshot couldn't be decoded — the canvas falls back to the solid privacy fill,
+        /// unlike `building`, which is a sub-second wait the canvas marks with a dashed outline.
+        case failed
+    }
+
+    @Published private(set) var redactionPreview: RedactionPreview = .idle
+    /// Retained for the styling slices: a strength change rebuilds the pixelation from this decode
+    /// instead of paying the full-image decode again.
+    private var redactionSource: RedactionEffect.Source?
+
+    var redactionPreviewFailed: Bool {
+        if case .failed = redactionPreview { return true }
+        return false
+    }
+
+    /// The built preview, handed to export so Copy/Save crop the exact bitmap the canvas drew.
+    private var readyRedactionPreview: RedactionEffect.Pixelated? {
+        if case .ready(let pixelated) = redactionPreview { return pixelated }
+        return nil
+    }
+
+    /// The pixelated patch the canvas draws for a redaction — the live effect during the drag and the
+    /// committed look after, cropped from the same precomputed image the export flatten reuses.
+    /// Returns the image-space rect actually covered (the redaction clamped to the screenshot) plus
+    /// its bitmap, or `nil` when the redaction lies wholly outside the image or the preview isn't
+    /// ready yet (the canvas then draws the state-appropriate fallback).
+    func redactionPatch(for annotation: Annotation) -> (rect: CGRect, image: CGImage)? {
+        guard case .redaction(let rect) = annotation.shape else { return nil }
+        switch redactionPreview {
+        case .ready(let pixelated):
+            return pixelated.patch(for: rect)
+        case .idle:
+            // A redaction reached the canvas without the tool ever being selected (redo, programmatic
+            // state) — kick the build now, deferred a tick because this is called mid-render.
+            Task { @MainActor [weak self] in self?.prepareRedactionPreview() }
+            return nil
+        case .building, .failed:
+            return nil
+        }
+    }
+
+    private func prepareRedactionPreview() {
+        guard case .idle = redactionPreview else { return }
+        redactionPreview = .building
+        let image = captured.cgImage
+        let cellSize = RedactionEffect.cellSize(for: RedactionEffect.defaultStrength,
+                                                displayScale: captured.metrics.scale)
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let source = RedactionEffect.Source(image: image)
+            let pixelated = source?.pixelated(cellSize: cellSize)
+            await self?.finishRedactionPreview(source: source, pixelated: pixelated)
+        }
+    }
+
+    private func finishRedactionPreview(source: RedactionEffect.Source?,
+                                        pixelated: RedactionEffect.Pixelated?) {
+        redactionSource = source
+        redactionPreview = pixelated.map(RedactionPreview.ready) ?? .failed
+    }
+
     // MARK: - Text editing
 
     var isEditingText: Bool { editor.isEditingText }
@@ -93,7 +168,8 @@ final class EditorModel: ObservableObject {
     /// Copy Image: always copies the full flattened result — image plus annotations — regardless of
     /// the selection, and leaves the editor open with a subtle confirmation.
     func copyImage() {
-        export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations))
+        export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations,
+                                                      redactions: readyRedactionPreview))
         flash("Copied")
     }
 
@@ -101,7 +177,8 @@ final class EditorModel: ObservableObject {
     /// write, leaving the editor open either way.
     func savePNG() {
         let suggestedName = ExportFilename.png(for: Date())
-        let image = EditorFlatten.flatten(captured, annotations: editor.annotations)
+        let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
+                                          redactions: readyRedactionPreview)
         export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }
             self?.flash("Saved")

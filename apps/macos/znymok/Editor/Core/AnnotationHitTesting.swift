@@ -63,6 +63,8 @@ enum AnnotationHandle: Equatable {
         switch (self, shape) {
         case let (.rectangle(handle), .rectangle(rect)):
             return .rectangle(handle.resizing(rect, to: point))
+        case let (.rectangle(handle), .redaction(rect)):
+            return .redaction(handle.resizing(rect, to: point))
         case let (.arrowStart, .arrow(_, end)):
             let start = constrained ? AnnotationGeometry.angleSnapped(point, around: end) : point
             return .arrow(start: start, end: end)
@@ -79,14 +81,15 @@ enum AnnotationHandle: Equatable {
 /// mapped into image pixels by the `CanvasTransform`, so these functions never touch a view.
 enum AnnotationHitTesting {
 
-    /// The topmost annotation under `point`, honoring **Stacking Order** (CONTEXT.md): the collection
-    /// is back-to-front, so the last match found scanning from the front wins. `tolerance` is the grab
-    /// band for one-dimensional shapes (an arrow); filled shapes ignore it. Returns `nil` when the
-    /// point hits empty canvas.
+    /// The topmost annotation under `point` — the **visual** top, honoring Stacking Order and the
+    /// Redaction Band (ADR 0008): the render order is back-to-front, so the last match scanning from
+    /// the front wins, and an annotation drawn over a redaction is picked even when the redaction was
+    /// created later. `tolerance` is the grab band for one-dimensional shapes (an arrow); filled
+    /// shapes ignore it. Returns `nil` when the point hits empty canvas.
     static func topmost(in annotations: [Annotation],
                         at point: CGPoint,
                         tolerance: CGFloat = 0) -> Annotation.ID? {
-        annotations.last { $0.shape.contains(point, tolerance: tolerance) }?.id
+        Annotation.renderOrder(annotations).last { $0.shape.contains(point, tolerance: tolerance) }?.id
     }
 
     /// The adjustment handle of `annotation` under `point`, or `nil` if none is within `radius` (a
@@ -96,7 +99,7 @@ enum AnnotationHitTesting {
                        at point: CGPoint,
                        radius: CGFloat) -> AnnotationHandle? {
         switch annotation.shape {
-        case .rectangle(let rect):
+        case .rectangle(let rect), .redaction(let rect):
             let handle = ResizeHandle.hitTestOrder.first {
                 within($0.position(in: rect), of: point, radius: radius)
             }

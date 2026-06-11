@@ -482,6 +482,133 @@ final class EditorStateTests: XCTestCase {
         XCTAssertEqual(editor.annotations.count, 1)
     }
 
+    // MARK: - Manual Redaction tool
+
+    func testRedactionToolCreatesByDrag() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+
+        drawRectangle(&editor, from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .redaction(CGRect(x: 10, y: 20, width: 100, height: 60)))
+    }
+
+    func testCreatingARedactionKeepsTheRedactionToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.tool, .redaction) // Tool Persistence
+    }
+
+    func testASubThresholdRedactionClickCreatesNoAnnotation() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+
+        editor.pointerDown(at: CGPoint(x: 5, y: 5))
+        editor.pointerUp(at: CGPoint(x: 6, y: 6))
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testRedactionMovesWithTheSelectTool() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 100, y: 100))
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 50))
+        editor.pointerDrag(to: CGPoint(x: 70, y: 90))
+        editor.pointerUp(at: CGPoint(x: 70, y: 90))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .redaction(CGRect(x: 20, y: 40, width: 100, height: 100)))
+    }
+
+    func testRedactionResizesByItsHandles() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 100, y: 100))
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 100), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 160, y: 140))
+        editor.pointerUp(at: CGPoint(x: 160, y: 140))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .redaction(CGRect(x: 0, y: 0, width: 160, height: 140)))
+    }
+
+    func testShiftConstrainsTheRedactionToolToASquare() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 100, y: 40), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 40), shiftConstrained: true)
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .redaction(CGRect(x: 0, y: 0, width: 100, height: 100)))
+    }
+
+    func testUndoAndRedoCoverRedactionCreateMoveResizeAndDelete() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 100, y: 100))         // create
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 50))
+        editor.pointerDrag(to: CGPoint(x: 70, y: 70))
+        editor.pointerUp(at: CGPoint(x: 70, y: 70))                              // move
+
+        editor.pointerDown(at: CGPoint(x: 120, y: 120), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 160, y: 160))
+        editor.pointerUp(at: CGPoint(x: 160, y: 160))                            // resize
+
+        editor.deleteSelection()                                                 // delete
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.undo() // delete
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .redaction(CGRect(x: 20, y: 20, width: 140, height: 140)))
+        editor.undo() // resize
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .redaction(CGRect(x: 20, y: 20, width: 100, height: 100)))
+        editor.undo() // move
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .redaction(CGRect(x: 0, y: 0, width: 100, height: 100)))
+        editor.undo() // create
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.redo()
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .redaction(CGRect(x: 0, y: 0, width: 100, height: 100)))
+    }
+
+    func testEscapeCancelsAnInProgressRedactionDraw() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        editor.pointerDown(at: .zero)
+        editor.pointerDrag(to: CGPoint(x: 50, y: 50)) // mid-draw, mouse still down
+
+        XCTAssertEqual(editor.escape(), .canceledDraw)
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testEscapeClearsARedactionSelectionLikeAnyOtherTool() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        XCTAssertNotNil(editor.selection)
+
+        XCTAssertEqual(editor.escape(), .clearedSelection)
+        XCTAssertNil(editor.selection)
+        XCTAssertEqual(editor.escape(), .nothingActive) // next Escape closes, matching other tools
+    }
+
     // MARK: - Editor Escape Behavior
 
     func testEscapeCancelsAnInProgressDrawFirst() {

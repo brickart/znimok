@@ -166,10 +166,69 @@ final class AnnotationHitTestingTests: XCTestCase {
         XCTAssertEqual(right, CGPoint(x: 6, y: 2))
     }
 
+    // MARK: - Redaction Band (ADR 0008)
+
+    func testRenderOrderPutsRedactionsBeneathEveryOtherAnnotation() {
+        // Redaction drawn *after* the rectangle — render order still sinks it to the bottom band.
+        let box = rectangle(CGRect(x: 0, y: 0, width: 100, height: 100))
+        let hidden = redaction(CGRect(x: 20, y: 20, width: 60, height: 60))
+
+        let ordered = Annotation.renderOrder([box, hidden])
+
+        XCTAssertEqual(ordered.map(\.id), [hidden.id, box.id])
+    }
+
+    func testRenderOrderKeepsCreationOrderWithinEachBand() {
+        let firstBox = rectangle(CGRect(x: 0, y: 0, width: 50, height: 50))
+        let firstRedaction = redaction(CGRect(x: 0, y: 0, width: 30, height: 30))
+        let secondBox = rectangle(CGRect(x: 10, y: 10, width: 50, height: 50))
+        let secondRedaction = redaction(CGRect(x: 10, y: 10, width: 30, height: 30))
+
+        let ordered = Annotation.renderOrder([firstBox, firstRedaction, secondBox, secondRedaction])
+
+        XCTAssertEqual(ordered.map(\.id),
+                       [firstRedaction.id, secondRedaction.id, firstBox.id, secondBox.id])
+    }
+
+    func testTopmostFollowsTheVisualOrderAcrossBands() {
+        // The redaction is the *newest* annotation but renders beneath the rectangle, so a click in
+        // the overlap selects the rectangle — topmost-under-cursor is the visual top, not creation
+        // order.
+        let box = rectangle(CGRect(x: 0, y: 0, width: 100, height: 100))
+        let hidden = redaction(CGRect(x: 50, y: 50, width: 100, height: 100))
+
+        XCTAssertEqual(AnnotationHitTesting.topmost(in: [box, hidden], at: CGPoint(x: 75, y: 75)),
+                       box.id)
+        // Outside the rectangle the redaction is the visual top and is selectable.
+        XCTAssertEqual(AnnotationHitTesting.topmost(in: [box, hidden], at: CGPoint(x: 120, y: 120)),
+                       hidden.id)
+    }
+
+    func testRedactionBodyAndHandlesHitTestLikeARectangle() {
+        let hidden = redaction(CGRect(x: 0, y: 0, width: 100, height: 100))
+
+        XCTAssertTrue(hidden.shape.contains(CGPoint(x: 50, y: 50)))
+        XCTAssertEqual(AnnotationHitTesting.handle(of: hidden, at: CGPoint(x: 98, y: 102), radius: 6),
+                       .rectangle(.bottomRight))
+    }
+
+    func testResizingARedactionHandleReshapesTheRedaction() {
+        let handle = AnnotationHandle.rectangle(.bottomRight)
+
+        let reshaped = handle.adjusting(.redaction(CGRect(x: 0, y: 0, width: 100, height: 100)),
+                                        to: CGPoint(x: 150, y: 120), constrained: false)
+
+        XCTAssertEqual(reshaped, .redaction(CGRect(x: 0, y: 0, width: 150, height: 120)))
+    }
+
     // MARK: - Helpers
 
     private func rectangle(_ rect: CGRect) -> Annotation {
         Annotation(id: Annotation.ID(), shape: .rectangle(rect), style: .default)
+    }
+
+    private func redaction(_ rect: CGRect) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .redaction(rect), style: .default)
     }
 
     private func arrow(from start: CGPoint, to end: CGPoint) -> Annotation {

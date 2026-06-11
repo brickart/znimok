@@ -23,10 +23,13 @@ struct EditorHeaderView: View {
             separator
 
             HStack(spacing: 2) {
-                toolButton(.select, symbol: "cursorarrow")
-                toolButton(.arrow, symbol: "arrow.up.right")
-                toolButton(.rectangle, symbol: "rectangle")
-                toolButton(.text, symbol: "textformat")
+                toolButton(.select, symbol: "cursorarrow", help: "Select")
+                toolButton(.arrow, symbol: "arrow.up.right", help: "Arrow")
+                toolButton(.rectangle, symbol: "rectangle", help: "Rectangle")
+                toolButton(.text, symbol: "textformat", help: "Text")
+                // Manual Redaction: labeled Blur (the familiar name) though the effect is Pixelate —
+                // it communicates stronger hiding (CONTEXT.md "Manual Redaction").
+                toolButton(.redaction, symbol: "checkerboard.rectangle", help: "Blur")
             }
 
             Spacer(minLength: 12)
@@ -112,10 +115,11 @@ struct EditorHeaderView: View {
         }
     }
 
-    private func toolButton(_ tool: EditorState.Tool, symbol: String) -> some View {
+    private func toolButton(_ tool: EditorState.Tool, symbol: String, help: String) -> some View {
         ToolButton(symbol: symbol,
                    isSelected: model.editor.tool == tool,
                    action: { model.selectTool(tool) })
+            .help(help)
     }
 
     private func iconButton(_ symbol: String, action: @escaping () -> Void) -> some View {

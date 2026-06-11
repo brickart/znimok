@@ -19,13 +19,18 @@ struct Annotation: Identifiable, Equatable {
         init(_ raw: UUID = UUID()) { self.raw = raw }
     }
 
-    /// The drawable geometry in image-pixel space. Text extends it in Slice 4.
+    /// The drawable geometry in image-pixel space.
     enum Shape: Equatable {
         /// An axis-aligned rectangle in image-pixel space, always stored standardized (positive size).
         case rectangle(CGRect)
         /// A straight arrow from `start` to `end`; the head is drawn at `end`. Endpoints are stored
         /// as given (not standardized) so each can be adjusted independently.
         case arrow(start: CGPoint, end: CGPoint)
+        /// A text label: the `string` drawn top-left inside `box`. The box is the label's bounds in
+        /// image-pixel space — the shell measures the typed string at the font size and writes the box
+        /// back so the Core stays view-free (it never measures text). Text remains editable (re-open by
+        /// double-click), and an empty box is never committed.
+        case text(CGRect, string: String)
     }
 
     /// The visual treatment. Layer 3 renders every annotation in the fixed **Default Annotation
@@ -34,8 +39,11 @@ struct Annotation: Identifiable, Equatable {
         var strokeColor: RGBAColor
         /// Stroke width in image pixels — a readable "medium" stroke at the capture's full resolution.
         var strokeWidth: CGFloat
+        /// Text size in image pixels — a readable "medium" label at the capture's full resolution.
+        /// Unused by the rectangle and arrow shapes; the numeric size control arrives in Layer 4.
+        var fontSize: CGFloat
 
-        static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4)
+        static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32)
     }
 }
 
@@ -70,6 +78,8 @@ extension Annotation.Shape {
         case .arrow(let start, let end):
             return CGRect(x: min(start.x, end.x), y: min(start.y, end.y),
                           width: abs(end.x - start.x), height: abs(end.y - start.y))
+        case .text(let box, _):
+            return box
         }
     }
 
@@ -82,6 +92,8 @@ extension Annotation.Shape {
             return rect.contains(point)
         case .arrow(let start, let end):
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
+        case .text(let box, _):
+            return box.contains(point)
         }
     }
 
@@ -93,6 +105,8 @@ extension Annotation.Shape {
         case .arrow(let start, let end):
             return .arrow(start: CGPoint(x: start.x + delta.dx, y: start.y + delta.dy),
                           end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))
+        case .text(let box, let string):
+            return .text(box.offsetBy(dx: delta.dx, dy: delta.dy), string: string)
         }
     }
 }

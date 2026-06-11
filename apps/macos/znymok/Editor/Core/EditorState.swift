@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// The editor's pure interaction engine (ADR 0004, ADR 0007): the active tool, the ordered
 /// annotation collection in **Stacking Order**, the current single selection, the in-progress drag,
@@ -11,16 +12,27 @@ import CoreGraphics
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The MVP Toolset entries. Select/Move, Rectangle, and Arrow are live; Text joins in Slice 4
-    /// without changing the tool model or the header.
+    /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, and Text are all live.
     enum Tool: CaseIterable {
         case select, arrow, rectangle, text
+    }
+
+    /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
+    /// the **Editor Escape Behavior** (CONTEXT.md): the most-local active state is cancelled first, and
+    /// only `nothingActive` tells the window controller to close.
+    enum EscapeOutcome: Equatable {
+        case canceledDraw
+        case endedTextEditing
+        case clearedSelection
+        case nothingActive
     }
 
     private(set) var tool: Tool = .select
     /// Back-to-front: the last element is the topmost annotation (newest on top).
     private(set) var annotations: [Annotation] = []
     private(set) var selection: Annotation.ID?
+    /// The Text annotation whose on-canvas field is focused, or `nil` when no label is being edited.
+    private(set) var editingText: Annotation.ID?
 
     private var drag: Drag?
     private var history = EditHistory<[Annotation]>([])
@@ -31,6 +43,10 @@ struct EditorState {
 
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
+
+    /// Whether an on-canvas text field is focused — the shell suppresses tool shortcuts and routes a
+    /// click-away into `commitTextEditing` while this holds.
+    var isEditingText: Bool { editingText != nil }
 
     /// The currently selected annotation, if any — the canvas uses it to draw the selection overlay
     /// and resize handles.
@@ -87,9 +103,21 @@ struct EditorState {
             beginCreating(.arrow(start: point, end: point), at: point)
 
         case .text:
-            // Not live until Slice 4.
-            break
+            // Text places by a single click rather than a drag: drop an empty box at the press point
+            // and focus it. The shell measures the typed string and writes the box back through
+            // `updateEditingText`; the empty draft is discarded on commit if nothing is typed.
+            placeText(at: point)
         }
+    }
+
+    /// Drop a fresh empty Text annotation at `point` and enter editing. No history push yet — an empty
+    /// draft is discarded on commit, and a real label is pushed once it has content.
+    private mutating func placeText(at point: CGPoint) {
+        let box = CGRect(origin: point, size: .zero)
+        let annotation = Annotation(id: Annotation.ID(), shape: .text(box, string: ""), style: .default)
+        annotations.append(annotation)
+        selection = annotation.id
+        editingText = annotation.id
     }
 
     private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
@@ -138,6 +166,87 @@ struct EditorState {
                 commit()
             }
         }
+    }
+
+    // MARK: - Text editing
+
+    /// Update the focused label's string and its measured box. The shell measures the typed text at the
+    /// font size and passes the box in image space, so the Core never touches a view or a font.
+    mutating func updateEditingText(_ string: String, box: CGRect) {
+        guard let id = editingText,
+              let index = annotations.firstIndex(where: { $0.id == id }) else { return }
+        annotations[index].shape = .text(box, string: string)
+    }
+
+    /// Re-open a committed Text annotation for editing (Select/Move double-click). Selects it and
+    /// focuses its field; a no-op for a missing or non-text annotation.
+    mutating func beginEditingText(_ id: Annotation.ID) {
+        guard let annotation = annotations.first(where: { $0.id == id }),
+              case .text = annotation.shape else { return }
+        selection = id
+        editingText = id
+    }
+
+    /// Commit the focused label (Esc or click-away). An empty/whitespace box is discarded; otherwise a
+    /// real change is pushed to Edit History. Tool Persistence holds — the active tool is untouched.
+    mutating func commitTextEditing() {
+        guard let id = editingText else { return }
+        editingText = nil
+        guard let index = annotations.firstIndex(where: { $0.id == id }) else { return }
+
+        if isBlank(annotations[index]) {
+            // An empty box is never kept. If the label already existed in history (a re-edit cleared
+            // it), removing it is an undoable delete; a never-committed draft just disappears.
+            let existed = history.current.contains { $0.id == id }
+            annotations.remove(at: index)
+            if selection == id { selection = nil }
+            if existed { commit() }
+        } else if annotations != history.current {
+            // Push the create or the edit; an unchanged re-edit leaves history alone.
+            commit()
+        }
+    }
+
+    private func isBlank(_ annotation: Annotation) -> Bool {
+        guard case .text(_, let string) = annotation.shape else { return false }
+        return string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - Editor Escape Behavior
+
+    /// Cancel the most-local active editor state first (CONTEXT.md "Editor Escape Behavior"): an
+    /// in-progress draw, then text editing (which commits the label), then the selection — and report
+    /// `nothingActive` when idle so the shell closes the window.
+    @discardableResult
+    mutating func escape() -> EscapeOutcome {
+        if drag != nil {
+            cancelDraw()
+            return .canceledDraw
+        }
+        if editingText != nil {
+            commitTextEditing()
+            return .endedTextEditing
+        }
+        if selection != nil {
+            selection = nil
+            return .clearedSelection
+        }
+        return .nothingActive
+    }
+
+    /// Abandon the in-progress gesture without committing: a being-created annotation is removed; a
+    /// move/resize/endpoint drag snaps back to its original shape. No history push.
+    private mutating func cancelDraw() {
+        switch drag {
+        case .creating(let id, _):
+            annotations.removeAll { $0.id == id }
+            if selection == id { selection = nil }
+        case .moving(let id, _, let original), .adjusting(let id, _, let original):
+            setShape(id, original)
+        case nil:
+            break
+        }
+        drag = nil
     }
 
     // MARK: - Delete & history
@@ -193,6 +302,9 @@ struct EditorState {
             return rect.width < minimumNewObject || rect.height < minimumNewObject
         case .arrow(let start, let end):
             return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject
+        case .text:
+            // Text is placed by click, never by a `creating` drag, so this path is unreachable for it.
+            return false
         }
     }
 

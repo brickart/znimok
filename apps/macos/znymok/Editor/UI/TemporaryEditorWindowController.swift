@@ -83,10 +83,11 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
 
     // MARK: - Keyboard-First Editing
 
-    /// Keyboard-First Editing (CONTEXT.md): V/A/R switch tool, Delete/Backspace remove the selection,
-    /// Cmd+Z / Cmd+Shift+Z drive Edit History. A local key-down monitor scoped to this window keeps the
-    /// shortcuts working without a SwiftUI menu scene; events meant for other windows pass straight
-    /// through.
+    /// Keyboard-First Editing (CONTEXT.md): V/A/R/T switch tool, Delete/Backspace remove the selection,
+    /// Cmd+Z / Cmd+Shift+Z drive Edit History, Cmd+C / Cmd+S export, and Escape runs the Editor Escape
+    /// Behavior (closing the window only when nothing is active). A local key-down monitor scoped to this
+    /// window keeps the shortcuts working without a SwiftUI menu scene; events meant for other windows
+    /// pass straight through.
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -95,15 +96,31 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         }
     }
 
+    private static let escapeKeyCode: UInt16 = 53
+
     private func handle(_ event: NSEvent) -> Bool {
+        // Escape always runs the Editor Escape Behavior first — even mid-text-edit, where it commits the
+        // label — and closes the editor only when nothing is active.
+        if event.keyCode == Self.escapeKeyCode {
+            if model.escape() == .nothingActive { window?.performClose(nil) }
+            return true
+        }
+
+        // While an on-canvas label is focused every other key belongs to its field — typing the tool
+        // letters, Cmd+C/Cmd+Z for the text, etc. — so let those events pass straight through.
+        if model.isEditingText { return false }
+
         let command = event.modifierFlags.contains(.command)
         let shift = event.modifierFlags.contains(.shift)
 
-        if command, event.charactersIgnoringModifiers?.lowercased() == "z" {
-            if shift { model.redo() } else { model.undo() }
-            return true
+        if command {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "z": shift ? model.redo() : model.undo(); return true
+            case "c": model.copyImage(); return true
+            case "s": model.savePNG(); return true
+            default: return false
+            }
         }
-        guard !command else { return false }
 
         switch event.keyCode {
         case 51, 117: // Delete (Backspace) and Forward Delete
@@ -117,6 +134,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case "v": model.selectTool(.select); return true
         case "a": model.selectTool(.arrow); return true
         case "r": model.selectTool(.rectangle); return true
+        case "t": model.selectTool(.text); return true
         default: return false
         }
     }

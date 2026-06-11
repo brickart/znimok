@@ -58,6 +58,9 @@ private struct AnnotationLayer: View {
     private let handleSize: CGFloat = 7
 
     @State private var isDragging = false
+    /// True when the current gesture was consumed by committing an active text edit (click-away), so it
+    /// must not also start a draw or place a new label.
+    @State private var committedTextThisGesture = false
 
     var body: some View {
         Canvas { context, _ in
@@ -74,16 +77,61 @@ private struct AnnotationLayer: View {
                 .onChanged { value in
                     if !isDragging {
                         isDragging = true
+                        // Click-away: a press anywhere on the canvas while a label is focused commits it
+                        // and goes no further, so the click never also drops a fresh box.
+                        if model.isEditingText {
+                            committedTextThisGesture = true
+                            model.commitTextEditing()
+                            return
+                        }
                         model.pointerDown(at: imagePoint(value.startLocation),
                                           handleRadius: handleGrab / transform.scale)
                     }
+                    guard !committedTextThisGesture else { return }
                     model.pointerDrag(to: imagePoint(value.location), shiftConstrained: Self.shiftHeld)
                 }
                 .onEnded { value in
+                    defer { isDragging = false; committedTextThisGesture = false }
+                    guard !committedTextThisGesture else { return }
                     model.pointerUp(at: imagePoint(value.location), shiftConstrained: Self.shiftHeld)
-                    isDragging = false
                 }
         )
+        .simultaneousGesture(
+            SpatialTapGesture(count: 2)
+                .onEnded { value in reEditText(under: value.location) }
+        )
+        .overlay(alignment: .topLeading) { inlineTextEditor }
+    }
+
+    /// Double-clicking a committed Text label with Select/Move re-opens it for editing (Text remains
+    /// editable). Other tools and non-text targets are left alone.
+    private func reEditText(under location: CGPoint) {
+        guard model.editor.tool == .select else { return }
+        let point = imagePoint(location)
+        guard let id = AnnotationHitTesting.topmost(in: model.editor.annotations, at: point,
+                                                    tolerance: handleGrab / transform.scale),
+              case .text = model.editor.annotations.first(where: { $0.id == id })?.shape else { return }
+        model.beginEditingText(id)
+    }
+
+    /// The on-canvas text field shown while a label is focused, positioned at its box at the fit-scale.
+    @ViewBuilder private var inlineTextEditor: some View {
+        if let id = model.editor.editingText,
+           let annotation = model.editor.annotations.first(where: { $0.id == id }),
+           case .text(let box, let string) = annotation.shape {
+            let origin = transform.canvasPoint(fromImagePixel: box.origin)
+            InlineTextEditor(
+                text: string,
+                pointSize: annotation.style.fontSize * transform.scale,
+                color: annotation.style.strokeColor.color,
+                onChange: { newString, fittedPointSize in
+                    let imageSize = CGSize(width: fittedPointSize.width / transform.scale,
+                                           height: fittedPointSize.height / transform.scale)
+                    model.updateEditingText(newString, box: CGRect(origin: box.origin, size: imageSize))
+                })
+                .offset(x: origin.x, y: origin.y)
+                .id(id)
+        }
     }
 
     /// The live Shift state read at gesture time — SwiftUI's `DragGesture` carries no modifier flags,
@@ -104,6 +152,16 @@ private struct AnnotationLayer: View {
             context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
                            with: .color(color),
                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+        case .text(let box, let string):
+            // While a label is being edited its live `NSTextField` is shown on top, so skip the static
+            // draw for that one to avoid a doubled glyph.
+            guard model.editor.editingText != annotation.id else { return }
+            let origin = transform.canvasPoint(fromImagePixel: box.origin)
+            let resolved = context.resolve(
+                Text(string)
+                    .font(.system(size: annotation.style.fontSize * transform.scale, weight: .semibold))
+                    .foregroundColor(color))
+            context.draw(resolved, at: origin, anchor: .topLeading)
         }
     }
 
@@ -136,6 +194,11 @@ private struct AnnotationLayer: View {
             // No bounding outline for an arrow — just the two endpoint handles, drawn over the shaft.
             drawHandle(at: start, in: &context)
             drawHandle(at: end, in: &context)
+        case .text:
+            // A faint dashed box marks the label's drag bounds — no resize handles (text has none).
+            context.stroke(Path(canvasRect(annotation.shape.boundingRect)),
+                           with: .color(.editorAccent.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }
     }
 
@@ -155,6 +218,69 @@ private struct AnnotationLayer: View {
         return CGRect(x: origin.x, y: origin.y,
                       width: imageRect.width * transform.scale,
                       height: imageRect.height * transform.scale)
+    }
+}
+
+/// The on-canvas text field for an Editable Annotation's label (CONTEXT.md): a borderless, transparent
+/// `NSTextField` so typing happens directly on the canvas at the fit-scale. It grabs focus on appear,
+/// reports the string plus its fitted size on every keystroke (the model converts that to the box in
+/// image space), and leaves committing to the shell — Escape and click-away both route through the
+/// engine's `commitTextEditing`.
+private struct InlineTextEditor: NSViewRepresentable {
+    let text: String
+    let pointSize: CGFloat
+    let color: Color
+    let onChange: (String, CGSize) -> Void
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = FocusOnAppearTextField(string: text)
+        field.isBordered = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.usesSingleLineMode = true
+        field.cell?.wraps = false
+        field.cell?.isScrollable = true
+        field.lineBreakMode = .byClipping
+        field.delegate = context.coordinator
+        field.translatesAutoresizingMaskIntoConstraints = false
+        apply(pointSize: pointSize, color: color, to: field)
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.onChange = onChange
+        apply(pointSize: pointSize, color: color, to: field)
+        if field.stringValue != text { field.stringValue = text }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(onChange: onChange) }
+
+    private func apply(pointSize: CGFloat, color: Color, to field: NSTextField) {
+        field.font = .systemFont(ofSize: max(pointSize, 1), weight: .semibold)
+        field.textColor = NSColor(color)
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var onChange: (String, CGSize) -> Void
+        init(onChange: @escaping (String, CGSize) -> Void) { self.onChange = onChange }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else { return }
+            onChange(field.stringValue, field.intrinsicContentSize)
+        }
+    }
+}
+
+/// An empty borderless label field is invisible until its caret blinks, so the caret *is* the
+/// placement feedback. Claiming first responder the instant the field joins the window — rather than
+/// hopping through `DispatchQueue.main.async`, whose block can stall until the placing click is
+/// released while the run loop is in event-tracking mode — makes the field appear on the same gesture
+/// that placed it.
+private final class FocusOnAppearTextField: NSTextField {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        window?.makeFirstResponder(self)
     }
 }
 

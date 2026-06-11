@@ -65,59 +65,63 @@ enum RedactionEffect {
             self.pixels = data
         }
 
-        /// The pixelated patch covering `rect`: each cell of a grid anchored at the **image origin**
-        /// is filled with the average of the original pixels under the whole cell. Anchoring to the
-        /// image (not the rect) means overlapping redactions agree exactly in their overlap —
-        /// single-pass, no double pixelation — and moving an edge never re-colors interior cells.
-        /// Returns the integral portion of `rect` inside the image plus its rendered bitmap, or
-        /// `nil` when `rect` misses the image entirely.
-        func patch(for rect: CGRect, cellSize: CGFloat) -> (rect: CGRect, image: CGImage)? {
-            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
-            let target = rect.intersection(bounds).integral.intersection(bounds)
-            guard target.width >= 1, target.height >= 1 else { return nil }
-
+        /// The whole screenshot pixelated in one pass: each cell of a grid anchored at the **image
+        /// origin** is filled with the average of the original pixels under the whole cell. Because
+        /// the grid hangs off the image (not any rect), a pixel's pixelated value never depends on
+        /// where a redaction sits — so this is computed **once** and every patch is a crop of it,
+        /// which is what keeps the live drag at O(1) per frame.
+        func pixelated(cellSize: CGFloat) -> Pixelated? {
             let cell = max(cellSize, 1)
-            let targetX = Int(target.minX), targetY = Int(target.minY)
-            let targetWidth = Int(target.width), targetHeight = Int(target.height)
+            var output = [UInt8](repeating: 0, count: width * height * 4)
+            let lastColumn = Int(floor(CGFloat(width - 1) / cell))
+            let lastRow = Int(floor(CGFloat(height - 1) / cell))
 
-            var output = [UInt8](repeating: 0, count: targetWidth * targetHeight * 4)
-            let firstColumn = Int(floor(target.minX / cell)), lastColumn = Int(floor((target.maxX - 1) / cell))
-            let firstRow = Int(floor(target.minY / cell)), lastRow = Int(floor((target.maxY - 1) / cell))
-
-            for row in firstRow...lastRow {
-                let cellMinY = max(Int(floor(CGFloat(row) * cell)), 0)
-                let cellMaxY = min(Int(floor(CGFloat(row + 1) * cell)), height)
-                for column in firstColumn...lastColumn {
-                    let cellMinX = max(Int(floor(CGFloat(column) * cell)), 0)
-                    let cellMaxX = min(Int(floor(CGFloat(column + 1) * cell)), width)
-                    let average = averageColor(x: cellMinX..<cellMaxX, y: cellMinY..<cellMaxY)
-                    fill(&output, with: average,
-                         x: max(cellMinX, targetX)..<min(cellMaxX, targetX + targetWidth),
-                         y: max(cellMinY, targetY)..<min(cellMaxY, targetY + targetHeight),
-                         patchOriginX: targetX, patchOriginY: targetY, patchWidth: targetWidth)
+            pixels.withUnsafeBufferPointer { original in
+                output.withUnsafeMutableBufferPointer { destination in
+                    for row in 0...lastRow {
+                        let cellMinY = Int(floor(CGFloat(row) * cell))
+                        let cellMaxY = min(Int(floor(CGFloat(row + 1) * cell)), height)
+                        for column in 0...lastColumn {
+                            let cellMinX = Int(floor(CGFloat(column) * cell))
+                            let cellMaxX = min(Int(floor(CGFloat(column + 1) * cell)), width)
+                            let x = cellMinX..<cellMaxX, y = cellMinY..<cellMaxY
+                            Self.fill(destination, with: Self.averageColor(original, rowWidth: width,
+                                                                           x: x, y: y),
+                                      rowWidth: width, x: x, y: y)
+                        }
+                    }
                 }
             }
 
-            // The provider owns a copy of the bytes, so the patch image stays valid however long the
-            // canvas caches it.
+            // The provider owns a copy of the bytes, so the image (and every crop of it) stays
+            // valid however long the canvas holds it.
             guard let provider = CGDataProvider(data: Data(output) as CFData),
                   let image = CGImage(
-                    width: targetWidth, height: targetHeight,
-                    bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: targetWidth * 4,
+                    width: width, height: height,
+                    bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
                     space: CGColorSpaceCreateDeviceRGB(),
                     bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                     provider: provider, decode: nil, shouldInterpolate: false,
                     intent: .defaultIntent
                   ) else { return nil }
-            return (target, image)
+            return Pixelated(cellSize: cellSize, width: width, height: height, image: image)
+        }
+
+        /// The pixelated patch covering `rect` — a one-shot convenience over `pixelated(cellSize:)`
+        /// for callers without a precomputed image to crop. Returns the integral portion of `rect`
+        /// inside the image plus its rendered bitmap, or `nil` when `rect` misses the image entirely.
+        func patch(for rect: CGRect, cellSize: CGFloat) -> (rect: CGRect, image: CGImage)? {
+            pixelated(cellSize: cellSize)?.patch(for: rect)
         }
 
         /// The mean RGBA of the original pixels over a cell. Averaging the premultiplied channels is
-        /// the correct box filter; screenshots are opaque so alpha stays 255 throughout.
-        private func averageColor(x: Range<Int>, y: Range<Int>) -> (UInt8, UInt8, UInt8, UInt8) {
+        /// the correct box filter; screenshots are opaque so alpha stays 255 throughout. Pointer-based
+        /// so the full-image pass stays fast even in unoptimized Debug builds.
+        private static func averageColor(_ pixels: UnsafeBufferPointer<UInt8>, rowWidth: Int,
+                                         x: Range<Int>, y: Range<Int>) -> (UInt8, UInt8, UInt8, UInt8) {
             var sums = (0, 0, 0, 0)
             for row in y {
-                var offset = (row * width + x.lowerBound) * 4
+                var offset = (row * rowWidth + x.lowerBound) * 4
                 for _ in x {
                     sums.0 += Int(pixels[offset])
                     sums.1 += Int(pixels[offset + 1])
@@ -131,12 +135,12 @@ enum RedactionEffect {
                     UInt8(sums.2 / count), UInt8(sums.3 / count))
         }
 
-        private func fill(_ output: inout [UInt8], with color: (UInt8, UInt8, UInt8, UInt8),
-                          x: Range<Int>, y: Range<Int>,
-                          patchOriginX: Int, patchOriginY: Int, patchWidth: Int) {
+        private static func fill(_ output: UnsafeMutableBufferPointer<UInt8>,
+                                 with color: (UInt8, UInt8, UInt8, UInt8),
+                                 rowWidth: Int, x: Range<Int>, y: Range<Int>) {
             guard !x.isEmpty, !y.isEmpty else { return }
             for row in y {
-                var offset = ((row - patchOriginY) * patchWidth + (x.lowerBound - patchOriginX)) * 4
+                var offset = (row * rowWidth + x.lowerBound) * 4
                 for _ in x {
                     output[offset] = color.0
                     output[offset + 1] = color.1
@@ -145,6 +149,31 @@ enum RedactionEffect {
                     offset += 4
                 }
             }
+        }
+    }
+
+    /// The screenshot pixelated end to end at one cell size — built once per capture by
+    /// `Source.pixelated(cellSize:)`, then cropped per redaction. The canvas preview crops it every
+    /// drag frame and the export flatten reuses the very same bitmap, so "looks hidden" and "is
+    /// hidden" are literally the same pixels (ADR 0008).
+    ///
+    /// `@unchecked Sendable`: the stored `CGImage` is immutable and safe to read from any thread;
+    /// the conformance lets the off-main build hand the result back to the main actor.
+    struct Pixelated: @unchecked Sendable {
+        let cellSize: CGFloat
+        fileprivate let width: Int
+        fileprivate let height: Int
+        fileprivate let image: CGImage
+
+        /// The crop covering `rect`: the integral portion of `rect` inside the image plus its
+        /// bitmap (sharing this image's backing bytes — no copy), or `nil` when `rect` misses the
+        /// image entirely.
+        func patch(for rect: CGRect) -> (rect: CGRect, image: CGImage)? {
+            let bounds = CGRect(x: 0, y: 0, width: width, height: height)
+            let target = rect.intersection(bounds).integral.intersection(bounds)
+            guard target.width >= 1, target.height >= 1,
+                  let cropped = image.cropping(to: target) else { return nil }
+            return (target, cropped)
         }
     }
 }

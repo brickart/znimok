@@ -166,6 +166,21 @@ final class EditorFlattenTests: XCTestCase {
         }
     }
 
+    func testFlattenWithAPrebuiltPixelatedIsByteIdenticalToTheStandalonePath() {
+        // The editor hands its already-built preview to flatten so Copy/Save reuse the exact bitmap
+        // the canvas drew; supplying it must change nothing about the output.
+        let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 2)
+        let annotations = [redaction(CGRect(x: 8, y: 8, width: 40, height: 40))]
+        let cellSize = RedactionEffect.cellSize(for: RedactionEffect.defaultStrength, displayScale: 2)
+        let prebuilt = RedactionEffect.Source(image: captured.cgImage)!.pixelated(cellSize: cellSize)!
+
+        let withPrebuilt = EditorFlatten.flatten(captured, annotations: annotations,
+                                                 redactions: prebuilt)
+        let standalone = EditorFlatten.flatten(captured, annotations: annotations)
+
+        XCTAssertEqual(pixels(of: withPrebuilt), pixels(of: standalone))
+    }
+
     // MARK: - Helpers
 
     private func redaction(_ rect: CGRect) -> Annotation {

@@ -156,17 +156,27 @@ private struct AnnotationLayer: View {
                     .foregroundColor(color))
             context.draw(resolved, at: origin, anchor: .topLeading)
         case .redaction:
-            // The live effect, during the drag and after: the model serves the patch rendered by the
-            // shared RedactionEffect math (the same pixels the export flattens), drawn at the canvas
-            // scale. `.none` interpolation keeps the cells crisp at any zoom.
+            // The live effect, during the drag and after: a crop of the model's precomputed
+            // pixelation (the same bitmap the export reuses), drawn at the canvas scale. `.none`
+            // interpolation keeps the cells crisp at any zoom.
             if let (rect, patch) = model.redactionPatch(for: annotation) {
                 context.draw(Image(decorative: patch, scale: 1).interpolation(.none),
                              in: canvasRect(rect))
             } else if let fallback = annotation.shape.boundingRect
                 .intersection(CGRect(origin: .zero, size: transform.imagePixelSize))
                 .nonEmpty {
-                // Privacy fail-safe, mirroring the export: never show readable content as "hidden".
-                context.fill(Path(canvasRect(fallback)), with: .color(.black))
+                if model.redactionPreviewFailed {
+                    // Privacy fail-safe, mirroring the export: never show readable content as
+                    // "hidden" when the screenshot can't be decoded.
+                    context.fill(Path(canvasRect(fallback)), with: .color(.black))
+                } else {
+                    // The preview is still building (it starts on tool selection, so only an
+                    // instant drag lands here): mark the pending region with the selection-style
+                    // dashed outline and let the effect pop in when the build publishes.
+                    context.stroke(Path(canvasRect(fallback)),
+                                   with: .color(.editorAccent.opacity(0.9)),
+                                   style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
             }
         }
     }

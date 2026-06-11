@@ -126,6 +126,48 @@ final class RedactionEffectTests: XCTestCase {
         }
     }
 
+    // MARK: - Pixelated (the precomputed full image)
+
+    func testPixelatedPatchIsClampedToTheImageBounds() {
+        let source = makeSource(width: 32, height: 32) { _, _ in .black }
+        let pixelated = source.pixelated(cellSize: 8)!
+
+        let patch = pixelated.patch(for: CGRect(x: 24, y: -8, width: 32, height: 32))
+
+        XCTAssertEqual(patch?.rect, CGRect(x: 24, y: 0, width: 8, height: 24))
+        XCTAssertEqual(patch?.image.width, 8)
+        XCTAssertEqual(patch?.image.height, 24)
+    }
+
+    func testPixelatedPatchEntirelyOutsideTheImageIsNil() {
+        let source = makeSource(width: 32, height: 32) { _, _ in .black }
+
+        XCTAssertNil(source.pixelated(cellSize: 8)!
+            .patch(for: CGRect(x: 100, y: 100, width: 20, height: 20)))
+    }
+
+    func testPixelatedPatchesAreCropsOfOneSharedImage() {
+        // The live preview crops this one precomputed image every drag frame, so any two patches
+        // must byte-agree in their overlap — the effect can never shift as the rect changes.
+        let source = makeSource(width: 32, height: 32) { x, y in
+            Gray(value: UInt8((x * 53 + y * 17) % 256))
+        }
+        let pixelated = source.pixelated(cellSize: 8)!
+
+        let whole = pixelated.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!
+        let offset = pixelated.patch(for: CGRect(x: 5, y: 7, width: 20, height: 18))!
+        let wholePixels = rgba(of: whole.image)
+        let offsetPixels = rgba(of: offset.image)
+
+        for y in 0..<18 {
+            for x in 0..<20 {
+                XCTAssertEqual(pixel(offsetPixels, x: x, y: y, rowWidth: 20),
+                               pixel(wholePixels, x: x + 5, y: y + 7, rowWidth: 32),
+                               "image pixel (\(x + 5), \(y + 7)) disagrees between the two crops")
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     private struct Gray {

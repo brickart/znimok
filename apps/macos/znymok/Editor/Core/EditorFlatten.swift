@@ -13,8 +13,11 @@ import Foundation
 /// preview draws. Copy/Save call the same path.
 enum EditorFlatten {
     /// Render the prepared result as a full-resolution `CGImage` of exactly the screenshot bounds,
-    /// with `annotations` composited on top in render order.
-    static func flatten(_ captured: CapturedImage, annotations: [Annotation] = []) -> CGImage {
+    /// with `annotations` composited on top in render order. The editor passes its already-built
+    /// `redactions` preview so export crops the exact bitmap the canvas drew (and Copy/Save skip
+    /// the full-image pixelation pass); standalone callers leave it `nil` and flatten builds one.
+    static func flatten(_ captured: CapturedImage, annotations: [Annotation] = [],
+                        redactions prebuilt: RedactionEffect.Pixelated? = nil) -> CGImage {
         let image = captured.cgImage
         let width = image.width
         let height = image.height
@@ -41,12 +44,12 @@ enum EditorFlatten {
         // canvas, then draw the annotations on top in render order — the Redaction Band beneath
         // everything else (ADR 0008).
         let ordered = Annotation.renderOrder(annotations)
-        // Decoded once from the raw capture, *before* anything is composited — a redaction can only
+        // Built once from the raw capture, *before* anything is composited — a redaction can only
         // ever sample the original screenshot pixels.
-        let redactions = ordered.contains(where: \.isRedaction)
-            ? RedactionContext(source: RedactionEffect.Source(image: image),
-                               cellSize: RedactionEffect.cellSize(for: RedactionEffect.defaultStrength,
-                                                                  displayScale: captured.metrics.scale))
+        let redactions: RedactionEffect.Pixelated? = ordered.contains(where: \.isRedaction)
+            ? prebuilt ?? RedactionEffect.Source(image: image)?.pixelated(
+                cellSize: RedactionEffect.cellSize(for: RedactionEffect.defaultStrength,
+                                                   displayScale: captured.metrics.scale))
             : nil
 
         context.saveGState()
@@ -60,14 +63,8 @@ enum EditorFlatten {
         return context.makeImage() ?? image
     }
 
-    /// The shared effect inputs for every redaction in one flatten pass.
-    private struct RedactionContext {
-        let source: RedactionEffect.Source?
-        let cellSize: CGFloat
-    }
-
     private static func draw(_ annotation: Annotation, in context: CGContext,
-                             redactions: RedactionContext?) {
+                             redactions: RedactionEffect.Pixelated?) {
         if case .redaction(let rect) = annotation.shape {
             drawRedaction(rect, in: context, redactions: redactions)
             return
@@ -79,9 +76,8 @@ enum EditorFlatten {
     /// into image space (y-down) while `CGContext.draw` lands images y-up, so locally mirror around
     /// the rect to counter the flip — same trick as the text path.
     private static func drawRedaction(_ rect: CGRect, in context: CGContext,
-                                      redactions: RedactionContext?) {
-        if let redactions,
-           let (drawRect, patch) = redactions.source?.patch(for: rect, cellSize: redactions.cellSize) {
+                                      redactions: RedactionEffect.Pixelated?) {
+        if let (drawRect, patch) = redactions?.patch(for: rect) {
             context.saveGState()
             context.interpolationQuality = .none
             context.translateBy(x: 0, y: drawRect.minY + drawRect.maxY)

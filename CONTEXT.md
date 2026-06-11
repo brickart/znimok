@@ -21,8 +21,8 @@ The first editor tool set: select/move, arrow, rectangle, text, manual blur or p
 _Avoid_: Full annotation suite, design toolset
 
 **Manual Redaction**:
-The MVP privacy tool users apply by dragging over sensitive screenshot regions. The toolbar may label it Blur, but the default effect is Pixelate because it communicates stronger hiding; Blur remains available as a contextual mode. Redaction strength uses discrete choices such as light, medium, and strong with strong as the default for pixelation. Redactions remain editable objects in the editor and are flattened into the copied or saved image.
-_Avoid_: Auto-hide secrets, AI redaction
+The MVP privacy tool users apply by dragging over sensitive screenshot regions. The toolbar may label it Blur, but the default effect is Pixelate because it communicates stronger hiding; Blur remains available as a contextual mode. Redaction strength uses discrete choices such as light, medium, and strong with strong as the default for pixelation. Redactions remain editable objects in the editor and are flattened into the copied or saved image. A redaction hides screen content, never annotations: it samples only the original screenshot pixels and renders in the Redaction Band beneath all other annotations, regardless of creation order. While dragging, the region shows the live effect rather than a placeholder outline, and the canvas preview must hide exactly what the export hides; strength is defined in image pixels so hiding power is identical across display densities.
+_Avoid_: Auto-hide secrets, AI redaction, pixelating annotations
 
 **Editable Annotation**:
 An MVP annotation is an object that can be selected, moved, deleted, and minimally adjusted after creation. Text remains editable, rectangles and blur regions can be resized, arrow endpoints can be adjusted, and style modifiers apply to either the active tool or the selected object.
@@ -33,11 +33,11 @@ The editor keeps undo and redo history for capture edits and exposes visible Und
 _Avoid_: Hidden history, undo-only editor
 
 **Stacking Order**:
-The implicit front-to-back order of Editable Annotations on the canvas. A newly created annotation sits on top; clicking selects the topmost annotation under the cursor; rendering and the flattened export draw annotations in this order. Stacking Order is implicit (creation order) — there is no layers panel and no bring-to-front/send-to-back controls in the MVP. Distinct from a build **Layer** (the vertical rebuild layers of ADR 0001); never call annotation stacking a "layer".
+The implicit front-to-back order of Editable Annotations on the canvas. A newly created annotation sits on top; clicking selects the topmost annotation under the cursor; rendering and the flattened export draw annotations in this order. Stacking Order is implicit (creation order) — there is no layers panel and no bring-to-front/send-to-back controls in the MVP. One exception: redactions always render in the **Redaction Band** beneath every non-redaction annotation (within the band, creation order applies); selection still follows the normal topmost-under-cursor rule across both bands. Distinct from a build **Layer** (the vertical rebuild layers of ADR 0001); never call annotation stacking a "layer".
 _Avoid_: Layers panel, layer reordering UI, calling it a "layer"
 
 **Keyboard-First Editing**:
-MVP editing should be efficient from the keyboard as well as the header. Required shortcuts include V for select/move, A for arrow, R for rectangle, T for text, B for blur or pixelate, capture cancel, editor deselect/cancel, undo, redo, delete selected annotation, copy image, and save PNG.
+MVP editing should be efficient from the keyboard as well as the header. Required shortcuts include V for select/move, A for arrow, R for rectangle, T for text, B for blur or pixelate, capture cancel, editor deselect/cancel, undo, redo, delete selected annotation, copy image, save PNG, and zoom (in, out, fit, 100%).
 _Avoid_: Mouse-only editor, toolbar-only workflow
 
 **Editor Escape Behavior**:
@@ -85,24 +85,24 @@ The editor canvas around the screenshot uses a subtle checkerboard similar to Sh
 _Avoid_: Loud checkerboard, decorative background
 
 **Basic Zoom**:
-The MVP editor shows zoom percentage in the header and supports basic zoom controls such as zoom in, zoom out, and fit/reset. Complex viewport tools such as minimaps and zoom panels are post-MVP.
-_Avoid_: Minimap, complex zoom panel
+The MVP editor shows zoom percentage in the header and supports basic zoom controls: zoom in, zoom out, fit, and 100%. **100% is pixel-perfect** — one image pixel maps to one device pixel, so the screenshot appears exactly as it did on screen at capture time (a full-screen capture at 100% slightly overflows the editor and is panned; at fit it reads ~90%). Minimum zoom is the scale the editor opened at (fit for large captures, 100% for small ones); panning is plain scrolling whenever the image overflows. The editor always opens at fit; zoom is never remembered across sessions. Complex viewport tools such as minimaps and zoom panels are post-MVP.
+_Avoid_: Minimap, complex zoom panel, 100% meaning view points
 
 **Editor Header**:
 The single-row editor header contains macOS traffic lights, the application name, MVP editing tools, contextual modifiers, and export actions. Tools and actions live in the header rather than sidebars or persistent panels.
 _Avoid_: Sidebar tools, properties panel, multi-row toolbar
 
 **Contextual Modifiers**:
-Tool settings appear inline in the editor header based on the active tool. Color, fill, stroke width, font size, and blur strength use compact controls or popovers without introducing a side panel or floating properties palette.
-_Avoid_: Permanent inspector, floating modifier palette
+Tool settings appear inline in a single fixed header slot whose contents swap with the active tool or selected object: Arrow shows color and stroke width; Rectangle shows stroke color, fill (None plus swatches), and stroke width; Text shows color and size; Redaction shows mode and strength. With the Select tool and an object selected, the slot shows that object's tool modifiers; with nothing selected, the slot is empty so controls always visibly act on something. Stroke width is one control shared by Arrow and Rectangle; there are no arrowhead styles and no text background plate in MVP. Compact controls or popovers only — no side panel or floating properties palette.
+_Avoid_: Permanent inspector, floating modifier palette, stale modifiers editing hidden defaults
 
 **Color Swatches**:
 MVP color controls use compact preset swatches in a header popover rather than arbitrary RGB, hex, or full system color pickers. Rectangle fill includes a none option.
 _Avoid_: Full color picker, hex input
 
 **Session Style Defaults**:
-Style choices such as arrow color, rectangle stroke, text size, and redaction strength update the active tool defaults for the current app session. Persistent style preferences are post-MVP.
-_Avoid_: Persistent default styles, one-object-only styles
+Style choices such as arrow color, rectangle stroke, text size, and redaction strength update the active tool defaults for the current app session — last-used style wins, whether the choice was made with the tool active or applied to a selected object. Each tool keeps its own defaults; there is no shared global color. Style edits to a selected object are recorded in Edit History, but undo reverts the object only — the session default stays at the last style the user actively picked. Persistent style preferences are post-MVP.
+_Avoid_: Persistent default styles, one-object-only styles, undo rewinding tool defaults
 
 **Default Annotation Style**:
 MVP annotations default to a high-visibility orange-red color, a readable medium stroke, simple rectangle fill support, readable medium text, and medium-to-strong pixelation for redaction. Stroke width uses a small set of discrete choices from ultra-thin to wide, and text size uses simple choices such as small, medium, and large instead of numeric inputs.

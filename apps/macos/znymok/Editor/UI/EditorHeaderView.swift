@@ -39,7 +39,7 @@ struct EditorHeaderView: View {
                 .accessibilityHidden(true)
                 .allowsHitTesting(false)
 
-            zoomAffordance
+            zoomControls
 
             HStack(spacing: 2) {
                 iconButton("arrow.uturn.backward", action: model.undo).disabled(!model.editor.canUndo)
@@ -79,13 +79,37 @@ struct EditorHeaderView: View {
             .allowsHitTesting(false)
     }
 
-    private var zoomAffordance: some View {
-        HStack(spacing: 3) {
-            Text("100%").font(.system(size: 12, weight: .medium))
-            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+    /// Basic Zoom (CONTEXT.md): live percentage readout with step buttons either side and a menu for
+    /// the fit / pixel-perfect-100% resets. Fixed-width label so the header never reflows as the
+    /// percentage changes.
+    private var zoomControls: some View {
+        HStack(spacing: 0) {
+            iconButton("minus.magnifyingglass", action: model.zoomOut)
+                .disabled(!model.canZoomOut)
+
+            Menu {
+                Button("Zoom to Fit") { model.zoomToFit() }
+                    .keyboardShortcut("0")
+                Button("Actual Size (100%)") { model.zoomToActualSize() }
+                    .keyboardShortcut("1")
+            } label: {
+                HStack(spacing: 3) {
+                    Text(model.zoomLabel)
+                        .font(.system(size: 12, weight: .medium))
+                        .monospacedDigit()
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(.secondary)
+                .frame(width: 48)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+
+            iconButton("plus.magnifyingglass", action: model.zoomIn)
+                .disabled(!model.canZoomIn)
         }
-        .foregroundStyle(.secondary)
-        .allowsHitTesting(false)
     }
 
     private func toolButton(_ tool: EditorState.Tool, symbol: String) -> some View {

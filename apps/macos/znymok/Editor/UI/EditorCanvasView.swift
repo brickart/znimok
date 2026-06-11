@@ -1,48 +1,40 @@
 import AppKit
 import SwiftUI
 
-/// The editor canvas: the captured screenshot drawn at the fixed fit-scale on a subtle checkerboard
-/// Canvas Background (CONTEXT.md), with the Editable Annotations and a selection overlay drawn on top
-/// and pointer events routed into the `EditorState` engine. The fit math is the pure `CanvasTransform`
-/// (ADR 0007), so on-screen drawing and image-space hit-testing share one mapping; the checkerboard
-/// and selection chrome are editor-only and never reach the exported image (`EditorFlatten`).
+/// The editor canvas: the captured screenshot drawn through the `CanvasViewport` (Basic Zoom — the
+/// live scale plus pan origin) on a subtle checkerboard Canvas Background (CONTEXT.md), with the
+/// Editable Annotations and a selection overlay drawn on top and pointer events routed into the
+/// `EditorState` engine. The viewport math is pure Core (ADR 0007), so on-screen drawing and
+/// image-space hit-testing share one mapping at any zoom; the checkerboard and selection chrome are
+/// editor-only and never reach the exported image (`EditorFlatten`).
 struct EditorCanvasView: View {
     @ObservedObject var model: EditorModel
 
-    /// Breathing room so the checkerboard frames the screenshot instead of butting against the edges.
-    private let inset: CGFloat = 24
-
     var body: some View {
         GeometryReader { geometry in
-            let transform = transform(in: geometry.size)
-            let drawn = transform.canvasPointSize
-            ZStack {
+            let viewport = model.viewport
+            let drawn = viewport.contentSize
+            ZStack(alignment: .topLeading) {
                 CheckerboardBackground()
                 ZStack {
                     Image(decorative: model.captured.cgImage, scale: model.captured.metrics.scale)
                         .resizable()
-                        .interpolation(.high)
+                        // Nearest-neighbor past 100% so zooming in shows crisp device pixels, not blur.
+                        .interpolation(viewport.zoomPercent > 100.5 ? .none : .high)
                         .frame(width: drawn.width, height: drawn.height)
                         .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
-                    AnnotationLayer(model: model, transform: transform)
+                    AnnotationLayer(model: model, transform: viewport.transform)
                         .frame(width: drawn.width, height: drawn.height)
                 }
                 .frame(width: drawn.width, height: drawn.height)
+                .offset(x: viewport.origin.x, y: viewport.origin.y)
             }
-            .frame(width: geometry.size.width, height: geometry.size.height)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+            // A panned image must not slide out from under the canvas (e.g. beneath the header).
+            .clipped()
+            .onAppear { model.canvasResized(to: geometry.size) }
+            .onChange(of: geometry.size) { _, size in model.canvasResized(to: size) }
         }
-    }
-
-    /// The fit-scale transform for the current canvas — shared by the image frame, annotation drawing,
-    /// and pointer hit-testing.
-    private func transform(in available: CGSize) -> CanvasTransform {
-        let pixelSize = CGSize(width: CGFloat(model.captured.cgImage.width),
-                               height: CGFloat(model.captured.cgImage.height))
-        let usable = CGSize(width: max(available.width - inset * 2, 1),
-                            height: max(available.height - inset * 2, 1))
-        return CanvasTransform.fitting(imagePixelSize: pixelSize,
-                                       displayScale: model.captured.metrics.scale,
-                                       availablePointSize: usable)
     }
 }
 

@@ -13,6 +13,9 @@ final class EditorModel: ObservableObject {
     /// The annotation engine: active tool, ordered annotations, selection, and Edit History. Mutating
     /// it through these methods republishes the views.
     @Published var editor = EditorState()
+    /// Basic Zoom: the pure viewport (scale + pan) the canvas renders through. Always opens at fit;
+    /// never persisted across captures — a fresh model means a fresh viewport.
+    @Published private(set) var viewport: CanvasViewport
     /// A brief "Copied" / "Saved" confirmation; `nil` hides it. Export leaves the window open with
     /// this subtle feedback (CONTEXT.md "MVP Export").
     @Published var toast: String?
@@ -24,9 +27,18 @@ final class EditorModel: ObservableObject {
     var onMiniaturize: () -> Void = {}
     var onZoom: () -> Void = {}
 
+    /// Checkerboard breathing room around the image at fit and at the pan limits.
+    private static let canvasInset: CGFloat = 24
+
     init(captured: CapturedImage, export: EditorExportService) {
         self.captured = captured
         self.export = export
+        self.viewport = CanvasViewport.opening(
+            imagePixelSize: CGSize(width: CGFloat(captured.cgImage.width),
+                                   height: CGFloat(captured.cgImage.height)),
+            displayScale: captured.metrics.scale,
+            canvasSize: .zero,
+            inset: Self.canvasInset)
     }
 
     // MARK: - Engine intents
@@ -44,6 +56,26 @@ final class EditorModel: ObservableObject {
     func deleteSelection() { editor.deleteSelection() }
     func undo() { editor.undo() }
     func redo() { editor.redo() }
+
+    // MARK: - Basic Zoom
+
+    /// The header's live zoom readout, e.g. "90%".
+    var zoomLabel: String { "\(Int(viewport.zoomPercent.rounded()))%" }
+    var canZoomIn: Bool { viewport.scale < viewport.maxScale - 0.0001 }
+    var canZoomOut: Bool { viewport.scale > viewport.fitScale + 0.0001 }
+
+    func zoomIn() { viewport.zoomIn() }
+    func zoomOut() { viewport.zoomOut() }
+    func zoomToFit() { viewport.zoomToFit() }
+    func zoomToActualSize() { viewport.zoomToActualSize() }
+    func magnify(by factor: CGFloat, anchor: CGPoint) { viewport.magnify(by: factor, anchor: anchor) }
+    func scroll(by delta: CGSize) { viewport.scroll(by: delta) }
+
+    /// The canvas reports its size on appear and on every layout change.
+    func canvasResized(to size: CGSize) {
+        guard size != viewport.canvasSize else { return }
+        viewport.canvasResized(to: size)
+    }
 
     // MARK: - Text editing
 

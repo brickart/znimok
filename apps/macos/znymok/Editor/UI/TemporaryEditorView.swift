@@ -9,6 +9,10 @@ struct TemporaryEditorView: View {
     var body: some View {
         VStack(spacing: 0) {
             EditorHeaderView(model: model)
+                // `.clipped()` clips drawing but NOT hit-testing, so when Basic Zoom overflows the
+                // canvas the invisible image overflow slides under the header and would swallow every
+                // click on its controls. Keep the header above the canvas in hit-test order.
+                .zIndex(1)
             EditorCanvasView(model: model)
         }
         .overlay(alignment: .bottom) {

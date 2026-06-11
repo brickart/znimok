@@ -79,6 +79,47 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(pixels(of: plain), pixels(of: empty))
     }
 
+    // MARK: - Per-object styles (Layer 4 Slice 3)
+
+    func testFlattenRendersTheAnnotationsOwnColor() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let blue = RGBAColor(red: 0, green: 0, blue: 1, alpha: 1)
+        let rectangle = Annotation(id: Annotation.ID(),
+                                   shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                                   style: Annotation.Style(strokeColor: blue, strokeWidth: 4, fontSize: 32))
+
+        let output = EditorFlatten.flatten(captured, annotations: [rectangle])
+
+        // A pixel in the middle of the left edge's stroke (width 4 centered on x=20) is blue.
+        assertPixel(pixel(of: output, x: 20, y: 40), isApproximately: [0, 0, 255, 255])
+    }
+
+    func testFlattenFillsARectangleWithItsFillColor() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let green = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)
+        var style = Annotation.Style.default
+        style.fillColor = green
+        let rectangle = Annotation(id: Annotation.ID(),
+                                   shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                                   style: style)
+
+        let output = EditorFlatten.flatten(captured, annotations: [rectangle])
+
+        assertPixel(pixel(of: output, x: 60, y: 40), isApproximately: [0, 255, 0, 255]) // interior filled
+    }
+
+    func testFlattenLeavesTheInteriorUntouchedWithoutAFill() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let rectangle = Annotation(id: Annotation.ID(),
+                                   shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                                   style: .default) // fill defaults to None
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [rectangle])
+
+        XCTAssertEqual(pixel(of: annotated, x: 60, y: 40), pixel(of: plain, x: 60, y: 40))
+    }
+
     // MARK: - Manual Redaction (ADR 0008)
 
     func testRedactionPixelatesItsRegionInTheExport() {
@@ -204,6 +245,22 @@ final class EditorFlattenTests: XCTestCase {
         let image = context.makeImage()!
         let metrics = CapturedImageMetrics(pixelWidth: width, pixelHeight: height, scale: scale)
         return CapturedImage(cgImage: image, metrics: metrics)
+    }
+
+    /// Per-channel comparison with headroom for the color-space conversion the draw pipeline applies
+    /// (the annotation's sRGB color lands in the capture's device color space slightly shifted).
+    private func assertPixel(_ actual: [UInt8], isApproximately expected: [UInt8],
+                             tolerance: Int = 60, file: StaticString = #filePath, line: UInt = #line) {
+        for (a, e) in zip(actual, expected) {
+            XCTAssertLessThanOrEqual(abs(Int(a) - Int(e)), tolerance,
+                                     "\(actual) is not close to \(expected)", file: file, line: line)
+        }
+    }
+
+    /// The RGBA bytes of one pixel at image coordinates (y-down, matching annotation space).
+    private func pixel(of image: CGImage, x: Int, y: Int) -> [UInt8] {
+        let offset = (y * image.width + x) * 4
+        return Array(pixels(of: image)[offset..<offset + 4])
     }
 
     private func pixels(of image: CGImage) -> [UInt8] {

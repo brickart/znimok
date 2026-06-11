@@ -140,6 +140,11 @@ private struct AnnotationLayer: View {
         let lineWidth = annotation.style.strokeWidth * transform.scale
         switch annotation.shape {
         case .rectangle(let rect):
+            // Rectangle Fill first, stroke on top — mirroring the flatten order so the canvas
+            // preview matches the export.
+            if let fill = annotation.style.fillColor {
+                context.fill(Path(canvasRect(rect)), with: .color(fill.color))
+            }
             context.stroke(Path(canvasRect(rect)), with: .color(color), lineWidth: lineWidth)
         case .arrow(let start, let end):
             context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),

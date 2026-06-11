@@ -100,6 +100,10 @@ enum EditorFlatten {
         context.setLineWidth(annotation.style.strokeWidth)
         switch annotation.shape {
         case .rectangle(let rect):
+            if let fill = annotation.style.fillColor {
+                context.setFillColor(fill.cgColor)
+                context.fill(rect)
+            }
             context.stroke(rect)
         case .arrow(let start, let end):
             // Shaft plus an open "V" head, rounded so the join reads cleanly — the same geometry the

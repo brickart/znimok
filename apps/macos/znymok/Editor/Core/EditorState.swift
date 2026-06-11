@@ -28,6 +28,10 @@ struct EditorState {
     }
 
     private(set) var tool: Tool = .select
+    /// Session Style Defaults (CONTEXT.md): the per-tool styles new annotations adopt. Lives outside
+    /// Edit History on purpose — undo rewinds the canvas, never the user's style preferences — and
+    /// is never persisted: a fresh `EditorState` per app session is the restart reset.
+    private(set) var styleDefaults = SessionStyleDefaults()
     /// Back-to-front: the last element is the topmost annotation (newest on top).
     private(set) var annotations: [Annotation] = []
     private(set) var selection: Annotation.ID?
@@ -120,14 +124,16 @@ struct EditorState {
     /// draft is discarded on commit, and a real label is pushed once it has content.
     private mutating func placeText(at point: CGPoint) {
         let box = CGRect(origin: point, size: .zero)
-        let annotation = Annotation(id: Annotation.ID(), shape: .text(box, string: ""), style: .default)
+        let annotation = Annotation(id: Annotation.ID(), shape: .text(box, string: ""),
+                                    style: styleDefaults.style(for: tool))
         annotations.append(annotation)
         selection = annotation.id
         editingText = annotation.id
     }
 
     private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
-        let annotation = Annotation(id: Annotation.ID(), shape: shape, style: .default)
+        let annotation = Annotation(id: Annotation.ID(), shape: shape,
+                                    style: styleDefaults.style(for: tool))
         annotations.append(annotation)
         selection = annotation.id
         drag = .creating(id: annotation.id, origin: point)
@@ -255,6 +261,48 @@ struct EditorState {
         drag = nil
     }
 
+    // MARK: - Style commands (Session Style Defaults)
+
+    /// The style the Contextual Modifiers slot displays and edits: the selected object's style when
+    /// something is selected, else the active tool's session default — and `nil` with Select active
+    /// and nothing selected, when the slot is empty so controls always visibly act on something.
+    var contextualStyle: Annotation.Style? {
+        if let selected = selectedAnnotation { return selected.style }
+        return tool == .select ? nil : styleDefaults.style(for: tool)
+    }
+
+    /// Pick a stroke color from the Contextual Modifiers slot — last-used style wins. With an object
+    /// selected, the pick recolors that object (an undoable edit) *and* becomes its tool's session
+    /// default; with only a tool active it sets that tool's default so the next annotation adopts
+    /// it. Undo later reverts the object but never this default.
+    mutating func setStrokeColor(_ color: RGBAColor) {
+        if let selection, let index = annotations.firstIndex(where: { $0.id == selection }) {
+            let owner = Self.tool(for: annotations[index].shape)
+            var style = styleDefaults.style(for: owner)
+            style.strokeColor = color
+            styleDefaults.set(style, for: owner)
+            if annotations[index].style.strokeColor != color {
+                annotations[index].style.strokeColor = color
+                commit()
+            }
+        } else if tool != .select {
+            var style = styleDefaults.style(for: tool)
+            style.strokeColor = color
+            styleDefaults.set(style, for: tool)
+        }
+    }
+
+    /// The tool that creates `shape` — the tool whose session default a restyle of that object
+    /// updates, whatever tool is active when the pick happens.
+    private static func tool(for shape: Annotation.Shape) -> Tool {
+        switch shape {
+        case .rectangle: return .rectangle
+        case .arrow: return .arrow
+        case .text: return .text
+        case .redaction: return .redaction
+        }
+    }
+
     // MARK: - Delete & history
 
     /// Delete the selected annotation (Delete/Backspace). No-op when nothing is selected.
@@ -335,5 +383,21 @@ struct EditorState {
     private static func standardRect(from a: CGPoint, to b: CGPoint) -> CGRect {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
                width: abs(b.x - a.x), height: abs(b.y - a.y))
+    }
+}
+
+/// **Session Style Defaults** (CONTEXT.md): one style per tool, starting from the Default
+/// Annotation Style and updated by every style pick for the current app session only. Stored
+/// sparsely — a tool the user never restyled reads the pristine default.
+struct SessionStyleDefaults: Equatable {
+    private var byTool: [EditorState.Tool: Annotation.Style] = [:]
+
+    /// The style a new annotation of `tool` adopts.
+    func style(for tool: EditorState.Tool) -> Annotation.Style {
+        byTool[tool] ?? .default
+    }
+
+    mutating func set(_ style: Annotation.Style, for tool: EditorState.Tool) {
+        byTool[tool] = style
     }
 }

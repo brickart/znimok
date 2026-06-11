@@ -80,6 +80,8 @@
 		000000000000000000000710 /* RedactionEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000700 /* RedactionEffect.swift */; };
 		000000000000000000000711 /* RedactionEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000700 /* RedactionEffect.swift */; };
 		000000000000000000000712 /* RedactionEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* RedactionEffectTests.swift */; };
+		000000000000000000000721 /* PrototypeModifierSlot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000720 /* PrototypeModifierSlot.swift */; };
+		000000000000000000000723 /* EditorStyleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000722 /* EditorStyleTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -149,6 +151,8 @@
 		000000000000000000000457 /* RegionOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionOverlayView.swift; sourceTree = "<group>"; };
 		000000000000000000000700 /* RedactionEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedactionEffect.swift; sourceTree = "<group>"; };
 		000000000000000000000701 /* RedactionEffectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedactionEffectTests.swift; sourceTree = "<group>"; };
+		000000000000000000000720 /* PrototypeModifierSlot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrototypeModifierSlot.swift; sourceTree = "<group>"; };
+		000000000000000000000722 /* EditorStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorStyleTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -220,6 +224,7 @@
 				000000000000000000000534 /* EditHistoryTests.swift */,
 				000000000000000000000535 /* EditorStateTests.swift */,
 				000000000000000000000701 /* RedactionEffectTests.swift */,
+				000000000000000000000722 /* EditorStyleTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -369,6 +374,7 @@
 				000000000000000000000519 /* EditorHeaderView.swift */,
 				000000000000000000000520 /* TemporaryEditorView.swift */,
 				000000000000000000000521 /* TemporaryEditorWindowController.swift */,
+				000000000000000000000720 /* PrototypeModifierSlot.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -520,6 +526,7 @@
 				000000000000000000000549 /* EditorHeaderView.swift in Sources */,
 				000000000000000000000550 /* TemporaryEditorView.swift in Sources */,
 				000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */,
+				000000000000000000000721 /* PrototypeModifierSlot.swift in Sources */,
 				000000000000000000000570 /* Annotation.swift in Sources */,
 				000000000000000000000571 /* AnnotationHitTesting.swift in Sources */,
 				000000000000000000000593 /* AnnotationGeometry.swift in Sources */,
@@ -566,6 +573,7 @@
 				000000000000000000000590 /* AnnotationHitTestingTests.swift in Sources */,
 				000000000000000000000591 /* EditHistoryTests.swift in Sources */,
 				000000000000000000000592 /* EditorStateTests.swift in Sources */,
+				000000000000000000000723 /* EditorStyleTests.swift in Sources */,
 				000000000000000000000711 /* RedactionEffect.swift in Sources */,
 				000000000000000000000712 /* RedactionEffectTests.swift in Sources */,
 			);

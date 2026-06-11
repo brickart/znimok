@@ -18,6 +18,8 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
 
     private let model: EditorModel
     private var keyMonitor: Any?
+    private var scrollMonitor: Any?
+    private var magnifyMonitor: Any?
 
     private static let headerHeight: CGFloat = 52
     private static let minContentSize = NSSize(width: 720, height: 480)
@@ -65,6 +67,11 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         model.onZoom = { [weak window] in window?.zoom(nil) }
 
         positionCentered(on: screen, size: contentSize)
+
+        // Seed the viewport with the opening canvas size so the first frame already renders at fit
+        // (the canvas keeps reporting subsequent layout changes itself).
+        model.canvasResized(to: CGSize(width: contentSize.width,
+                                       height: contentSize.height - Self.headerHeight))
     }
 
     @available(*, unavailable)
@@ -76,6 +83,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     /// to edit. Opening it flips the Dock icon on via the `Activation` rule.
     func present() {
         installKeyMonitor()
+        installTrackpadMonitors()
         NSApp.activate(ignoringOtherApps: true)
         showWindow(nil)
         window?.makeKeyAndOrderFront(nil)
@@ -118,6 +126,12 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
             case "z": shift ? model.redo() : model.undo(); return true
             case "c": model.copyImage(); return true
             case "s": model.savePNG(); return true
+            // Basic Zoom: Cmd+Plus / Cmd+Minus step, Cmd+0 fits, Cmd+1 is pixel-perfect 100%.
+            // "=" is the Plus key without Shift, so both layouts of Cmd+Plus work.
+            case "=", "+": model.zoomIn(); return true
+            case "-": model.zoomOut(); return true
+            case "0": model.zoomToFit(); return true
+            case "1": model.zoomToActualSize(); return true
             default: return false
             }
         }
@@ -137,6 +151,41 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case "t": model.selectTool(.text); return true
         default: return false
         }
+    }
+
+    // MARK: - Trackpad zoom & pan
+
+    /// Basic Zoom's trackpad half: pinch zooms anchored at the pointer, two-finger scroll pans
+    /// whenever the image overflows (clamping makes it a no-op otherwise). Local monitors scoped to
+    /// this window, like the key monitor — SwiftUI's gestures carry no pinch anchor and the canvas
+    /// must not live inside an `NSScrollView`, so the shell forwards raw AppKit events into the pure
+    /// viewport instead.
+    private func installTrackpadMonitors() {
+        guard scrollMonitor == nil else { return }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            guard let self, event.window === self.window,
+                  self.canvasPoint(of: event) != nil else { return event }
+            self.model.scroll(by: CGSize(width: event.scrollingDeltaX,
+                                         height: event.scrollingDeltaY))
+            return nil
+        }
+        magnifyMonitor = NSEvent.addLocalMonitorForEvents(matching: .magnify) { [weak self] event in
+            guard let self, event.window === self.window,
+                  let anchor = self.canvasPoint(of: event) else { return event }
+            self.model.magnify(by: 1 + event.magnification, anchor: anchor)
+            return nil
+        }
+    }
+
+    /// The event's location in the canvas's top-left-origin point space, or `nil` when the pointer
+    /// is outside the canvas (over the header, or outside the window).
+    private func canvasPoint(of event: NSEvent) -> CGPoint? {
+        guard let contentView = window?.contentView else { return nil }
+        let location = contentView.convert(event.locationInWindow, from: nil)
+        guard contentView.bounds.contains(location) else { return nil }
+        let canvasY = contentView.bounds.height - location.y - Self.headerHeight
+        guard canvasY >= 0 else { return nil }
+        return CGPoint(x: location.x, y: canvasY)
     }
 
     // MARK: - Sizing
@@ -181,10 +230,12 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     // MARK: - NSWindowDelegate
 
     func windowWillClose(_ notification: Notification) {
-        if let keyMonitor {
-            NSEvent.removeMonitor(keyMonitor)
-            self.keyMonitor = nil
+        for monitor in [keyMonitor, scrollMonitor, magnifyMonitor].compactMap({ $0 }) {
+            NSEvent.removeMonitor(monitor)
         }
+        keyMonitor = nil
+        scrollMonitor = nil
+        magnifyMonitor = nil
         onWindowClose()
     }
 }

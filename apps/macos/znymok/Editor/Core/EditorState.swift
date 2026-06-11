@@ -12,9 +12,9 @@ import Foundation
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, and Text are all live.
+    /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, Text, and Redaction are all live.
     enum Tool: CaseIterable {
-        case select, arrow, rectangle, text
+        case select, arrow, rectangle, text, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
@@ -107,6 +107,12 @@ struct EditorState {
             // and focus it. The shell measures the typed string and writes the box back through
             // `updateEditingText`; the empty draft is discarded on commit if nothing is typed.
             placeText(at: point)
+
+        case .redaction:
+            // Manual Redaction drags a fresh region like the Rectangle tool. It is appended like any
+            // other annotation — the Redaction Band is a *render* ordering (ADR 0008), not a storage
+            // one — and becomes selected so its handles are immediately grabbable.
+            beginCreating(.redaction(CGRect(origin: point, size: .zero)), at: point)
         }
     }
 
@@ -289,6 +295,9 @@ struct EditorState {
         case .arrow:
             let end = constrained ? AnnotationGeometry.angleSnapped(point, around: origin) : point
             return .arrow(start: origin, end: end)
+        case .redaction:
+            let corner = constrained ? AnnotationGeometry.squareCorner(from: origin, to: point) : point
+            return .redaction(Self.standardRect(from: origin, to: corner))
         default:
             let corner = constrained ? AnnotationGeometry.squareCorner(from: origin, to: point) : point
             return .rectangle(Self.standardRect(from: origin, to: corner))
@@ -298,7 +307,7 @@ struct EditorState {
     /// Whether a freshly drawn shape is too small to keep — a stray click rather than an annotation.
     private func isSubThreshold(_ shape: Annotation.Shape) -> Bool {
         switch shape {
-        case .rectangle(let rect):
+        case .rectangle(let rect), .redaction(let rect):
             return rect.width < minimumNewObject || rect.height < minimumNewObject
         case .arrow(let start, let end):
             return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject

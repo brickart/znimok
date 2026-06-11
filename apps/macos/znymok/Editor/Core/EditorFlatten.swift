@@ -6,12 +6,14 @@ import Foundation
 /// pixel resolution** — the basis of MVP Export (Copy Image, Save PNG). The output is the screenshot
 /// bounds only: no checkerboard Canvas Background, no editor padding, no chrome.
 ///
-/// The annotations are drawn on top in their stored image-pixel coordinates (ADR 0007), in
-/// **Stacking Order** (back-to-front), so the exported result matches the canvas exactly at the
-/// capture's full resolution. Copy/Save call the same path.
+/// The annotations are drawn on top in their stored image-pixel coordinates (ADR 0007), in render
+/// order — the **Redaction Band** first, then **Stacking Order** (back-to-front, ADR 0008) — so the
+/// exported result matches the canvas exactly at the capture's full resolution. Redactions render
+/// through `RedactionEffect` sampling the original screenshot, the same pure math the canvas
+/// preview draws. Copy/Save call the same path.
 enum EditorFlatten {
     /// Render the prepared result as a full-resolution `CGImage` of exactly the screenshot bounds,
-    /// with `annotations` composited on top in Stacking Order.
+    /// with `annotations` composited on top in render order.
     static func flatten(_ captured: CapturedImage, annotations: [Annotation] = []) -> CGImage {
         let image = captured.cgImage
         let width = image.width
@@ -36,16 +38,65 @@ enum EditorFlatten {
 
         // Annotation geometry is image-pixel space with a top-left origin (y-down); the bitmap
         // context is y-up. Flip into image space so the rectangle lands exactly where it sits on the
-        // canvas, then draw the ordered annotations on top.
+        // canvas, then draw the annotations on top in render order — the Redaction Band beneath
+        // everything else (ADR 0008).
+        let ordered = Annotation.renderOrder(annotations)
+        // Decoded once from the raw capture, *before* anything is composited — a redaction can only
+        // ever sample the original screenshot pixels.
+        let redactions = ordered.contains(where: \.isRedaction)
+            ? RedactionContext(source: RedactionEffect.Source(image: image),
+                               cellSize: RedactionEffect.cellSize(for: RedactionEffect.defaultStrength,
+                                                                  displayScale: captured.metrics.scale))
+            : nil
+
         context.saveGState()
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
-        for annotation in annotations {
-            draw(annotation, in: context)
+        for annotation in ordered {
+            draw(annotation, in: context, redactions: redactions)
         }
         context.restoreGState()
 
         return context.makeImage() ?? image
+    }
+
+    /// The shared effect inputs for every redaction in one flatten pass.
+    private struct RedactionContext {
+        let source: RedactionEffect.Source?
+        let cellSize: CGFloat
+    }
+
+    private static func draw(_ annotation: Annotation, in context: CGContext,
+                             redactions: RedactionContext?) {
+        if case .redaction(let rect) = annotation.shape {
+            drawRedaction(rect, in: context, redactions: redactions)
+            return
+        }
+        draw(annotation, in: context)
+    }
+
+    /// Draw one redaction's pixelated patch upright at its rect. The surrounding context is flipped
+    /// into image space (y-down) while `CGContext.draw` lands images y-up, so locally mirror around
+    /// the rect to counter the flip — same trick as the text path.
+    private static func drawRedaction(_ rect: CGRect, in context: CGContext,
+                                      redactions: RedactionContext?) {
+        if let redactions,
+           let (drawRect, patch) = redactions.source?.patch(for: rect, cellSize: redactions.cellSize) {
+            context.saveGState()
+            context.interpolationQuality = .none
+            context.translateBy(x: 0, y: drawRect.minY + drawRect.maxY)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(patch, in: drawRect)
+            context.restoreGState()
+        } else {
+            // Privacy fail-safe: if the original pixels can't be sampled, hide the region outright —
+            // a solid block beats exporting readable content.
+            let bounds = CGRect(x: 0, y: 0, width: context.width, height: context.height)
+            let clipped = rect.intersection(bounds)
+            guard !clipped.isEmpty else { return }
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fill(clipped)
+        }
     }
 
     private static func draw(_ annotation: Annotation, in context: CGContext) {
@@ -68,6 +119,9 @@ enum EditorFlatten {
             context.strokePath()
         case .text(let box, let string):
             drawText(string, in: box, style: annotation.style, context: context)
+        case .redaction:
+            // Redactions never reach the stroke path — `drawRedaction` handles them above.
+            break
         }
     }
 

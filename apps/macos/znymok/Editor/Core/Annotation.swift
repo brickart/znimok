@@ -31,6 +31,10 @@ struct Annotation: Identifiable, Equatable {
         /// back so the Core stays view-free (it never measures text). Text remains editable (re-open by
         /// double-click), and an empty box is never committed.
         case text(CGRect, string: String)
+        /// A Manual Redaction region (ADR 0008): an axis-aligned rectangle, stored standardized, whose
+        /// pixels render through `RedactionEffect` sampling the original screenshot. It lives in the
+        /// **Redaction Band** beneath every other annotation regardless of creation order.
+        case redaction(CGRect)
     }
 
     /// The visual treatment. Layer 3 renders every annotation in the fixed **Default Annotation
@@ -68,12 +72,28 @@ struct RGBAColor: Equatable {
     }
 }
 
+extension Annotation {
+    /// Whether this annotation lives in the Redaction Band (ADR 0008).
+    var isRedaction: Bool {
+        if case .redaction = shape { return true }
+        return false
+    }
+
+    /// The annotations in back-to-front **render** order: the Redaction Band first (beneath
+    /// everything), then the normal Stacking Order band — creation order within each. The canvas,
+    /// the export flatten, and topmost hit-testing all read this one ordering, so what you click is
+    /// what you see and what you see is what exports.
+    static func renderOrder(_ annotations: [Annotation]) -> [Annotation] {
+        annotations.filter(\.isRedaction) + annotations.filter { !$0.isRedaction }
+    }
+}
+
 extension Annotation.Shape {
     /// The annotation's bounding rectangle in image-pixel space — the area used for body hit-testing
     /// and selection-handle layout.
     var boundingRect: CGRect {
         switch self {
-        case .rectangle(let rect):
+        case .rectangle(let rect), .redaction(let rect):
             return rect
         case .arrow(let start, let end):
             return CGRect(x: min(start.x, end.x), y: min(start.y, end.y),
@@ -88,7 +108,7 @@ extension Annotation.Shape {
     /// one-dimensional arrow is only grabbable within `tolerance` of its line segment.
     func contains(_ point: CGPoint, tolerance: CGFloat = 0) -> Bool {
         switch self {
-        case .rectangle(let rect):
+        case .rectangle(let rect), .redaction(let rect):
             return rect.contains(point)
         case .arrow(let start, let end):
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
@@ -102,6 +122,8 @@ extension Annotation.Shape {
         switch self {
         case .rectangle(let rect):
             return .rectangle(rect.offsetBy(dx: delta.dx, dy: delta.dy))
+        case .redaction(let rect):
+            return .redaction(rect.offsetBy(dx: delta.dx, dy: delta.dy))
         case .arrow(let start, let end):
             return .arrow(start: CGPoint(x: start.x + delta.dx, y: start.y + delta.dy),
                           end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))

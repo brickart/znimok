@@ -56,7 +56,8 @@ private struct AnnotationLayer: View {
 
     var body: some View {
         Canvas { context, _ in
-            for annotation in model.editor.annotations {
+            // Render order, not creation order: the Redaction Band draws beneath everything (ADR 0008).
+            for annotation in Annotation.renderOrder(model.editor.annotations) {
                 draw(annotation, in: &context)
             }
             if let selected = model.editor.selectedAnnotation {
@@ -154,6 +155,19 @@ private struct AnnotationLayer: View {
                     .font(.system(size: annotation.style.fontSize * transform.scale, weight: .semibold))
                     .foregroundColor(color))
             context.draw(resolved, at: origin, anchor: .topLeading)
+        case .redaction:
+            // The live effect, during the drag and after: the model serves the patch rendered by the
+            // shared RedactionEffect math (the same pixels the export flattens), drawn at the canvas
+            // scale. `.none` interpolation keeps the cells crisp at any zoom.
+            if let (rect, patch) = model.redactionPatch(for: annotation) {
+                context.draw(Image(decorative: patch, scale: 1).interpolation(.none),
+                             in: canvasRect(rect))
+            } else if let fallback = annotation.shape.boundingRect
+                .intersection(CGRect(origin: .zero, size: transform.imagePixelSize))
+                .nonEmpty {
+                // Privacy fail-safe, mirroring the export: never show readable content as "hidden".
+                context.fill(Path(canvasRect(fallback)), with: .color(.black))
+            }
         }
     }
 
@@ -173,7 +187,7 @@ private struct AnnotationLayer: View {
 
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
         switch annotation.shape {
-        case .rectangle:
+        case .rectangle, .redaction:
             let rect = canvasRect(annotation.shape.boundingRect)
             // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
             context.stroke(Path(rect),
@@ -211,6 +225,10 @@ private struct AnnotationLayer: View {
                       width: imageRect.width * transform.scale,
                       height: imageRect.height * transform.scale)
     }
+}
+
+private extension CGRect {
+    var nonEmpty: CGRect? { isEmpty ? nil : self }
 }
 
 /// The on-canvas text field for an Editable Annotation's label (CONTEXT.md): a borderless, transparent

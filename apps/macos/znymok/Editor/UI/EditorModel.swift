@@ -77,6 +77,34 @@ final class EditorModel: ObservableObject {
         viewport.canvasResized(to: size)
     }
 
+    // MARK: - Manual Redaction preview
+
+    /// The original screenshot decoded once for `RedactionEffect` sampling — the base image never
+    /// changes (ADR 0008), so every redaction preview shares this one source and can never pick up
+    /// annotation pixels.
+    private lazy var redactionSource = RedactionEffect.Source(image: captured.cgImage)
+    private lazy var redactionCellSize = RedactionEffect.cellSize(
+        for: RedactionEffect.defaultStrength, displayScale: captured.metrics.scale)
+    /// Rendered patches keyed by annotation, reused until the redaction's rect changes — drag frames
+    /// recompute, while idle redraws (pan, zoom, selection) hit the cache.
+    private var redactionPatches: [Annotation.ID: (rect: CGRect, drawn: CGRect, patch: CGImage)] = [:]
+
+    /// The pixelated patch the canvas draws for a redaction — the live effect during the drag and the
+    /// committed look after, both rendered by the same pure math as the export flatten. Returns the
+    /// image-space rect actually covered (the redaction clamped to the screenshot) plus its bitmap,
+    /// or `nil` when the redaction lies wholly outside the image.
+    func redactionPatch(for annotation: Annotation) -> (rect: CGRect, image: CGImage)? {
+        guard case .redaction(let rect) = annotation.shape else { return nil }
+        if let cached = redactionPatches[annotation.id], cached.rect == rect {
+            return (cached.drawn, cached.patch)
+        }
+        guard let rendered = redactionSource?.patch(for: rect, cellSize: redactionCellSize) else {
+            return nil
+        }
+        redactionPatches[annotation.id] = (rect, rendered.rect, rendered.image)
+        return rendered
+    }
+
     // MARK: - Text editing
 
     var isEditingText: Bool { editor.isEditingText }

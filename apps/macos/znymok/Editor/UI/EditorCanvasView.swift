@@ -233,7 +233,7 @@ private struct InlineTextEditor: NSViewRepresentable {
     let onChange: (String, CGSize) -> Void
 
     func makeNSView(context: Context) -> NSTextField {
-        let field = NSTextField(string: text)
+        let field = FocusOnAppearTextField(string: text)
         field.isBordered = false
         field.drawsBackground = false
         field.focusRingType = .none
@@ -244,11 +244,6 @@ private struct InlineTextEditor: NSViewRepresentable {
         field.delegate = context.coordinator
         field.translatesAutoresizingMaskIntoConstraints = false
         apply(pointSize: pointSize, color: color, to: field)
-        // Focus once the field is in the window so the caret blinks immediately on placement.
-        DispatchQueue.main.async { [weak field] in
-            guard let field, let window = field.window else { return }
-            window.makeFirstResponder(field)
-        }
         return field
     }
 
@@ -273,6 +268,19 @@ private struct InlineTextEditor: NSViewRepresentable {
             guard let field = notification.object as? NSTextField else { return }
             onChange(field.stringValue, field.intrinsicContentSize)
         }
+    }
+}
+
+/// An empty borderless label field is invisible until its caret blinks, so the caret *is* the
+/// placement feedback. Claiming first responder the instant the field joins the window — rather than
+/// hopping through `DispatchQueue.main.async`, whose block can stall until the placing click is
+/// released while the run loop is in event-tracking mode — makes the field appear on the same gesture
+/// that placed it.
+private final class FocusOnAppearTextField: NSTextField {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        window?.makeFirstResponder(self)
     }
 }
 

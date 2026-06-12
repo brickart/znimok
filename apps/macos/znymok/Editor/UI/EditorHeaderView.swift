@@ -81,26 +81,118 @@ struct EditorHeaderView: View {
             .allowsHitTesting(false)
     }
 
-    /// The Contextual Modifiers slot contents for the engine's `contextualTool`. The locked design
-    /// (issue #45 prototype): labeled capsule chips opening preset-swatch popovers. Arrow and Text
-    /// show one "Color" chip; Rectangle labels it "Stroke" (its Fill chip arrives in Slice 4, as do
-    /// the Redaction mode/strength controls — that slot stays empty until then).
+    /// The Contextual Modifiers slot contents for the engine's `contextualTool` — the full
+    /// CONTEXT.md matrix in the locked chip design (issue #45 prototype): labeled capsule chips
+    /// opening preset popovers. Arrow shows color + stroke width; Rectangle stroke + fill + width;
+    /// Text color + size; Redaction mode + strength. Presets only — no numeric inputs.
     @ViewBuilder
     private var modifierSlot: some View {
         switch model.editor.contextualTool {
-        case .arrow, .text:
-            colorChip("Color")
+        case .arrow:
+            HStack(spacing: 6) { colorChip("Color"); widthChip }
         case .rectangle:
-            colorChip("Stroke")
-        case .select, .redaction, nil:
+            HStack(spacing: 6) { colorChip("Stroke"); fillChip; widthChip }
+        case .text:
+            HStack(spacing: 6) { colorChip("Color"); sizeChip }
+        case .redaction:
+            HStack(spacing: 6) { modeChip; strengthChip }
+        case .select, nil:
             EmptyView()
         }
     }
 
+    /// The style the chips display — the engine guarantees it exists whenever the slot is visible.
+    private var chipStyle: Annotation.Style { model.editor.contextualStyle ?? .default }
+
     private func colorChip(_ label: String) -> some View {
-        ColorChip(label: label,
-                  color: model.editor.contextualStyle?.strokeColor ?? .defaultAnnotation,
-                  onPick: { model.setStrokeColor($0) })
+        ModifierChip(label: label, help: "\(label): pick a color") {
+            ColorWell(color: chipStyle.strokeColor.color)
+        } popover: { dismiss in
+            SwatchGrid(current: chipStyle.strokeColor) { picked in
+                model.setStrokeColor(picked)
+                dismiss()
+            }
+            .padding(10)
+        }
+    }
+
+    private var fillChip: some View {
+        ModifierChip(label: "Fill", help: "Fill: pick a color or None") {
+            if let fill = chipStyle.fillColor {
+                ColorWell(color: fill.color)
+            } else {
+                NoneWell()
+            }
+        } popover: { dismiss in
+            VStack(alignment: .leading, spacing: 8) {
+                NoneRow(isCurrent: chipStyle.fillColor == nil) {
+                    model.setFillColor(nil)
+                    dismiss()
+                }
+                SwatchGrid(current: chipStyle.fillColor) { picked in
+                    model.setFillColor(picked)
+                    dismiss()
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private var widthChip: some View {
+        ModifierChip(label: "Width", help: "Width: pick a stroke width") {
+            WidthWell(width: chipStyle.strokeWidth)
+        } popover: { dismiss in
+            WidthPopover(current: chipStyle.strokeWidth) { picked in
+                model.setStrokeWidth(picked)
+                dismiss()
+            }
+        }
+    }
+
+    private var sizeChip: some View {
+        ModifierChip(label: "Size", help: "Size: pick a text size") {
+            Text(textSizes.first { $0.size == chipStyle.fontSize }?.name.prefix(1) ?? "M")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 15, height: 15)
+        } popover: { dismiss in
+            OptionPopover(options: textSizes.map { ($0.name, $0.size) },
+                          current: chipStyle.fontSize) { picked in
+                model.setFontSize(picked)
+                dismiss()
+            }
+        }
+    }
+
+    private var modeChip: some View {
+        ModifierChip(label: chipStyle.redactionMode == .pixelate ? "Pixelate" : "Blur",
+                     help: "Effect: Pixelate or Blur") {
+            Image(systemName: chipStyle.redactionMode == .pixelate
+                  ? "squareshape.split.3x3" : "drop")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.primary)
+        } popover: { dismiss in
+            OptionPopover(options: [("Pixelate", RedactionEffect.Mode.pixelate),
+                                    ("Blur", RedactionEffect.Mode.blur)],
+                          current: chipStyle.redactionMode) { picked in
+                model.setRedactionMode(picked)
+                dismiss()
+            }
+        }
+    }
+
+    private var strengthChip: some View {
+        let names: [(String, RedactionEffect.Strength)] =
+            [("Light", .light), ("Medium", .medium), ("Strong", .strong)]
+        return ModifierChip(label: names.first { $0.1 == chipStyle.redactionStrength }?.0 ?? "Strong",
+                            help: "Strength: how strongly content is hidden") {
+            EmptyView()
+        } popover: { dismiss in
+            OptionPopover(options: names, current: chipStyle.redactionStrength) { picked in
+                model.setRedactionStrength(picked)
+                dismiss()
+            }
+        }
     }
 
     /// Basic Zoom (CONTEXT.md): live percentage readout with step buttons either side and a menu for
@@ -198,22 +290,38 @@ private let presetColors: [(name: String, color: RGBAColor)] = [
     ("White", RGBAColor(red: 1, green: 1, blue: 1, alpha: 1))
 ]
 
-/// One labeled Contextual Modifier chip (the locked issue #45 design): color well + label +
-/// chevron in a capsule, opening the preset-swatch popover.
-private struct ColorChip: View {
+/// The discrete stroke-width steps (CONTEXT.md "Default Annotation Style": ultra-thin to wide, no
+/// numeric input), in image pixels — one control shared by Arrow and Rectangle.
+private let strokeWidths: [(name: String, width: CGFloat)] = [
+    ("Ultra-thin", 1),
+    ("Thin", 2),
+    ("Medium", 4),
+    ("Thick", 8),
+    ("Wide", 12)
+]
+
+/// The Text tool's S/M/L sizes in image pixels — Medium is the Default Annotation Style's 32.
+private let textSizes: [(name: String, size: CGFloat)] = [
+    ("Small", 22),
+    ("Medium", 32),
+    ("Large", 44)
+]
+
+/// One labeled Contextual Modifier chip (the locked issue #45 design): a small "well" view + label
+/// + chevron in a capsule, opening a preset popover. Presets only — no numeric inputs, no free
+/// pickers.
+private struct ModifierChip<Well: View, PopoverContent: View>: View {
     let label: String
-    let color: RGBAColor
-    let onPick: (RGBAColor) -> Void
+    let help: String
+    @ViewBuilder let well: () -> Well
+    @ViewBuilder let popover: (_ dismiss: @escaping () -> Void) -> PopoverContent
 
     @State private var isPresented = false
 
     var body: some View {
         Button { isPresented.toggle() } label: {
             HStack(spacing: 4) {
-                Circle()
-                    .fill(color.color)
-                    .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
-                    .frame(width: 15, height: 15)
+                well()
                 Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -224,19 +332,61 @@ private struct ColorChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(label): pick a color")
+        .help(help)
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            SwatchPopover(current: color) { picked in
-                onPick(picked)
-                isPresented = false
-            }
+            popover { isPresented = false }
         }
     }
 }
 
-/// The Color Swatches popover: two rows of preset wells, the current one ringed.
-private struct SwatchPopover: View {
-    let current: RGBAColor
+/// A chip well showing a picked color.
+private struct ColorWell: View {
+    let color: Color
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+            .frame(width: 15, height: 15)
+    }
+}
+
+/// A chip well for Rectangle Fill's None option: an empty well with the classic red slash.
+private struct NoneWell: View {
+    var body: some View {
+        Circle()
+            .fill(Color(nsColor: .windowBackgroundColor))
+            .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+            .overlay(slash)
+            .frame(width: 15, height: 15)
+    }
+
+    private var slash: some View {
+        Capsule()
+            .fill(Color(red: 0.9, green: 0.25, blue: 0.2))
+            .frame(width: 1.5, height: 12)
+            .rotationEffect(.degrees(45))
+    }
+}
+
+/// A chip well previewing the current stroke width as a horizontal line.
+private struct WidthWell: View {
+    let width: CGFloat
+
+    var body: some View {
+        Capsule()
+            .fill(Color.primary.opacity(0.75))
+            .frame(width: 14, height: lineHeight)
+            .frame(width: 15, height: 15)
+    }
+
+    /// Image-pixel widths squeezed into chip-sized line heights (1...7.5pt).
+    private var lineHeight: CGFloat { min(max(width * 0.6, 1), 7.5) }
+}
+
+/// The Color Swatches grid: two rows of preset wells, the current one ringed.
+private struct SwatchGrid: View {
+    let current: RGBAColor?
     let onPick: (RGBAColor) -> Void
 
     var body: some View {
@@ -249,7 +399,6 @@ private struct SwatchPopover: View {
                 }
             }
         }
-        .padding(10)
     }
 
     private func swatch(_ index: Int) -> some View {
@@ -264,6 +413,89 @@ private struct SwatchPopover: View {
         }
         .buttonStyle(.plain)
         .help(presetColors[index].name)
+    }
+}
+
+/// The Fill popover's None choice, above the swatch grid.
+private struct NoneRow: View {
+    let isCurrent: Bool
+    let onPick: () -> Void
+
+    var body: some View {
+        Button(action: onPick) {
+            HStack(spacing: 6) {
+                NoneWell()
+                Text("None").font(.system(size: 12))
+                Spacer(minLength: 0)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 10, weight: .semibold))
+                    .opacity(isCurrent ? 1 : 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A list popover of named preset choices, the current one checked.
+private struct OptionPopover<Value: Equatable>: View {
+    let options: [(name: String, value: Value)]
+    let current: Value
+    let onPick: (Value) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(options.indices, id: \.self) { index in
+                Button { onPick(options[index].value) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .opacity(current == options[index].value ? 1 : 0)
+                        Text(options[index].name).font(.system(size: 12))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(8)
+        .frame(minWidth: 110, alignment: .leading)
+    }
+}
+
+/// The stroke-width popover: each discrete step previewed as a line at its own thickness.
+private struct WidthPopover: View {
+    let current: CGFloat
+    let onPick: (CGFloat) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(strokeWidths.indices, id: \.self) { index in
+                let option = strokeWidths[index]
+                Button { onPick(option.width) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 10, weight: .semibold))
+                            .opacity(current == option.width ? 1 : 0)
+                        Capsule()
+                            .fill(Color.primary.opacity(0.75))
+                            .frame(width: 28, height: min(max(option.width * 0.6, 1), 7.5))
+                        Text(option.name).font(.system(size: 12))
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("\(option.name)")
+            }
+        }
+        .padding(8)
+        .frame(minWidth: 130, alignment: .leading)
     }
 }
 

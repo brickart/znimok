@@ -284,19 +284,57 @@ struct EditorState {
     /// default; with only a tool active it sets that tool's default so the next annotation adopts
     /// it. Undo later reverts the object but never this default.
     mutating func setStrokeColor(_ color: RGBAColor) {
+        applyStyle { $0.strokeColor = color }
+    }
+
+    /// Pick a stroke width (the discrete control shared by Arrow and Rectangle) — same last-used-wins
+    /// semantics as every style command.
+    mutating func setStrokeWidth(_ width: CGFloat) {
+        applyStyle { $0.strokeWidth = width }
+    }
+
+    /// Pick a text size (the Text tool's S/M/L choice).
+    mutating func setFontSize(_ size: CGFloat) {
+        applyStyle { $0.fontSize = size }
+    }
+
+    /// Pick a Rectangle Fill — `nil` is the None option, a real choice with the same last-used-wins
+    /// semantics as any color.
+    mutating func setFillColor(_ color: RGBAColor?) {
+        applyStyle { $0.fillColor = color }
+    }
+
+    /// Pick the Manual Redaction effect (Pixelate/Blur).
+    mutating func setRedactionMode(_ mode: RedactionEffect.Mode) {
+        applyStyle { $0.redactionMode = mode }
+    }
+
+    /// Pick the Manual Redaction hiding power (Light/Medium/Strong).
+    mutating func setRedactionStrength(_ strength: RedactionEffect.Strength) {
+        applyStyle { $0.redactionStrength = strength }
+    }
+
+    /// Apply one Contextual Modifiers pick — the shared last-used-wins semantics behind every style
+    /// command. With an object selected, the edit restyles that object (an undoable commit when it
+    /// actually changes) *and* becomes its tool's session default; with only a tool active it sets
+    /// that tool's default; with Select active and nothing selected the slot is empty, so a no-op.
+    private mutating func applyStyle(_ change: (inout Annotation.Style) -> Void) {
         if let selection, let index = annotations.firstIndex(where: { $0.id == selection }) {
             let owner = Self.tool(for: annotations[index].shape)
-            var style = styleDefaults.style(for: owner)
-            style.strokeColor = color
-            styleDefaults.set(style, for: owner)
-            if annotations[index].style.strokeColor != color {
-                annotations[index].style.strokeColor = color
+            var toolDefault = styleDefaults.style(for: owner)
+            change(&toolDefault)
+            styleDefaults.set(toolDefault, for: owner)
+
+            var restyled = annotations[index].style
+            change(&restyled)
+            if annotations[index].style != restyled {
+                annotations[index].style = restyled
                 commit()
             }
         } else if tool != .select {
-            var style = styleDefaults.style(for: tool)
-            style.strokeColor = color
-            styleDefaults.set(style, for: tool)
+            var toolDefault = styleDefaults.style(for: tool)
+            change(&toolDefault)
+            styleDefaults.set(toolDefault, for: tool)
         }
     }
 

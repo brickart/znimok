@@ -1,15 +1,16 @@
+import Accelerate
 import CoreGraphics
 import Foundation
 
-/// The pure effect math behind Manual Redaction (ADR 0008): strength → pixelation cell size in
-/// image pixels, and the cell-averaged patch sampled from the **original screenshot pixels** only —
-/// never the composited annotations. The canvas preview and the export flatten both render
-/// redactions through this one Core, so a "looked hidden on canvas, exported readable" mismatch is
-/// structurally impossible.
+/// The pure effect math behind Manual Redaction (ADR 0008): strength → pixelation cell size or
+/// blur radius in image pixels, and the effect patch sampled from the **original screenshot
+/// pixels** only — never the composited annotations. The canvas preview and the export flatten
+/// both render redactions through this one Core, so a "looked hidden on canvas, exported readable"
+/// mismatch is structurally impossible.
 enum RedactionEffect {
 
-    /// Discrete hiding power (CONTEXT.md "Manual Redaction"). Slice 2 ships the tool fixed at
-    /// `.strong`; the Contextual Modifier that exposes the choice arrives with the styling slices.
+    /// Discrete hiding power (CONTEXT.md "Manual Redaction"), exposed by the Strength Contextual
+    /// Modifier.
     enum Strength: CaseIterable, Equatable {
         case light, medium, strong
 
@@ -22,16 +23,34 @@ enum RedactionEffect {
             case .strong: return 16
             }
         }
+
+        /// The blur radius in display points — the Blur mode's measure of hiding power, converted
+        /// to image pixels by `blurRadius(for:displayScale:)`. Three box passes at this radius
+        /// approximate a Gaussian of roughly the same sigma, so even `.light` softens text into
+        /// illegibility and `.strong` destroys it.
+        var blurRadiusPoints: CGFloat {
+            switch self {
+            case .light: return 4
+            case .medium: return 8
+            case .strong: return 14
+            }
+        }
     }
 
     /// The hiding effect (CONTEXT.md "Manual Redaction"): Pixelate is the default because it
-    /// communicates stronger hiding; Blur is the softer contextual mode. The blur math and its
-    /// renderer arrive with the Slice 4 modifier controls — until then everything renders Pixelate.
+    /// communicates stronger hiding; Blur is the softer contextual mode.
     enum Mode: CaseIterable, Equatable {
         case pixelate, blur
     }
 
-    /// The fixed Slice-2 default: strong Pixelate.
+    /// One concrete effect choice — what a redaction's style boils down to for rendering. The
+    /// preview cache and the export flatten key their precomputed full-screenshot renders by it.
+    struct Variant: Hashable {
+        var mode: Mode
+        var strength: Strength
+    }
+
+    /// The default effect: strong Pixelate (CONTEXT.md "Manual Redaction").
     static let defaultStrength: Strength = .strong
 
     /// The pixelation cell size in **image pixels** for a capture at `displayScale`. Strength is
@@ -39,6 +58,12 @@ enum RedactionEffect {
     /// double the pixels per cell — so hiding power is equal across display densities.
     static func cellSize(for strength: Strength, displayScale: CGFloat) -> CGFloat {
         strength.cellPoints * max(displayScale, 1)
+    }
+
+    /// The blur radius in **image pixels** for a capture at `displayScale` — the same
+    /// density-aware contract as the pixelate cell.
+    static func blurRadius(for strength: Strength, displayScale: CGFloat) -> CGFloat {
+        strength.blurRadiusPoints * max(displayScale, 1)
     }
 
     /// The original screenshot decoded to raw pixels — built once per capture (the base image never
@@ -72,12 +97,26 @@ enum RedactionEffect {
             self.pixels = data
         }
 
+        /// The whole screenshot rendered through one effect Variant — the single entry point the
+        /// preview cache and the export flatten share, so a given (mode, strength) can only ever
+        /// produce one set of pixels.
+        func rendered(for variant: Variant, displayScale: CGFloat) -> Rendered? {
+            switch variant.mode {
+            case .pixelate:
+                return pixelated(cellSize: RedactionEffect.cellSize(for: variant.strength,
+                                                                    displayScale: displayScale))
+            case .blur:
+                return blurred(radius: RedactionEffect.blurRadius(for: variant.strength,
+                                                                  displayScale: displayScale))
+            }
+        }
+
         /// The whole screenshot pixelated in one pass: each cell of a grid anchored at the **image
         /// origin** is filled with the average of the original pixels under the whole cell. Because
         /// the grid hangs off the image (not any rect), a pixel's pixelated value never depends on
         /// where a redaction sits — so this is computed **once** and every patch is a crop of it,
         /// which is what keeps the live drag at O(1) per frame.
-        func pixelated(cellSize: CGFloat) -> Pixelated? {
+        func pixelated(cellSize: CGFloat) -> Rendered? {
             let cell = max(cellSize, 1)
             var output = [UInt8](repeating: 0, count: width * height * 4)
             let lastColumn = Int(floor(CGFloat(width - 1) / cell))
@@ -100,9 +139,50 @@ enum RedactionEffect {
                 }
             }
 
-            // The provider owns a copy of the bytes, so the image (and every crop of it) stays
-            // valid however long the canvas holds it.
-            guard let provider = CGDataProvider(data: Data(output) as CFData),
+            return makeRendered(from: output)
+        }
+
+        /// The whole screenshot blurred end to end: three box-average passes (≈ a Gaussian of
+        /// sigma ~radius) over the original pixels, edges extended so border content blurs into
+        /// itself rather than into black. Like `pixelated`, it is computed **once** per (mode,
+        /// strength) and every patch is a crop of it.
+        func blurred(radius: CGFloat) -> Rendered? {
+            // Clamp to the image so a strong blur on a tiny capture keeps a sane kernel.
+            let radius = max(min(Int(radius.rounded()), min(width, height)), 1)
+            let kernel = UInt32(2 * radius + 1) // box convolve requires an odd kernel edge
+            var scratch = pixels
+            var output = [UInt8](repeating: 0, count: pixels.count)
+
+            let converged: Bool = scratch.withUnsafeMutableBytes { a in
+                output.withUnsafeMutableBytes { b in
+                    var source = vImage_Buffer(data: a.baseAddress,
+                                               height: vImagePixelCount(height),
+                                               width: vImagePixelCount(width),
+                                               rowBytes: width * 4)
+                    var destination = vImage_Buffer(data: b.baseAddress,
+                                                    height: vImagePixelCount(height),
+                                                    width: vImagePixelCount(width),
+                                                    rowBytes: width * 4)
+                    for _ in 0..<3 {
+                        guard vImageBoxConvolve_ARGB8888(&source, &destination, nil, 0, 0,
+                                                         kernel, kernel, nil,
+                                                         vImage_Flags(kvImageEdgeExtend))
+                            == kvImageNoError else { return false }
+                        swap(&source, &destination)
+                    }
+                    return true
+                }
+            }
+            // Pass 1 lands in `output`, pass 2 back in `scratch`, pass 3 in `output` again.
+            guard converged else { return nil }
+            return makeRendered(from: output)
+        }
+
+        /// Wrap an RGBA8 buffer of this source's dimensions as a `Rendered`. The provider owns a
+        /// copy of the bytes, so the image (and every crop of it) stays valid however long the
+        /// canvas holds it.
+        private func makeRendered(from bytes: [UInt8]) -> Rendered? {
+            guard let provider = CGDataProvider(data: Data(bytes) as CFData),
                   let image = CGImage(
                     width: width, height: height,
                     bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
@@ -111,7 +191,7 @@ enum RedactionEffect {
                     provider: provider, decode: nil, shouldInterpolate: false,
                     intent: .defaultIntent
                   ) else { return nil }
-            return Pixelated(cellSize: cellSize, width: width, height: height, image: image)
+            return Rendered(width: width, height: height, image: image)
         }
 
         /// The pixelated patch covering `rect` — a one-shot convenience over `pixelated(cellSize:)`
@@ -159,15 +239,14 @@ enum RedactionEffect {
         }
     }
 
-    /// The screenshot pixelated end to end at one cell size — built once per capture by
-    /// `Source.pixelated(cellSize:)`, then cropped per redaction. The canvas preview crops it every
-    /// drag frame and the export flatten reuses the very same bitmap, so "looks hidden" and "is
-    /// hidden" are literally the same pixels (ADR 0008).
+    /// The screenshot rendered end to end through one effect Variant — built once per (mode,
+    /// strength) by `Source.rendered(for:displayScale:)`, then cropped per redaction. The canvas
+    /// preview crops it every drag frame and the export flatten reuses the very same bitmap, so
+    /// "looks hidden" and "is hidden" are literally the same pixels (ADR 0008).
     ///
     /// `@unchecked Sendable`: the stored `CGImage` is immutable and safe to read from any thread;
     /// the conformance lets the off-main build hand the result back to the main actor.
-    struct Pixelated: @unchecked Sendable {
-        let cellSize: CGFloat
+    struct Rendered: @unchecked Sendable {
         fileprivate let width: Int
         fileprivate let height: Int
         fileprivate let image: CGImage

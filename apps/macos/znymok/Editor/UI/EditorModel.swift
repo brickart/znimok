@@ -46,8 +46,11 @@ final class EditorModel: ObservableObject {
     func selectTool(_ tool: EditorState.Tool) {
         editor.selectTool(tool)
         // Start the preview build the moment the tool is picked — the select→drag gap dwarfs the
-        // build, so the live effect is ready before the first drag frame needs it.
-        if tool == .redaction { prepareRedactionPreview() }
+        // build, so the live effect is ready before the first drag frame needs it. The variant is
+        // the tool's session default: whatever the next redaction will actually use.
+        if tool == .redaction {
+            prepareRedactionPreview(for: editor.styleDefaults.style(for: .redaction).redactionVariant)
+        }
     }
     func pointerDown(at point: CGPoint, handleRadius: CGFloat) {
         editor.pointerDown(at: point, handleRadius: handleRadius)
@@ -62,9 +65,28 @@ final class EditorModel: ObservableObject {
     func undo() { editor.undo() }
     func redo() { editor.redo() }
 
-    /// Color Swatches pick from the Contextual Modifiers slot — recolors the selected object
-    /// and/or updates the tool's Session Style Default (last-used wins, in the engine).
+    /// Contextual Modifiers picks — each restyles the selected object and/or updates the tool's
+    /// Session Style Default (last-used wins, in the engine).
     func setStrokeColor(_ color: RGBAColor) { editor.setStrokeColor(color) }
+    func setStrokeWidth(_ width: CGFloat) { editor.setStrokeWidth(width) }
+    func setFontSize(_ size: CGFloat) { editor.setFontSize(size) }
+    func setFillColor(_ color: RGBAColor?) { editor.setFillColor(color) }
+
+    /// Mode/strength picks also prewarm the chosen variant's preview, so the canvas swaps from the
+    /// old effect to the new one as soon as the off-main render lands.
+    func setRedactionMode(_ mode: RedactionEffect.Mode) {
+        editor.setRedactionMode(mode)
+        prepareContextualRedactionPreview()
+    }
+    func setRedactionStrength(_ strength: RedactionEffect.Strength) {
+        editor.setRedactionStrength(strength)
+        prepareContextualRedactionPreview()
+    }
+
+    private func prepareContextualRedactionPreview() {
+        guard editor.contextualTool == .redaction, let style = editor.contextualStyle else { return }
+        prepareRedactionPreview(for: style.redactionVariant)
+    }
 
     // MARK: - Basic Zoom
 
@@ -88,72 +110,77 @@ final class EditorModel: ObservableObject {
 
     // MARK: - Manual Redaction preview
 
-    /// The whole screenshot pixelated once (the base image never changes, ADR 0008), built off the
-    /// main thread when the Blur tool is first selected. Every patch the canvas draws — including
-    /// each live drag frame — is an O(1) crop of the `ready` image, which is what keeps a
-    /// screen-sized redaction smooth on a Retina capture.
+    /// One whole-screenshot render per effect Variant in use (the base image never changes, ADR
+    /// 0008), built off the main thread. Every patch the canvas draws — including each live drag
+    /// frame — is an O(1) crop of a `ready` render, which is what keeps a screen-sized redaction
+    /// smooth on a Retina capture.
     enum RedactionPreview {
-        case idle
         case building
-        case ready(RedactionEffect.Pixelated)
-        /// The screenshot couldn't be decoded — the canvas falls back to the solid privacy fill,
-        /// unlike `building`, which is a sub-second wait the canvas marks with a dashed outline.
+        case ready(RedactionEffect.Rendered)
+        /// The screenshot couldn't be decoded or rendered — the canvas falls back to the solid
+        /// privacy fill, unlike `building`, which is a sub-second wait marked by a dashed outline.
         case failed
     }
 
-    @Published private(set) var redactionPreview: RedactionPreview = .idle
-    /// Retained for the styling slices: a strength change rebuilds the pixelation from this decode
-    /// instead of paying the full-image decode again.
+    /// Keyed by effect Variant; a variant absent from the dictionary was never requested.
+    @Published private(set) var redactionPreviews: [RedactionEffect.Variant: RedactionPreview] = [:]
+    /// The one decode of the original screenshot, shared by every variant render so a mode or
+    /// strength change pays only the effect pass, never the full-image decode again.
     private var redactionSource: RedactionEffect.Source?
 
-    var redactionPreviewFailed: Bool {
-        if case .failed = redactionPreview { return true }
+    func redactionPreviewFailed(for annotation: Annotation) -> Bool {
+        if case .failed = redactionPreviews[annotation.style.redactionVariant] { return true }
         return false
     }
 
-    /// The built preview, handed to export so Copy/Save crop the exact bitmap the canvas drew.
-    private var readyRedactionPreview: RedactionEffect.Pixelated? {
-        if case .ready(let pixelated) = redactionPreview { return pixelated }
-        return nil
+    /// The built renders, handed to export so Copy/Save crop the exact bitmaps the canvas drew.
+    private var readyRedactionPreviews: [RedactionEffect.Variant: RedactionEffect.Rendered] {
+        redactionPreviews.compactMapValues {
+            if case .ready(let rendered) = $0 { return rendered }
+            return nil
+        }
     }
 
-    /// The pixelated patch the canvas draws for a redaction — the live effect during the drag and the
-    /// committed look after, cropped from the same precomputed image the export flatten reuses.
+    /// The effect patch the canvas draws for a redaction — the live effect during the drag and the
+    /// committed look after, cropped from the same per-variant render the export flatten reuses.
     /// Returns the image-space rect actually covered (the redaction clamped to the screenshot) plus
-    /// its bitmap, or `nil` when the redaction lies wholly outside the image or the preview isn't
+    /// its bitmap, or `nil` when the redaction lies wholly outside the image or its variant isn't
     /// ready yet (the canvas then draws the state-appropriate fallback).
     func redactionPatch(for annotation: Annotation) -> (rect: CGRect, image: CGImage)? {
         guard case .redaction(let rect) = annotation.shape else { return nil }
-        switch redactionPreview {
-        case .ready(let pixelated):
-            return pixelated.patch(for: rect)
-        case .idle:
-            // A redaction reached the canvas without the tool ever being selected (redo, programmatic
-            // state) — kick the build now, deferred a tick because this is called mid-render.
-            Task { @MainActor [weak self] in self?.prepareRedactionPreview() }
+        let variant = annotation.style.redactionVariant
+        switch redactionPreviews[variant] {
+        case .ready(let rendered):
+            return rendered.patch(for: rect)
+        case nil:
+            // A redaction with this variant reached the canvas without it ever being requested
+            // (undo/redo, restyle) — kick the build now, deferred a tick because this is called
+            // mid-render.
+            Task { @MainActor [weak self] in self?.prepareRedactionPreview(for: variant) }
             return nil
         case .building, .failed:
             return nil
         }
     }
 
-    private func prepareRedactionPreview() {
-        guard case .idle = redactionPreview else { return }
-        redactionPreview = .building
+    private func prepareRedactionPreview(for variant: RedactionEffect.Variant) {
+        guard redactionPreviews[variant] == nil else { return }
+        redactionPreviews[variant] = .building
         let image = captured.cgImage
-        let cellSize = RedactionEffect.cellSize(for: RedactionEffect.defaultStrength,
-                                                displayScale: captured.metrics.scale)
+        let displayScale = captured.metrics.scale
+        let decoded = redactionSource
         Task.detached(priority: .userInitiated) { [weak self] in
-            let source = RedactionEffect.Source(image: image)
-            let pixelated = source?.pixelated(cellSize: cellSize)
-            await self?.finishRedactionPreview(source: source, pixelated: pixelated)
+            let source = decoded ?? RedactionEffect.Source(image: image)
+            let rendered = source?.rendered(for: variant, displayScale: displayScale)
+            await self?.finishRedactionPreview(for: variant, source: source, rendered: rendered)
         }
     }
 
-    private func finishRedactionPreview(source: RedactionEffect.Source?,
-                                        pixelated: RedactionEffect.Pixelated?) {
+    private func finishRedactionPreview(for variant: RedactionEffect.Variant,
+                                        source: RedactionEffect.Source?,
+                                        rendered: RedactionEffect.Rendered?) {
         redactionSource = source
-        redactionPreview = pixelated.map(RedactionPreview.ready) ?? .failed
+        redactionPreviews[variant] = rendered.map(RedactionPreview.ready) ?? .failed
     }
 
     // MARK: - Text editing
@@ -173,7 +200,7 @@ final class EditorModel: ObservableObject {
     /// the selection, and leaves the editor open with a subtle confirmation.
     func copyImage() {
         export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations,
-                                                      redactions: readyRedactionPreview))
+                                                      redactions: readyRedactionPreviews))
         flash("Copied")
     }
 
@@ -182,7 +209,7 @@ final class EditorModel: ObservableObject {
     func savePNG() {
         let suggestedName = ExportFilename.png(for: Date())
         let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
-                                          redactions: readyRedactionPreview)
+                                          redactions: readyRedactionPreviews)
         export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }
             self?.flash("Saved")

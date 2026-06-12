@@ -120,6 +120,50 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(pixel(of: annotated, x: 60, y: 40), pixel(of: plain, x: 60, y: 40))
     }
 
+    func testFlattenRendersTheAnnotationsOwnStrokeWidth() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        var style = Annotation.Style.default
+        style.strokeWidth = 12
+        let wide = Annotation(id: Annotation.ID(),
+                              shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                              style: style)
+        let medium = Annotation(id: Annotation.ID(),
+                                shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                                style: .default) // width 4
+
+        let wideOutput = EditorFlatten.flatten(captured, annotations: [wide])
+        let mediumOutput = EditorFlatten.flatten(captured, annotations: [medium])
+
+        // 5px inside the left edge: within a 12-wide stroke centered on x=20, outside a 4-wide one.
+        assertPixel(pixel(of: wideOutput, x: 25, y: 40),
+                    isApproximately: [255, 100, 80, 255]) // the orange-red stroke landed there
+        XCTAssertEqual(pixel(of: mediumOutput, x: 25, y: 40),
+                       pixel(of: EditorFlatten.flatten(captured), x: 25, y: 40))
+    }
+
+    func testFlattenRendersTheLabelsOwnTextSize() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        var small = Annotation.Style.default
+        small.fontSize = 22
+        var large = Annotation.Style.default
+        large.fontSize = 44
+        let box = CGRect(x: 10, y: 10, width: 160, height: 60)
+
+        let plain = pixels(of: EditorFlatten.flatten(captured))
+        let smallDiff = differingBytes(pixels(of: EditorFlatten.flatten(
+            captured, annotations: [Annotation(id: Annotation.ID(),
+                                               shape: .text(box, string: "Hello"), style: small)])),
+                                       from: plain)
+        let largeDiff = differingBytes(pixels(of: EditorFlatten.flatten(
+            captured, annotations: [Annotation(id: Annotation.ID(),
+                                               shape: .text(box, string: "Hello"), style: large)])),
+                                       from: plain)
+
+        // A larger size paints more glyph pixels — the style actually drives the exported label.
+        XCTAssertGreaterThan(largeDiff, smallDiff)
+        XCTAssertGreaterThan(smallDiff, 0)
+    }
+
     // MARK: - Manual Redaction (ADR 0008)
 
     func testRedactionPixelatesItsRegionInTheExport() {
@@ -176,17 +220,7 @@ final class EditorFlattenTests: XCTestCase {
         let cellSize = RedactionEffect.cellSize(for: RedactionEffect.defaultStrength, displayScale: 2)
         let patch = RedactionEffect.Source(image: captured.cgImage)!.patch(for: rect, cellSize: cellSize)!
 
-        let exportedPixels = pixels(of: exported)
-        let patchPixels = pixels(of: patch.image)
-        for y in 0..<Int(patch.rect.height) {
-            for x in 0..<Int(patch.rect.width) {
-                let exportedOffset = ((y + Int(patch.rect.minY)) * 64 + x + Int(patch.rect.minX)) * 4
-                let patchOffset = (y * patch.image.width + x) * 4
-                XCTAssertEqual(Array(exportedPixels[exportedOffset..<exportedOffset + 4]),
-                               Array(patchPixels[patchOffset..<patchOffset + 4]),
-                               "redacted pixel (\(x), \(y)) differs between export and RedactionEffect")
-            }
-        }
+        assertRegion(of: exported, matches: patch)
     }
 
     func testRedactedCellsAreUniformInTheExportSoNothingIsRecoverable() {
@@ -207,25 +241,92 @@ final class EditorFlattenTests: XCTestCase {
         }
     }
 
-    func testFlattenWithAPrebuiltPixelatedIsByteIdenticalToTheStandalonePath() {
-        // The editor hands its already-built preview to flatten so Copy/Save reuse the exact bitmap
-        // the canvas drew; supplying it must change nothing about the output.
+    func testFlattenWithAPrebuiltRenderIsByteIdenticalToTheStandalonePath() {
+        // The editor hands its already-built previews to flatten so Copy/Save reuse the exact
+        // bitmaps the canvas drew; supplying them must change nothing about the output.
         let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 2)
         let annotations = [redaction(CGRect(x: 8, y: 8, width: 40, height: 40))]
-        let cellSize = RedactionEffect.cellSize(for: RedactionEffect.defaultStrength, displayScale: 2)
-        let prebuilt = RedactionEffect.Source(image: captured.cgImage)!.pixelated(cellSize: cellSize)!
+        let variant = RedactionEffect.Variant(mode: .pixelate, strength: .strong)
+        let prebuilt = RedactionEffect.Source(image: captured.cgImage)!
+            .rendered(for: variant, displayScale: 2)!
 
         let withPrebuilt = EditorFlatten.flatten(captured, annotations: annotations,
-                                                 redactions: prebuilt)
+                                                 redactions: [variant: prebuilt])
         let standalone = EditorFlatten.flatten(captured, annotations: annotations)
 
         XCTAssertEqual(pixels(of: withPrebuilt), pixels(of: standalone))
     }
 
+    // MARK: - Redaction mode & strength (Layer 4 Slice 4)
+
+    func testBlurRedactionExportsExactlyTheSharedBlurMath() {
+        // Blur's "hides in export exactly as previewed" guarantee: the flattened region is
+        // byte-identical to RedactionEffect's own blur render — the same crop the canvas draws.
+        let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 2)
+        let rect = CGRect(x: 4, y: 4, width: 40, height: 24)
+        let variant = RedactionEffect.Variant(mode: .blur, strength: .medium)
+
+        let exported = EditorFlatten.flatten(
+            captured, annotations: [redaction(rect, mode: .blur, strength: .medium)])
+        let patch = RedactionEffect.Source(image: captured.cgImage)!
+            .rendered(for: variant, displayScale: 2)!.patch(for: rect)!
+
+        assertRegion(of: exported, matches: patch)
+    }
+
+    func testEachRedactionExportsThroughItsOwnModeAndStrength() {
+        // Two redactions with different variants in one export: each region must match its own
+        // effect math — per-annotation styles, not one shared default.
+        let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 1)
+        let lightRect = CGRect(x: 0, y: 0, width: 24, height: 24)
+        let blurRect = CGRect(x: 32, y: 32, width: 24, height: 24)
+        let source = RedactionEffect.Source(image: captured.cgImage)!
+
+        let exported = EditorFlatten.flatten(captured, annotations: [
+            redaction(lightRect, mode: .pixelate, strength: .light),
+            redaction(blurRect, mode: .blur, strength: .strong)
+        ])
+
+        assertRegion(of: exported,
+                     matches: source.rendered(for: .init(mode: .pixelate, strength: .light),
+                                              displayScale: 1)!.patch(for: lightRect)!)
+        assertRegion(of: exported,
+                     matches: source.rendered(for: .init(mode: .blur, strength: .strong),
+                                              displayScale: 1)!.patch(for: blurRect)!)
+    }
+
     // MARK: - Helpers
 
-    private func redaction(_ rect: CGRect) -> Annotation {
-        Annotation(id: Annotation.ID(), shape: .redaction(rect), style: .default)
+    private func redaction(_ rect: CGRect,
+                           mode: RedactionEffect.Mode = .pixelate,
+                           strength: RedactionEffect.Strength = .strong) -> Annotation {
+        var style = Annotation.Style.default
+        style.redactionMode = mode
+        style.redactionStrength = strength
+        return Annotation(id: Annotation.ID(), shape: .redaction(rect), style: style)
+    }
+
+    /// Asserts the exported image is byte-identical to an effect patch over the patch's rect.
+    private func assertRegion(of exported: CGImage, matches patch: (rect: CGRect, image: CGImage),
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let exportedPixels = pixels(of: exported)
+        let patchPixels = pixels(of: patch.image)
+        for y in 0..<Int(patch.rect.height) {
+            for x in 0..<Int(patch.rect.width) {
+                let exportedOffset = ((y + Int(patch.rect.minY)) * exported.width
+                                      + x + Int(patch.rect.minX)) * 4
+                let patchOffset = (y * patch.image.width + x) * 4
+                XCTAssertEqual(Array(exportedPixels[exportedOffset..<exportedOffset + 4]),
+                               Array(patchPixels[patchOffset..<patchOffset + 4]),
+                               "redacted pixel (\(x), \(y)) differs between export and RedactionEffect",
+                               file: file, line: line)
+            }
+        }
+    }
+
+    /// The count of bytes where two equally-sized pixel buffers disagree.
+    private func differingBytes(_ a: [UInt8], from b: [UInt8]) -> Int {
+        zip(a, b).filter { $0 != $1 }.count
     }
 
     /// A capture with 1px alternating stripes — high-frequency content that any sampling or

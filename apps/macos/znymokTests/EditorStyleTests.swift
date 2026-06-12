@@ -133,6 +133,221 @@ final class EditorStyleTests: XCTestCase {
         XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, .defaultAnnotation)
     }
 
+    // MARK: - Stroke width (one control shared by Arrow and Rectangle)
+
+    func testPickingAWidthWithAToolActiveStylesNewAnnotations() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        editor.setStrokeWidth(8)
+        drawArrow(&editor, from: .zero, to: CGPoint(x: 60, y: 0))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth, 8)
+    }
+
+    func testPickingAWidthWithAToolActiveIsNotAnUndoableEdit() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+
+        editor.setStrokeWidth(2)
+
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testChangingASelectedObjectsWidthUpdatesItAndItsToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        editor.selectTool(.select)
+        click(&editor, at: CGPoint(x: 25, y: 25))
+
+        editor.setStrokeWidth(12)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth, 12)
+        XCTAssertEqual(editor.styleDefaults.style(for: .rectangle).strokeWidth, 12)
+    }
+
+    func testWidthEditOnASelectionIsUndoableButNeverRewindsTheDefault() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        editor.setStrokeWidth(12) // the just-drawn rectangle is still selected
+
+        editor.undo()
+
+        XCTAssertEqual(editor.annotations.first?.style.strokeWidth,
+                       Annotation.Style.default.strokeWidth)
+        XCTAssertEqual(editor.styleDefaults.style(for: .rectangle).strokeWidth, 12)
+    }
+
+    func testArrowAndRectangleKeepTheirOwnWidthDefaults() {
+        // The control is shared (same discrete steps), the session default is not — each tool
+        // keeps its own (CONTEXT.md "Session Style Defaults").
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+        editor.setStrokeWidth(1)
+
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth,
+                       Annotation.Style.default.strokeWidth)
+    }
+
+    func testRepickingTheSameWidthOnASelectionDoesNotStackHistory() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setStrokeWidth(8)
+        editor.setStrokeWidth(8)
+        editor.undo()
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth,
+                       Annotation.Style.default.strokeWidth)
+    }
+
+    // MARK: - Text size (S/M/L)
+
+    func testPickingATextSizeWithTheTextToolStylesNewLabels() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.setFontSize(44)
+
+        editor.pointerDown(at: CGPoint(x: 10, y: 10)) // Text places by click and starts editing
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fontSize, 44)
+    }
+
+    func testResizingASelectedLabelUpdatesItAndTheTextToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hello", box: CGRect(x: 10, y: 10, width: 80, height: 40))
+        editor.commitTextEditing() // committed label stays selected
+
+        editor.setFontSize(22)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fontSize, 22)
+        XCTAssertEqual(editor.styleDefaults.style(for: .text).fontSize, 22)
+    }
+
+    func testTextSizeEditOnASelectionIsUndoableButNeverRewindsTheDefault() {
+        var editor = EditorState()
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.updateEditingText("Hello", box: CGRect(x: 10, y: 10, width: 80, height: 40))
+        editor.commitTextEditing()
+        editor.setFontSize(22)
+
+        editor.undo()
+
+        XCTAssertEqual(editor.annotations.first?.style.fontSize,
+                       Annotation.Style.default.fontSize)
+        XCTAssertEqual(editor.styleDefaults.style(for: .text).fontSize, 22)
+    }
+
+    // MARK: - Rectangle Fill (None plus swatches)
+
+    func testPickingAFillWithTheRectangleToolStylesNewRectangles() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        editor.setFillColor(green)
+
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, green)
+    }
+
+    func testFillingASelectedRectangleUpdatesItAndTheToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setFillColor(blue)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, blue)
+        XCTAssertEqual(editor.styleDefaults.style(for: .rectangle).fillColor, blue)
+    }
+
+    func testFillBackToNoneIsAnUndoableEditAndBecomesTheDefault() {
+        // None is a real choice, not an absence: picking it restyles the object (undoable) and the
+        // Rectangle tool's next boxes are unfilled again.
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        editor.setFillColor(blue)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setFillColor(nil)
+
+        XCTAssertNil(editor.selectedAnnotation?.style.fillColor)
+        XCTAssertNil(editor.styleDefaults.style(for: .rectangle).fillColor)
+        editor.undo()
+        XCTAssertEqual(editor.annotations.first?.style.fillColor, blue)
+        XCTAssertNil(editor.styleDefaults.style(for: .rectangle).fillColor)
+    }
+
+    func testRepickingTheSameFillOnASelectionDoesNotStackHistory() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setFillColor(green)
+        editor.setFillColor(green)
+        editor.undo()
+
+        XCTAssertNil(editor.selectedAnnotation?.style.fillColor)
+    }
+
+    // MARK: - Redaction mode & strength
+
+    func testPickingBlurModeWithTheRedactionToolStylesNewRedactions() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        editor.setRedactionMode(.blur)
+
+        drawRedaction(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.redactionMode, .blur)
+    }
+
+    func testPickingAStrengthWithTheRedactionToolStylesNewRedactions() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        editor.setRedactionStrength(.light)
+
+        drawRedaction(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.redactionStrength, .light)
+    }
+
+    func testChangingASelectedRedactionsModeUpdatesItAndTheToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRedaction(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setRedactionMode(.blur)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.redactionMode, .blur)
+        XCTAssertEqual(editor.styleDefaults.style(for: .redaction).redactionMode, .blur)
+    }
+
+    func testModeAndStrengthEditsAreUndoableButNeverRewindTheDefaults() {
+        var editor = EditorState()
+        editor.selectTool(.redaction)
+        drawRedaction(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        editor.setRedactionMode(.blur)
+        editor.setRedactionStrength(.light)
+
+        editor.undo() // reverts the strength edit
+        editor.undo() // reverts the mode edit
+
+        XCTAssertEqual(editor.annotations.first?.style.redactionMode, .pixelate)
+        XCTAssertEqual(editor.annotations.first?.style.redactionStrength, .strong)
+        XCTAssertEqual(editor.styleDefaults.style(for: .redaction).redactionMode, .blur)
+        XCTAssertEqual(editor.styleDefaults.style(for: .redaction).redactionStrength, .light)
+    }
+
     // MARK: - Style model (full Layer 4 modifier matrix)
 
     func testTheStyleModelCarriesTheFullModifierMatrix() {
@@ -205,6 +420,12 @@ final class EditorStyleTests: XCTestCase {
     }
 
     private func drawArrow(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    private func drawRedaction(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)

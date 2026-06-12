@@ -263,6 +263,14 @@ struct EditorState {
 
     // MARK: - Style commands (Session Style Defaults)
 
+    /// The tool whose modifiers the Contextual Modifiers slot shows: the selected object's tool
+    /// when something is selected (whatever tool is active), else the active tool — and `nil` with
+    /// Select active and nothing selected, when the slot is empty.
+    var contextualTool: Tool? {
+        if let selected = selectedAnnotation { return Self.tool(for: selected.shape) }
+        return tool == .select ? nil : tool
+    }
+
     /// The style the Contextual Modifiers slot displays and edits: the selected object's style when
     /// something is selected, else the active tool's session default — and `nil` with Select active
     /// and nothing selected, when the slot is empty so controls always visibly act on something.

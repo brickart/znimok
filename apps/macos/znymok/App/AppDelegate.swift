@@ -26,11 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                              category: "MenuBar")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        #if DEBUG
-        // Throwaway HITL prototype (issue #45): ZNYMOK_PROTOTYPE=modifier-slot takes over the
-        // launch with the Contextual Modifier slot variants instead of starting the real app.
-        if PrototypeModifierSlot.launchIfRequested() { return }
-        #endif
         coordinator.start()
         installStatusItem()
         observeWindowChanges()

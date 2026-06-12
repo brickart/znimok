@@ -172,6 +172,30 @@ final class EditorStyleTests: XCTestCase {
         XCTAssertNil(editor.contextualStyle)
     }
 
+    func testContextualToolIsTheSelectedObjectsToolWhateverToolIsActive() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        editor.selectTool(.select)
+        click(&editor, at: CGPoint(x: 25, y: 25))
+
+        XCTAssertEqual(editor.contextualTool, .rectangle)
+    }
+
+    func testContextualToolIsTheActiveToolWhenNothingIsSelected() {
+        var editor = EditorState()
+        editor.selectTool(.arrow)
+
+        XCTAssertEqual(editor.contextualTool, .arrow)
+    }
+
+    func testContextualToolIsNilWithSelectActiveAndNothingSelected() {
+        var editor = EditorState()
+        editor.selectTool(.select)
+
+        XCTAssertNil(editor.contextualTool)
+    }
+
     // MARK: - Helpers
 
     private func drawRectangle(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {

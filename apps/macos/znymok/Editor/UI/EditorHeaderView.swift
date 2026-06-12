@@ -34,13 +34,12 @@ struct EditorHeaderView: View {
 
             Spacer(minLength: 12)
 
-            // Contextual-style placeholder — Layer 4 fills this with the real styling controls.
-            Circle()
-                .fill(Color.editorAccent)
-                .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 1))
-                .frame(width: 15, height: 15)
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
+            // Contextual Modifiers (CONTEXT.md): one fixed slot whose contents swap with the
+            // active tool or selected object — empty with Select active and nothing selected. The
+            // frame is frozen at the fullest eventual content (Slice 4 adds fill, width, size,
+            // redaction controls) so the surrounding header never reflows as contents swap.
+            modifierSlot
+                .frame(width: 240, height: 28, alignment: .trailing)
 
             zoomControls
 
@@ -80,6 +79,28 @@ struct EditorHeaderView: View {
             .fill(Color(nsColor: .separatorColor))
             .frame(width: 1, height: 18)
             .allowsHitTesting(false)
+    }
+
+    /// The Contextual Modifiers slot contents for the engine's `contextualTool`. The locked design
+    /// (issue #45 prototype): labeled capsule chips opening preset-swatch popovers. Arrow and Text
+    /// show one "Color" chip; Rectangle labels it "Stroke" (its Fill chip arrives in Slice 4, as do
+    /// the Redaction mode/strength controls — that slot stays empty until then).
+    @ViewBuilder
+    private var modifierSlot: some View {
+        switch model.editor.contextualTool {
+        case .arrow, .text:
+            colorChip("Color")
+        case .rectangle:
+            colorChip("Stroke")
+        case .select, .redaction, nil:
+            EmptyView()
+        }
+    }
+
+    private func colorChip(_ label: String) -> some View {
+        ColorChip(label: label,
+                  color: model.editor.contextualStyle?.strokeColor ?? .defaultAnnotation,
+                  onPick: { model.setStrokeColor($0) })
     }
 
     /// Basic Zoom (CONTEXT.md): live percentage readout with step buttons either side and a menu for
@@ -161,6 +182,88 @@ private struct ToolButton: View {
         if isSelected { return Color.editorAccent.opacity(0.14) }
         if isHovering { return Color.primary.opacity(0.07) }
         return .clear
+    }
+}
+
+/// The Color Swatches presets (CONTEXT.md): compact preset swatches only — no full color picker,
+/// no hex input — led by the Default Annotation Style orange-red.
+private let presetColors: [(name: String, color: RGBAColor)] = [
+    ("Orange-red", .defaultAnnotation),
+    ("Yellow", RGBAColor(red: 0.98, green: 0.79, blue: 0.10, alpha: 1)),
+    ("Green", RGBAColor(red: 0.22, green: 0.72, blue: 0.32, alpha: 1)),
+    ("Blue", RGBAColor(red: 0.16, green: 0.48, blue: 0.95, alpha: 1)),
+    ("Purple", RGBAColor(red: 0.58, green: 0.32, blue: 0.89, alpha: 1)),
+    ("Pink", RGBAColor(red: 0.95, green: 0.32, blue: 0.62, alpha: 1)),
+    ("Black", RGBAColor(red: 0.12, green: 0.12, blue: 0.12, alpha: 1)),
+    ("White", RGBAColor(red: 1, green: 1, blue: 1, alpha: 1))
+]
+
+/// One labeled Contextual Modifier chip (the locked issue #45 design): color well + label +
+/// chevron in a capsule, opening the preset-swatch popover.
+private struct ColorChip: View {
+    let label: String
+    let color: RGBAColor
+    let onPick: (RGBAColor) -> Void
+
+    @State private var isPresented = false
+
+    var body: some View {
+        Button { isPresented.toggle() } label: {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(color.color)
+                    .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+                    .frame(width: 15, height: 15)
+                Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("\(label): pick a color")
+        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+            SwatchPopover(current: color) { picked in
+                onPick(picked)
+                isPresented = false
+            }
+        }
+    }
+}
+
+/// The Color Swatches popover: two rows of preset wells, the current one ringed.
+private struct SwatchPopover: View {
+    let current: RGBAColor
+    let onPick: (RGBAColor) -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach([Array(0..<4), Array(4..<8)], id: \.first) { row in
+                HStack(spacing: 8) {
+                    ForEach(row, id: \.self) { index in
+                        swatch(index)
+                    }
+                }
+            }
+        }
+        .padding(10)
+    }
+
+    private func swatch(_ index: Int) -> some View {
+        Button { onPick(presetColors[index].color) } label: {
+            Circle()
+                .fill(presetColors[index].color.color)
+                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+                .frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(Color.accentColor,
+                                               lineWidth: current == presetColors[index].color ? 2 : 0)
+                    .padding(-3))
+        }
+        .buttonStyle(.plain)
+        .help(presetColors[index].name)
     }
 }
 

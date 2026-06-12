@@ -31,6 +31,98 @@ final class RedactionEffectTests: XCTestCase {
         XCTAssertEqual(RedactionEffect.defaultStrength, .strong)
     }
 
+    func testStrongerStrengthMapsToLargerBlurRadius() {
+        let light = RedactionEffect.blurRadius(for: .light, displayScale: 1)
+        let medium = RedactionEffect.blurRadius(for: .medium, displayScale: 1)
+        let strong = RedactionEffect.blurRadius(for: .strong, displayScale: 1)
+
+        XCTAssertLessThan(light, medium)
+        XCTAssertLessThan(medium, strong)
+    }
+
+    func testBlurRadiusIsDensityAware() {
+        // Same contract as the pixelate cell: defined in image pixels but scaled by the capture's
+        // backing density, so blur hides text equally on Retina and non-Retina captures.
+        for strength in RedactionEffect.Strength.allCases {
+            XCTAssertEqual(RedactionEffect.blurRadius(for: strength, displayScale: 2),
+                           RedactionEffect.blurRadius(for: strength, displayScale: 1) * 2)
+        }
+    }
+
+    // MARK: - Blur
+
+    func testBlurredUniformContentStaysItsOwnColor() {
+        let source = makeSource(width: 16, height: 16) { _, _ in Gray(value: 200) }
+
+        let patch = source.blurred(radius: 4)!.patch(for: CGRect(x: 0, y: 0, width: 16, height: 16))!
+        let pixels = rgba(of: patch.image)
+
+        XCTAssertTrue(pixels.enumerated().allSatisfy { index, byte in
+            index % 4 == 3 ? byte == 255 : byte == 200
+        })
+    }
+
+    func testBlurDestroysHighFrequencyContrast() {
+        // 1px black/white stripes are the sharpest content there is; after the blur no pixel may
+        // stay anywhere near pure black or white — that contrast loss is what hides text.
+        let source = makeSource(width: 32, height: 32) { x, _ in x.isMultiple(of: 2) ? .black : .white }
+
+        let patch = source.blurred(radius: 4)!.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!
+        let pixels = rgba(of: patch.image)
+
+        for (index, byte) in pixels.enumerated() where index % 4 != 3 {
+            XCTAssertTrue((64...192).contains(byte),
+                          "channel \(index % 4) at pixel \(index / 4) kept its contrast: \(byte)")
+        }
+    }
+
+    func testStrongerBlurSpreadsAPointFurther() {
+        // One white pixel on black: the wider the blur, the lower its surviving peak — strength
+        // changes must be visibly monotonic.
+        let source = makeSource(width: 33, height: 33) { x, y in
+            x == 16 && y == 16 ? .white : .black
+        }
+
+        let peaks: [UInt8] = [2, 4, 8].map { radius in
+            let patch = source.blurred(radius: CGFloat(radius))!
+                .patch(for: CGRect(x: 16, y: 16, width: 1, height: 1))!
+            return rgba(of: patch.image)[0]
+        }
+
+        XCTAssertGreaterThan(peaks[0], peaks[1])
+        XCTAssertGreaterThan(peaks[1], peaks[2])
+    }
+
+    // MARK: - Variant dispatch (the one entry point preview and export share)
+
+    func testRenderedForAPixelateVariantMatchesThePixelatePath() {
+        let source = makeSource(width: 32, height: 32) { x, y in
+            Gray(value: UInt8((x * 37 + y * 91) % 256))
+        }
+        let variant = RedactionEffect.Variant(mode: .pixelate, strength: .medium)
+
+        let rendered = source.rendered(for: variant, displayScale: 2)!
+        let pixelated = source.pixelated(
+            cellSize: RedactionEffect.cellSize(for: .medium, displayScale: 2))!
+
+        XCTAssertEqual(rgba(of: rendered.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!.image),
+                       rgba(of: pixelated.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!.image))
+    }
+
+    func testRenderedForABlurVariantMatchesTheBlurPath() {
+        let source = makeSource(width: 32, height: 32) { x, y in
+            Gray(value: UInt8((x * 37 + y * 91) % 256))
+        }
+        let variant = RedactionEffect.Variant(mode: .blur, strength: .light)
+
+        let rendered = source.rendered(for: variant, displayScale: 2)!
+        let blurred = source.blurred(
+            radius: RedactionEffect.blurRadius(for: .light, displayScale: 2))!
+
+        XCTAssertEqual(rgba(of: rendered.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!.image),
+                       rgba(of: blurred.patch(for: CGRect(x: 0, y: 0, width: 32, height: 32))!.image))
+    }
+
     // MARK: - Patch geometry
 
     func testPatchCoversExactlyTheRequestedRect() {

@@ -55,6 +55,12 @@ struct Annotation: Identifiable, Equatable {
         var redactionStrength: RedactionEffect.Strength = RedactionEffect.defaultStrength
 
         static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32)
+
+        /// The effect this style asks of `RedactionEffect` — the key the preview cache and the
+        /// export flatten share, so both always crop the same per-variant render.
+        var redactionVariant: RedactionEffect.Variant {
+            RedactionEffect.Variant(mode: redactionMode, strength: redactionStrength)
+        }
     }
 }
 

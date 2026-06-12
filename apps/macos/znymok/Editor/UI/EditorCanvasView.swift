@@ -170,7 +170,7 @@ private struct AnnotationLayer: View {
             } else if let fallback = annotation.shape.boundingRect
                 .intersection(CGRect(origin: .zero, size: transform.imagePixelSize))
                 .nonEmpty {
-                if model.redactionPreviewFailed {
+                if model.redactionPreviewFailed(for: annotation) {
                     // Privacy fail-safe, mirroring the export: never show readable content as
                     // "hidden" when the screenshot can't be decoded.
                     context.fill(Path(canvasRect(fallback)), with: .color(.black))
@@ -274,8 +274,17 @@ private struct InlineTextEditor: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.onChange = onChange
+        let sizeBefore = field.intrinsicContentSize
         apply(pointSize: pointSize, color: color, to: field)
         if field.stringValue != text { field.stringValue = text }
+        // A Size pick mid-edit changes the metrics without a keystroke; re-report the fitted size
+        // (next tick — this runs during view update) so the label's box never goes stale.
+        let sizeAfter = field.intrinsicContentSize
+        if sizeAfter != sizeBefore, !field.stringValue.isEmpty {
+            let string = field.stringValue
+            let report = onChange
+            DispatchQueue.main.async { report(string, sizeAfter) }
+        }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(onChange: onChange) }

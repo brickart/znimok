@@ -37,15 +37,22 @@ struct Annotation: Identifiable, Equatable {
         case redaction(CGRect)
     }
 
-    /// The visual treatment. Layer 3 renders every annotation in the fixed **Default Annotation
-    /// Style** (CONTEXT.md); the per-tool styling controls arrive in Layer 4.
+    /// The visual treatment — the full Layer 4 modifier matrix (CONTEXT.md "Contextual Modifiers"),
+    /// carried per object so Slice 4 adds header controls only, never model migrations. Each shape
+    /// reads the fields that apply to it and ignores the rest.
     struct Style: Equatable {
         var strokeColor: RGBAColor
         /// Stroke width in image pixels — a readable "medium" stroke at the capture's full resolution.
         var strokeWidth: CGFloat
         /// Text size in image pixels — a readable "medium" label at the capture's full resolution.
-        /// Unused by the rectangle and arrow shapes; the numeric size control arrives in Layer 4.
+        /// Unused by the rectangle and arrow shapes.
         var fontSize: CGFloat
+        /// Rectangle Fill (CONTEXT.md): `nil` is the None option. Only the rectangle shape reads it.
+        var fillColor: RGBAColor? = nil
+        /// Manual Redaction effect choice; only the redaction shape reads these. The renderers stay
+        /// fixed at strong Pixelate until Slice 4 wires the mode/strength controls and effect math.
+        var redactionMode: RedactionEffect.Mode = .pixelate
+        var redactionStrength: RedactionEffect.Strength = RedactionEffect.defaultStrength
 
         static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32)
     }

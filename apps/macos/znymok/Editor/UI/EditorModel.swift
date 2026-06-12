@@ -62,6 +62,10 @@ final class EditorModel: ObservableObject {
     func undo() { editor.undo() }
     func redo() { editor.redo() }
 
+    /// Color Swatches pick from the Contextual Modifiers slot — recolors the selected object
+    /// and/or updates the tool's Session Style Default (last-used wins, in the engine).
+    func setStrokeColor(_ color: RGBAColor) { editor.setStrokeColor(color) }
+
     // MARK: - Basic Zoom
 
     /// The header's live zoom readout, e.g. "90%".

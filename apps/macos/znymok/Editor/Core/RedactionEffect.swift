@@ -24,6 +24,13 @@ enum RedactionEffect {
         }
     }
 
+    /// The hiding effect (CONTEXT.md "Manual Redaction"): Pixelate is the default because it
+    /// communicates stronger hiding; Blur is the softer contextual mode. The blur math and its
+    /// renderer arrive with the Slice 4 modifier controls — until then everything renders Pixelate.
+    enum Mode: CaseIterable, Equatable {
+        case pixelate, blur
+    }
+
     /// The fixed Slice-2 default: strong Pixelate.
     static let defaultStrength: Strength = .strong
 

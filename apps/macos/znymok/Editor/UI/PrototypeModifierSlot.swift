@@ -5,30 +5,19 @@ import SwiftUI
 // =====================================================================================
 // PROTOTYPE — THROWAWAY. DO NOT WIRE, DO NOT SHIP, DELETE AFTER THE HITL REVIEW.
 //
-// Question this prototype answers (issue #45 HITL gate, round 2): variant A (a round
-// color well opening a grid popover) is approved for the single-color tools — but how
-// do the Rectangle tool's TWO colors (stroke + fill/background) appear in the slot?
-// Reference: Excalidraw separates "Stroke" and "Background" into two labeled swatch
-// rows and shows transparent as a checkerboard swatch.
+// Round 3 (issue #45 HITL gate): the chosen design, for final sign-off —
+//   · Labeled chips (round-2 variant D): a "Stroke" chip and, for Rectangle, a "Fill"
+//     chip, each a well + label + chevron opening a swatch popover.
+//   · NEW: a "Custom" color well in every popover (the native macOS color panel via
+//     ColorPicker) alongside the presets. NOTE: this loosens CONTEXT.md "Color
+//     Swatches" (_Avoid: full color picker_) — the glossary entry is updated when
+//     this design locks.
 //
 // Run it:   ZNYMOK_PROTOTYPE=modifier-slot <path-to>/Znymok.app/Contents/MacOS/Znymok
 //
-// Four variants, switchable from the floating bar at the bottom (the prototype opens
-// on the Rectangle tool, where the variants actually differ — Arrow/Text always use
-// the approved single A-well):
-//   A  Two wells           — a stroke RING well + a fill DOT well, each with its own
-//                            grid popover (fill grid leads with None)
-//   B  Combined well       — one well drawing both (ring = stroke, center = fill);
-//                            its popover has labeled Stroke / Background sections,
-//                            Excalidraw-style
-//   C  Overlapping pair    — Photoshop-style fg/bg: stroke square front-left, fill
-//                            square back-right, click either
-//   D  Labeled chips       — explicit "Stroke" and "Fill" capsule chips side by side
-//
-// The slot frame stays frozen per variant; switching tools (Select with nothing
-// selected → empty slot) must not move the zoom/undo/export controls. Dimmed stubs
-// stand in for the remaining Slice 4 modifiers (stroke width, text size, redaction
-// mode/strength).
+// Opens on the Rectangle tool (the fullest slot). Switching tools (Select with
+// nothing selected → empty slot) must not move the zoom/undo/export controls; dimmed
+// stubs stand in for the remaining Slice 4 modifiers.
 // =====================================================================================
 
 /// Entry point called from `AppDelegate` at launch. Returns `true` when the prototype
@@ -58,14 +47,6 @@ enum PrototypeModifierSlot {
 
 // MARK: - Prototype state (in-memory only)
 
-private enum SlotVariant: String, CaseIterable, Identifiable {
-    case twoWells = "A · Two wells"
-    case combinedWell = "B · Combined well"
-    case overlappingPair = "C · Overlapping pair"
-    case labeledChips = "D · Labeled chips"
-    var id: String { rawValue }
-}
-
 private enum ProtoTool: String, CaseIterable {
     case select, arrow, rectangle, text, redaction
 }
@@ -85,16 +66,17 @@ private let presetColors: [(name: String, color: Color)] = [
 
 @MainActor
 private final class PrototypeState: ObservableObject {
-    @Published var variant: SlotVariant = .twoWells
-    /// Opens on Rectangle — the tool where the variants actually differ.
+    /// Opens on Rectangle — the fullest slot (Stroke + Fill chips).
     @Published var tool: ProtoTool = .rectangle
     /// Simulates "Select tool active with a rectangle selected" — the slot then shows the
     /// selected object's modifiers instead of being empty.
     @Published var simulateSelectedRectangle = false
-    /// Per-tool stroke color (last-used-wins preview): index into `presetColors`.
-    @Published var strokeIndex: [ProtoTool: Int] = [.arrow: 0, .rectangle: 0, .text: 0]
-    /// Rectangle Fill: index into `presetColors`, or nil for the None option.
-    @Published var fillIndex: Int? = nil
+    /// Per-tool stroke color (last-used-wins preview) — any Color, preset or custom.
+    @Published var stroke: [ProtoTool: Color] = [
+        .arrow: presetColors[0].color, .rectangle: presetColors[0].color, .text: presetColors[0].color
+    ]
+    /// Rectangle Fill; nil is the None option.
+    @Published var fill: Color? = nil
 
     /// The tool whose modifiers the slot currently shows, or nil for an empty slot.
     var slotTool: ProtoTool? {
@@ -103,11 +85,13 @@ private final class PrototypeState: ObservableObject {
     }
 
     func strokeColor(for tool: ProtoTool) -> Color {
-        presetColors[strokeIndex[tool] ?? 0].color
+        stroke[tool] ?? presetColors[0].color
     }
 
-    var fillColor: Color? {
-        fillIndex.map { presetColors[$0].color }
+    /// The readout name for a color: its preset name, or "Custom" for a panel-picked one.
+    static func name(of color: Color?) -> String {
+        guard let color else { return "None" }
+        return presetColors.first { $0.color == color }?.name ?? "Custom"
     }
 }
 
@@ -133,28 +117,10 @@ private struct PrototypeRootView: View {
             Text("State").font(.headline)
             Text("Active tool: \(state.tool.rawValue)")
             Text("Slot shows: \(state.slotTool?.rawValue ?? "— empty (Select, nothing selected)")")
-            HStack(spacing: 6) {
-                Text("rectangle stroke:")
-                Circle().fill(state.strokeColor(for: .rectangle)).frame(width: 12, height: 12)
-                Text(presetColors[state.strokeIndex[.rectangle] ?? 0].name).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 6) {
-                Text("rectangle fill:")
-                if let fill = state.fillColor {
-                    Circle().fill(fill).frame(width: 12, height: 12)
-                    Text(presetColors[state.fillIndex!].name).foregroundStyle(.secondary)
-                } else {
-                    NoneSwatchMark().frame(width: 12, height: 12)
-                    Text("None").foregroundStyle(.secondary)
-                }
-            }
-            ForEach([ProtoTool.arrow, .text], id: \.self) { tool in
-                HStack(spacing: 6) {
-                    Text("\(tool.rawValue) color:")
-                    Circle().fill(state.strokeColor(for: tool)).frame(width: 12, height: 12)
-                    Text(presetColors[state.strokeIndex[tool] ?? 0].name).foregroundStyle(.secondary)
-                }
-            }
+            colorLine("rectangle stroke", color: state.strokeColor(for: .rectangle))
+            colorLine("rectangle fill", color: state.fill)
+            colorLine("arrow color", color: state.strokeColor(for: .arrow))
+            colorLine("text color", color: state.strokeColor(for: .text))
             Text("Watch the zoom/undo/Copy controls while switching tools — they must not move.")
                 .foregroundStyle(.secondary)
                 .padding(.top, 4)
@@ -164,18 +130,28 @@ private struct PrototypeRootView: View {
         .padding(20)
     }
 
+    private func colorLine(_ label: String, color: Color?) -> some View {
+        HStack(spacing: 6) {
+            Text("\(label):")
+            if let color {
+                Circle().fill(color).frame(width: 12, height: 12)
+            } else {
+                NoneSwatchMark().clipShape(Circle()).frame(width: 12, height: 12)
+            }
+            Text(PrototypeState.name(of: color)).foregroundStyle(.secondary)
+        }
+    }
+
     private var controlBar: some View {
         HStack(spacing: 16) {
-            Picker("Variant", selection: $state.variant) {
-                ForEach(SlotVariant.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: 620)
-
+            Text("Design under review: Labeled chips + Custom color (round-2 variant D)")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
             Toggle("Simulate selected rectangle (Select tool)", isOn: $state.simulateSelectedRectangle)
                 .toggleStyle(.checkbox)
         }
         .padding(12)
+        .frame(maxWidth: .infinity)
         .background(.bar)
         .overlay(alignment: .top) {
             Rectangle().fill(Color(nsColor: .separatorColor)).frame(height: 1)
@@ -205,10 +181,10 @@ private struct ReplicaHeader: View {
 
             Spacer(minLength: 12)
 
-            // The Contextual Modifiers slot under review: fixed frame per variant so the
-            // controls to its right never move as contents swap.
+            // The Contextual Modifiers slot: fixed frame so the controls to its right
+            // never move as contents swap per tool.
             ModifierSlot(state: state)
-                .frame(width: state.variant == .labeledChips ? 280 : 220, height: 28)
+                .frame(width: 280, height: 28)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
                         .strokeBorder(Color.secondary.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [3]))
@@ -276,13 +252,13 @@ private struct ReplicaHeader: View {
     }
 }
 
-// MARK: - The slot
+// MARK: - The slot (Labeled chips design)
 
 private struct ModifierSlot: View {
     @ObservedObject var state: PrototypeState
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if let tool = state.slotTool {
                 contents(for: tool)
             }
@@ -296,33 +272,22 @@ private struct ModifierSlot: View {
         case .select:
             EmptyView()
         case .arrow:
-            // The approved variant A single well, in every variant.
-            SingleWellButton(state: state, tool: .arrow)
+            ColorChip(label: "Color", color: state.strokeColor(for: .arrow), allowsNone: false,
+                      onPick: { state.stroke[.arrow] = $0 })
             slice4Stub("lineweight")
         case .rectangle:
-            rectangleColors
+            ColorChip(label: "Stroke", color: state.strokeColor(for: .rectangle), allowsNone: false,
+                      onPick: { state.stroke[.rectangle] = $0 })
+            ColorChip(label: "Fill", color: state.fill, allowsNone: true,
+                      onPick: { state.fill = $0 })
             slice4Stub("lineweight")
         case .text:
-            SingleWellButton(state: state, tool: .text)
+            ColorChip(label: "Color", color: state.strokeColor(for: .text), allowsNone: false,
+                      onPick: { state.stroke[.text] = $0 })
             slice4Stub("textformat.size")
         case .redaction:
             slice4Stub("checkerboard.shield") // mode Pixelate/Blur, Slice 4
             slice4Stub("dial.low") // strength L/M/S, Slice 4
-        }
-    }
-
-    /// The two-color (stroke + fill) representation under review.
-    @ViewBuilder
-    private var rectangleColors: some View {
-        switch state.variant {
-        case .twoWells:
-            TwoWells(state: state)
-        case .combinedWell:
-            CombinedWell(state: state)
-        case .overlappingPair:
-            OverlappingPair(state: state)
-        case .labeledChips:
-            LabeledChips(state: state)
         }
     }
 
@@ -338,13 +303,41 @@ private struct ModifierSlot: View {
     }
 }
 
-// MARK: - Wells (the swatch glyphs)
-
-/// A filled round well — a picked color, or the None checkerboard when `color` is nil.
-private struct FillDot: View {
+/// One labeled chip: well + label + chevron, opening the swatch popover. `nil` color
+/// (Fill's None) draws the checkerboard well.
+private struct ColorChip: View {
+    let label: String
     let color: Color?
+    let allowsNone: Bool
+    let onPick: (Color?) -> Void
+
+    @State private var isPresented = false
 
     var body: some View {
+        Button { isPresented.toggle() } label: {
+            HStack(spacing: 4) {
+                well
+                Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 24)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("\(label) color")
+        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
+            SwatchPopover(current: color, allowsNone: allowsNone) { picked in
+                onPick(picked)
+            } dismiss: {
+                isPresented = false
+            }
+        }
+    }
+
+    private var well: some View {
         ZStack {
             if let color {
                 Circle().fill(color)
@@ -357,15 +350,76 @@ private struct FillDot: View {
     }
 }
 
-/// A hollow ring well — reads as "this is the OUTLINE color", distinct from a fill dot.
-private struct StrokeRing: View {
-    let color: Color
+/// The popover: preset swatches (with a leading None cell for Fill), plus a "Custom"
+/// well that opens the native macOS color panel. Presets stay the fast path; the
+/// panel is the escape hatch.
+private struct SwatchPopover: View {
+    let current: Color?
+    let allowsNone: Bool
+    let onPick: (Color?) -> Void
+    let dismiss: () -> Void
 
     var body: some View {
-        Circle()
-            .strokeBorder(color, lineWidth: 4)
-            .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
-            .frame(width: 15, height: 15)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                if allowsNone {
+                    noneCell
+                }
+                ForEach(0..<4, id: \.self) { presetCell($0) }
+            }
+            HStack(spacing: 8) {
+                ForEach(4..<8, id: \.self) { presetCell($0) }
+            }
+            Divider()
+            HStack(spacing: 6) {
+                // The native color well: opens the macOS color panel. Picking there
+                // updates live; a preset or None click still dismisses instantly.
+                ColorPicker("", selection: customBinding, supportsOpacity: false)
+                    .labelsHidden()
+                Text("Custom").font(.system(size: 11)).foregroundStyle(.secondary)
+                Spacer()
+            }
+        }
+        .padding(12)
+        .frame(width: allowsNone ? 168 : 140)
+    }
+
+    private var customBinding: Binding<Color> {
+        Binding(get: { current ?? presetColors[0].color },
+                set: { onPick($0) })
+    }
+
+    private var noneCell: some View {
+        Button {
+            onPick(nil)
+            dismiss()
+        } label: {
+            NoneSwatchMark()
+                .clipShape(Circle())
+                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+                .frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(Color.accentColor,
+                                               lineWidth: current == nil ? 2 : 0).padding(-3))
+        }
+        .buttonStyle(.plain)
+        .help("None")
+    }
+
+    private func presetCell(_ index: Int) -> some View {
+        Button {
+            onPick(presetColors[index].color)
+            dismiss()
+        } label: {
+            Circle()
+                .fill(presetColors[index].color)
+                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
+                .frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(Color.accentColor,
+                                               lineWidth: current == presetColors[index].color ? 2 : 0)
+                    .padding(-3))
+        }
+        .buttonStyle(.plain)
+        .help(presetColors[index].name)
     }
 }
 
@@ -383,333 +437,6 @@ private struct NoneSwatchMark: View {
             }
         }
         .background(Color.white)
-    }
-}
-
-// MARK: - Shared popover grids
-
-/// The approved variant A: 2×4 grid of stroke swatches in a popover.
-private struct StrokeGrid: View {
-    @ObservedObject var state: PrototypeState
-    let tool: ProtoTool
-    let onPick: () -> Void
-
-    var body: some View {
-        VStack(spacing: 8) {
-            ForEach([Array(0..<4), Array(4..<8)], id: \.first) { row in
-                HStack(spacing: 8) {
-                    ForEach(row, id: \.self) { index in
-                        SwatchCell(color: presetColors[index].color,
-                                   name: presetColors[index].name,
-                                   isCurrent: (state.strokeIndex[tool] ?? 0) == index) {
-                            state.strokeIndex[tool] = index
-                            onPick()
-                        }
-                    }
-                }
-            }
-        }
-        .padding(10)
-    }
-}
-
-/// The fill picker: a leading None cell, then the presets.
-private struct FillGrid: View {
-    @ObservedObject var state: PrototypeState
-    let onPick: () -> Void
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                noneCell
-                ForEach(0..<3, id: \.self) { cell($0) }
-            }
-            HStack(spacing: 8) {
-                ForEach(3..<8, id: \.self) { cell($0) }
-            }
-        }
-        .padding(10)
-    }
-
-    private var noneCell: some View {
-        Button {
-            state.fillIndex = nil
-            onPick()
-        } label: {
-            NoneSwatchMark()
-                .clipShape(Circle())
-                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
-                .frame(width: 20, height: 20)
-                .overlay(Circle().strokeBorder(Color.accentColor,
-                                               lineWidth: state.fillIndex == nil ? 2 : 0).padding(-3))
-        }
-        .buttonStyle(.plain)
-        .help("None")
-    }
-
-    private func cell(_ index: Int) -> some View {
-        SwatchCell(color: presetColors[index].color,
-                   name: presetColors[index].name,
-                   isCurrent: state.fillIndex == index) {
-            state.fillIndex = index
-            onPick()
-        }
-    }
-}
-
-private struct SwatchCell: View {
-    let color: Color
-    let name: String
-    let isCurrent: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Circle()
-                .fill(color)
-                .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
-                .frame(width: 20, height: 20)
-                .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: isCurrent ? 2 : 0)
-                    .padding(-3))
-        }
-        .buttonStyle(.plain)
-        .help(name)
-    }
-}
-
-/// The approved single-color control (variant A of round 1): well + chevron → grid.
-private struct SingleWellButton: View {
-    @ObservedObject var state: PrototypeState
-    let tool: ProtoTool
-
-    @State private var isPresented = false
-
-    var body: some View {
-        Button { isPresented.toggle() } label: {
-            HStack(spacing: 4) {
-                FillDot(color: state.strokeColor(for: tool))
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 4)
-            .frame(height: 24)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            StrokeGrid(state: state, tool: tool) { isPresented = false }
-        }
-    }
-}
-
-// MARK: - Variant A · Two wells
-
-/// Stroke as a ring well, fill as a dot well, side by side — each its own popover.
-private struct TwoWells: View {
-    @ObservedObject var state: PrototypeState
-
-    @State private var strokePresented = false
-    @State private var fillPresented = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Button { strokePresented.toggle() } label: {
-                HStack(spacing: 4) {
-                    StrokeRing(color: state.strokeColor(for: .rectangle))
-                    chevron
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Stroke color")
-            .popover(isPresented: $strokePresented, arrowEdge: .bottom) {
-                StrokeGrid(state: state, tool: .rectangle) { strokePresented = false }
-            }
-
-            Button { fillPresented.toggle() } label: {
-                HStack(spacing: 4) {
-                    FillDot(color: state.fillColor)
-                    chevron
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .help("Fill")
-            .popover(isPresented: $fillPresented, arrowEdge: .bottom) {
-                FillGrid(state: state) { fillPresented = false }
-            }
-        }
-    }
-
-    private var chevron: some View {
-        Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-            .foregroundStyle(.secondary)
-    }
-}
-
-// MARK: - Variant B · Combined well (Excalidraw-style sectioned popover)
-
-/// One well drawing both colors — ring = stroke, center = fill — opening a single
-/// popover with labeled Stroke / Background sections, like Excalidraw's side panel
-/// condensed into a popover.
-private struct CombinedWell: View {
-    @ObservedObject var state: PrototypeState
-
-    @State private var isPresented = false
-
-    var body: some View {
-        Button { isPresented.toggle() } label: {
-            HStack(spacing: 4) {
-                ZStack {
-                    if let fill = state.fillColor {
-                        Circle().fill(fill).frame(width: 9, height: 9)
-                    } else {
-                        NoneSwatchMark().clipShape(Circle()).frame(width: 9, height: 9)
-                    }
-                    Circle().strokeBorder(state.strokeColor(for: .rectangle), lineWidth: 3.5)
-                        .frame(width: 17, height: 17)
-                }
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 4)
-            .frame(height: 24)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Stroke & fill")
-        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Stroke").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    ForEach(0..<8, id: \.self) { index in
-                        SwatchCell(color: presetColors[index].color,
-                                   name: presetColors[index].name,
-                                   isCurrent: (state.strokeIndex[.rectangle] ?? 0) == index) {
-                            state.strokeIndex[.rectangle] = index
-                        }
-                    }
-                }
-                Divider()
-                Text("Background").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    Button {
-                        state.fillIndex = nil
-                    } label: {
-                        NoneSwatchMark()
-                            .clipShape(Circle())
-                            .overlay(Circle().strokeBorder(.black.opacity(0.15), lineWidth: 0.5))
-                            .frame(width: 20, height: 20)
-                            .overlay(Circle().strokeBorder(Color.accentColor,
-                                                           lineWidth: state.fillIndex == nil ? 2 : 0)
-                                .padding(-3))
-                    }
-                    .buttonStyle(.plain)
-                    .help("None")
-                    ForEach(0..<8, id: \.self) { index in
-                        SwatchCell(color: presetColors[index].color,
-                                   name: presetColors[index].name,
-                                   isCurrent: state.fillIndex == index) {
-                            state.fillIndex = index
-                        }
-                    }
-                }
-            }
-            .padding(12)
-        }
-    }
-}
-
-// MARK: - Variant C · Overlapping pair (Photoshop fg/bg)
-
-/// Stroke square front-left, fill square back-right — the classic foreground/background
-/// metaphor. Click either square for its picker.
-private struct OverlappingPair: View {
-    @ObservedObject var state: PrototypeState
-
-    @State private var strokePresented = false
-    @State private var fillPresented = false
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            // Back-right: fill.
-            Button { fillPresented.toggle() } label: {
-                ZStack {
-                    if let fill = state.fillColor {
-                        RoundedRectangle(cornerRadius: 3).fill(fill)
-                    } else {
-                        NoneSwatchMark().clipShape(RoundedRectangle(cornerRadius: 3))
-                    }
-                }
-                .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.black.opacity(0.2), lineWidth: 0.5))
-                .frame(width: 13, height: 13)
-            }
-            .buttonStyle(.plain)
-            .help("Fill")
-            .offset(x: 8, y: 8)
-            .popover(isPresented: $fillPresented, arrowEdge: .bottom) {
-                FillGrid(state: state) { fillPresented = false }
-            }
-
-            // Front-left: stroke, with a punched-out center so it reads as an outline.
-            Button { strokePresented.toggle() } label: {
-                RoundedRectangle(cornerRadius: 3)
-                    .strokeBorder(state.strokeColor(for: .rectangle), lineWidth: 4)
-                    .background(RoundedRectangle(cornerRadius: 3).fill(Color(nsColor: .windowBackgroundColor)))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.black.opacity(0.2), lineWidth: 0.5))
-                    .frame(width: 13, height: 13)
-            }
-            .buttonStyle(.plain)
-            .help("Stroke color")
-            .popover(isPresented: $strokePresented, arrowEdge: .bottom) {
-                StrokeGrid(state: state, tool: .rectangle) { strokePresented = false }
-            }
-        }
-        .frame(width: 23, height: 23)
-    }
-}
-
-// MARK: - Variant D · Labeled chips
-
-/// Most explicit: "Stroke" and "Fill" capsule chips, each well + label + chevron.
-private struct LabeledChips: View {
-    @ObservedObject var state: PrototypeState
-
-    @State private var strokePresented = false
-    @State private var fillPresented = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            chip(label: "Stroke", isPresented: $strokePresented) {
-                StrokeRing(color: state.strokeColor(for: .rectangle))
-            } popover: {
-                StrokeGrid(state: state, tool: .rectangle) { strokePresented = false }
-            }
-            chip(label: "Fill", isPresented: $fillPresented) {
-                FillDot(color: state.fillColor)
-            } popover: {
-                FillGrid(state: state) { fillPresented = false }
-            }
-        }
-    }
-
-    private func chip(label: String, isPresented: Binding<Bool>,
-                      @ViewBuilder well: () -> some View,
-                      @ViewBuilder popover: @escaping () -> some View) -> some View {
-        Button { isPresented.wrappedValue.toggle() } label: {
-            HStack(spacing: 4) {
-                well()
-                Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 24)
-            .background(Capsule().fill(Color.primary.opacity(0.06)))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popover(isPresented: isPresented, arrowEdge: .bottom, content: popover)
     }
 }
 #endif

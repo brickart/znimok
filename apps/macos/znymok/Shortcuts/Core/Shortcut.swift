@@ -43,6 +43,9 @@ extension Shortcut {
 protocol ShortcutMonitor: AnyObject {
     /// Begin watching for the capture shortcut; `onTrigger` fires once per matching key press.
     func start(onTrigger: @escaping () -> Void)
+    /// Rebind the live hotkey to a new combo with no relaunch — used when the Shortcut Recorder
+    /// commits a change. Takes effect immediately for an already-started monitor.
+    func update(to shortcut: Shortcut)
     /// Stop watching and release the underlying monitor.
     func stop()
 }

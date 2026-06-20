@@ -18,8 +18,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// and let the next open create a freshly centered window.
     var onWindowClose: () -> Void = {}
 
-    init(launchAtLogin: LaunchAtLoginService, shortcut: Shortcut, version: AppVersionInfo = AppVersionInfo()) {
-        let viewModel = SettingsViewModel(launchAtLogin: launchAtLogin, shortcut: shortcut, version: version)
+    init(launchAtLogin: LaunchAtLoginService,
+         shortcut: Shortcut,
+         version: AppVersionInfo = AppVersionInfo(),
+         onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
+        let viewModel = SettingsViewModel(launchAtLogin: launchAtLogin,
+                                          shortcut: shortcut,
+                                          version: version,
+                                          onShortcutChange: onShortcutChange)
         self.viewModel = viewModel
 
         let window = NSWindow(
@@ -57,6 +63,9 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // Tear down the recording monitor if the window closes mid-recording, so no local NSEvent
+        // monitor outlives the window.
+        viewModel.cancelRecording()
         onWindowClose()
     }
 }

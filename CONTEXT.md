@@ -1,6 +1,6 @@
 # Znymok — Domain Context
 
-Znymok is an indie macOS screenshot app distributed as a DMG. It has a companion web presence.
+Znymok is an indie macOS capture app — screenshots today, screen video recording on the roadmap — distributed as a DMG. It has a companion web presence.
 
 ## Language
 
@@ -125,16 +125,20 @@ Znymok MVP lives primarily as a macOS menu bar utility with global screenshot ac
 _Avoid_: Dock-first app, persistent main window
 
 **MVP Menu**:
-The menu bar menu stays minimal: Take Screenshot, Preferences, and Quit Znymok. Preferences are limited to essentials such as global shortcut configuration and possibly launch-at-login or app version details.
-_Avoid_: Settings-heavy menu, export preferences, AI settings
+The menu bar menu stays minimal: Take Screenshot, Settings…, and Quit Znymok. The settings item uses the macOS 13+ label "Settings…" with the standard ⌘, key equivalent; "MVP Preferences" remains the internal domain term for the surface it opens.
+_Avoid_: Settings-heavy menu, export preferences, AI settings, "Preferences…" as the UI label
 
 **MVP Preferences**:
-The first settings surface is a tiny native preferences window containing only a global shortcut recorder, launch-at-login if easy, and app version or about details. Appearance, default styles, export folders, AI settings, history settings, and advanced capture options are post-MVP.
+The first settings surface is a tiny native settings window (user-facing label "Settings", per MVP Menu) containing only a global shortcut recorder, launch-at-login if easy, and app version or about details. Appearance, default styles, export folders, AI settings, history settings, and advanced capture options are post-MVP.
 _Avoid_: Settings dashboard, advanced preferences
 
 **Screenshot Shortcut**:
-The MVP development default global shortcut is Cmd+Shift+1 and it should be configurable in Preferences. Final public defaults can be revisited before distribution if conflicts appear.
-_Avoid_: Hard-coded shortcut
+The global capture hotkey. The MVP default is Cmd+Shift+1; it is configurable through the Shortcut Recorder in Settings and persists across launches. A change takes effect immediately (no relaunch, no Apply button). The shortcut is always set to a valid combo — it can be reset to the default but never cleared or disabled (the menu's Take Screenshot is the always-available fallback). Final public defaults can be revisited before distribution if conflicts appear.
+_Avoid_: Hard-coded shortcut, blank/disabled shortcut
+
+**Shortcut Recorder**:
+The Settings control for changing the Screenshot Shortcut. Clicking it captures the next key press. A valid shortcut requires a qualifying modifier (Cmd, Control, or Option); Shift alone does not qualify but Shift alongside another modifier does, and bare keys are rejected with an inline hint. Reserved macOS combos (the system screenshot and Spaces shortcuts) are **not** blocked — they are accepted with a non-blocking warning explaining that macOS also uses the combo, plus a one-click deep link to the system Keyboard Shortcuts pane where the user can turn the system one off (Znymok cannot toggle it programmatically). Escape cancels a recording in progress and keeps the previous shortcut. Function keys and arbitrary other-app conflict detection are out of MVP.
+_Avoid_: Hard denylist of reserved combos, numeric keycode entry, OK/Cancel apply step
 
 **Permission Setup**:
 The MVP first-run flow is a focused permission setup window, not a broad onboarding tour. It appears only when required permissions are missing, uses a visual placeholder for a future product or marketing screenshot, and shows clear permission rows for required macOS permissions such as Screen Recording and any shortcut/accessibility permission the implementation needs.

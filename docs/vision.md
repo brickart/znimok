@@ -11,6 +11,7 @@ The long-term vision is to create a screenshot tool that does more than capture 
 The app should become the fastest way to:
 
 - capture a part of the screen;
+- record a short video or GIF of what is happening on screen;
 - annotate it clearly;
 - hide sensitive information;
 - describe what is visible;
@@ -23,13 +24,15 @@ The core vision:
 
 > A fast native macOS screenshot editor inspired by Shottr, enhanced with local AI tools for hiding secrets and turning screenshots into concise LLM-ready context.
 
+Znymok is not limited to still captures. The vision includes screen video recording — MP4 and GIF with trimming, microphone and system audio, and webcam overlay — so the same fast capture-and-share workflow applies to moving content. Video ships as a complete recording-and-editing experience once the screenshot toolset has reached depth (crop, capture modes, OCR); see `docs/roadmap.md` for sequencing.
+
 ---
 
 ## 2. Product Positioning
 
 The product is a macOS screenshot utility for modern AI-assisted workflows.
 
-It starts as a Shottr-like screenshot capture and annotation tool.
+It starts as a Shottr-like screenshot capture and annotation tool, then grows into a general capture utility: screen video recording brings it to CleanShot-class breadth, while OCR and local AI keep Shottr-class smarts — a combination neither competitor offers in one app.
 
 Over time, it becomes an AI-ready screenshot assistant that helps users safely prepare screenshots before sharing them with teammates, support chats, documentation tools, or paid LLMs.
 

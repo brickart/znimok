@@ -147,7 +147,9 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "v": model.selectTool(.select); return true
         case "a": model.selectTool(.arrow); return true
+        case "l": model.selectTool(.line); return true
         case "r": model.selectTool(.rectangle); return true
+        case "e": model.selectTool(.ellipse); return true
         case "t": model.selectTool(.text); return true
         case "b": model.selectTool(.redaction); return true
         default: return false

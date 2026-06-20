@@ -55,6 +55,8 @@ enum AnnotationHandle: Equatable {
     case rectangle(ResizeHandle)
     case arrowStart
     case arrowEnd
+    case lineStart
+    case lineEnd
 
     /// The shape that results from dragging this handle to `point`. `constrained` applies the **Shift
     /// Constraints** (CONTEXT.md): an arrow endpoint snaps to horizontal / vertical / 45 degrees around
@@ -65,12 +67,20 @@ enum AnnotationHandle: Equatable {
             return .rectangle(handle.resizing(rect, to: point))
         case let (.rectangle(handle), .redaction(rect)):
             return .redaction(handle.resizing(rect, to: point))
+        case let (.rectangle(handle), .ellipse(rect)):
+            return .ellipse(handle.resizing(rect, to: point))
         case let (.arrowStart, .arrow(_, end)):
             let start = constrained ? AnnotationGeometry.angleSnapped(point, around: end) : point
             return .arrow(start: start, end: end)
         case let (.arrowEnd, .arrow(start, _)):
             let end = constrained ? AnnotationGeometry.angleSnapped(point, around: start) : point
             return .arrow(start: start, end: end)
+        case let (.lineStart, .line(_, end)):
+            let start = constrained ? AnnotationGeometry.angleSnapped(point, around: end) : point
+            return .line(start: start, end: end)
+        case let (.lineEnd, .line(start, _)):
+            let end = constrained ? AnnotationGeometry.angleSnapped(point, around: start) : point
+            return .line(start: start, end: end)
         default:
             return shape
         }
@@ -99,23 +109,32 @@ enum AnnotationHitTesting {
                        at point: CGPoint,
                        radius: CGFloat) -> AnnotationHandle? {
         switch annotation.shape {
-        case .rectangle(let rect), .redaction(let rect):
+        case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
             let handle = ResizeHandle.hitTestOrder.first {
                 within($0.position(in: rect), of: point, radius: radius)
             }
             return handle.map(AnnotationHandle.rectangle)
         case .arrow(let start, let end):
-            let candidates: [(AnnotationHandle, CGPoint)] = [(.arrowEnd, end), (.arrowStart, start)]
-            return candidates
-                .filter { within($0.1, of: point, radius: radius) }
-                .min { AnnotationGeometry.distance(from: point, to: $0.1)
-                     < AnnotationGeometry.distance(from: point, to: $1.1) }?
-                .0
+            return nearerEndpoint(to: point, radius: radius, start: (.arrowStart, start), end: (.arrowEnd, end))
+        case .line(let start, let end):
+            return nearerEndpoint(to: point, radius: radius, start: (.lineStart, start), end: (.lineEnd, end))
         case .text:
             // A Text label has no resize/endpoint handles — it moves by dragging its box and re-edits
             // by double-click. There is nothing to grab here.
             return nil
         }
+    }
+
+    /// The nearer of a two-endpoint shape's grips under `point` within `radius` — the shared pick for
+    /// an Arrow's and a Line's endpoint handles. Returns `nil` when neither endpoint is in range.
+    private static func nearerEndpoint(to point: CGPoint, radius: CGFloat,
+                                       start: (AnnotationHandle, CGPoint),
+                                       end: (AnnotationHandle, CGPoint)) -> AnnotationHandle? {
+        [end, start]
+            .filter { within($0.1, of: point, radius: radius) }
+            .min { AnnotationGeometry.distance(from: point, to: $0.1)
+                 < AnnotationGeometry.distance(from: point, to: $1.1) }?
+            .0
     }
 
     private static func within(_ a: CGPoint, of b: CGPoint, radius: CGFloat) -> Bool {

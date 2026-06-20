@@ -15,22 +15,9 @@ struct EditorHeaderView: View {
                           onMiniaturize: model.onMiniaturize,
                           onZoom: model.onZoom)
 
-            Text("Znymok")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .allowsHitTesting(false)
-
             separator
 
-            HStack(spacing: 2) {
-                toolButton(.select, symbol: "cursorarrow", help: "Select")
-                toolButton(.arrow, symbol: "arrow.up.right", help: "Arrow")
-                toolButton(.rectangle, symbol: "rectangle", help: "Rectangle")
-                toolButton(.text, symbol: "textformat", help: "Text")
-                // Manual Redaction: labeled Blur (the familiar name) though the effect is Pixelate —
-                // it communicates stronger hiding (CONTEXT.md "Manual Redaction").
-                toolButton(.redaction, symbol: "checkerboard.rectangle", help: "Blur")
-            }
+            toolbar
 
             Spacer(minLength: 12)
 
@@ -81,6 +68,38 @@ struct EditorHeaderView: View {
             .allowsHitTesting(false)
     }
 
+    /// All nine tools as one row of compact icon-only buttons grouped by family with thin dividers —
+    /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse ‖ Text · Number ‖ Redaction**
+    /// (CONTEXT.md "Editor Header"). Crop and Number are reserved slots — present so the geometry is
+    /// fixed now and won't reflow when later Layer 5 slices wire them — but inert until then.
+    private var toolbar: some View {
+        HStack(spacing: 2) {
+            toolButton(.select, symbol: "cursorarrow", help: "Select")
+            reservedToolButton(symbol: "crop", help: "Crop (coming soon)")
+
+            groupDivider
+
+            toolButton(.arrow, symbol: "arrow.up.right", help: "Arrow")
+            toolButton(.line, symbol: "line.diagonal", help: "Line")
+            toolButton(.rectangle, symbol: "rectangle", help: "Rectangle")
+            toolButton(.ellipse, symbol: "oval", help: "Ellipse")
+
+            groupDivider
+
+            toolButton(.text, symbol: "textformat", help: "Text")
+            reservedToolButton(symbol: "number", help: "Number (coming soon)")
+
+            groupDivider
+
+            // Manual Redaction: labeled Blur (the familiar name) though the effect is Pixelate —
+            // it communicates stronger hiding (CONTEXT.md "Manual Redaction").
+            toolButton(.redaction, symbol: "checkerboard.rectangle", help: "Blur")
+        }
+    }
+
+    /// A family divider between tool groups — the thin separator with a touch of breathing room.
+    private var groupDivider: some View { separator.padding(.horizontal, 4) }
+
     /// The Contextual Modifiers slot contents for the engine's `contextualTool` — the full
     /// CONTEXT.md matrix in the locked chip design (issue #45 prototype): labeled capsule chips
     /// opening preset popovers. Arrow shows color + stroke width; Rectangle stroke + fill + width;
@@ -88,9 +107,11 @@ struct EditorHeaderView: View {
     @ViewBuilder
     private var modifierSlot: some View {
         switch model.editor.contextualTool {
-        case .arrow:
+        case .arrow, .line:
+            // Line shares the Arrow's modifiers: stroke color + the shared stroke-width control.
             HStack(spacing: 6) { colorChip("Color"); widthChip }
-        case .rectangle:
+        case .rectangle, .ellipse:
+            // Ellipse carries the Rectangle's exact modifier set: stroke, Fill (None + swatches), width.
             HStack(spacing: 6) { colorChip("Stroke"); fillChip; widthChip }
         case .text:
             HStack(spacing: 6) { colorChip("Color"); sizeChip }
@@ -233,6 +254,17 @@ struct EditorHeaderView: View {
                    isSelected: model.editor.tool == tool,
                    action: { model.selectTool(tool) })
             .help(help)
+    }
+
+    /// A held-but-inert slot for a tool a later Layer 5 slice ships (Crop, Number) — dimmed and
+    /// non-interactive, sized exactly like a live tool button so the row geometry is final now.
+    private func reservedToolButton(symbol: String, help: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(.tertiary)
+            .frame(width: 32, height: 28)
+            .help(help)
+            .allowsHitTesting(false)
     }
 
     private func iconButton(_ symbol: String, action: @escaping () -> Void) -> some View {

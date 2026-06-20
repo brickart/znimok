@@ -12,7 +12,7 @@ import os.log
 /// item is the always-available fallback trigger. Verified by hand-running.
 @MainActor
 final class ShortcutsLive: ShortcutMonitor {
-    private let shortcut: Shortcut
+    private var shortcut: Shortcut
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var onTrigger: (() -> Void)?
@@ -49,6 +49,17 @@ final class ShortcutsLive: ShortcutMonitor {
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
+    }
+
+    /// Rebind the running hotkey to a new combo, live (PRD: no relaunch, no Apply button). Tears the
+    /// `CGEventTap` down and recreates it bound to the new `shortcut`, preserving the existing trigger.
+    /// If the monitor isn't running yet (e.g. Accessibility not granted, so the tap was never created),
+    /// only the stored combo is updated — the next `start()` picks it up.
+    func update(to shortcut: Shortcut) {
+        self.shortcut = shortcut
+        guard eventTap != nil, let trigger = onTrigger else { return }
+        stop()
+        start(onTrigger: trigger)
     }
 
     func stop() {

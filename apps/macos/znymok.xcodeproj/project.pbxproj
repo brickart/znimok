@@ -93,6 +93,11 @@
 		000000000000000000000831 /* ShortcutDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000815 /* ShortcutDisplay.swift */; };
 		000000000000000000000832 /* AppVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000818 /* AppVersionTests.swift */; };
 		000000000000000000000833 /* ShortcutDisplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000819 /* ShortcutDisplayTests.swift */; };
+		000000000000000000000841 /* ShortcutValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000840 /* ShortcutValidation.swift */; };
+		000000000000000000000842 /* ShortcutValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000840 /* ShortcutValidation.swift */; };
+		000000000000000000000844 /* ShortcutValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000843 /* ShortcutValidationTests.swift */; };
+		000000000000000000000845 /* ShortcutStoreLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000817 /* ShortcutStoreLive.swift */; };
+		000000000000000000000846 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000816 /* ShortcutStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -173,6 +178,8 @@
 		000000000000000000000817 /* ShortcutStoreLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStoreLive.swift; sourceTree = "<group>"; };
 		000000000000000000000818 /* AppVersionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersionTests.swift; sourceTree = "<group>"; };
 		000000000000000000000819 /* ShortcutDisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDisplayTests.swift; sourceTree = "<group>"; };
+		000000000000000000000840 /* ShortcutValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidation.swift; sourceTree = "<group>"; };
+		000000000000000000000843 /* ShortcutValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -248,6 +255,7 @@
 				000000000000000000000722 /* EditorStyleTests.swift */,
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
+				000000000000000000000843 /* ShortcutValidationTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -300,6 +308,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000410 /* Shortcut.swift */,
+				000000000000000000000840 /* ShortcutValidation.swift */,
 				000000000000000000000815 /* ShortcutDisplay.swift */,
 				000000000000000000000816 /* ShortcutStore.swift */,
 			);
@@ -601,6 +610,7 @@
 				000000000000000000000825 /* ShortcutDisplay.swift in Sources */,
 				000000000000000000000826 /* ShortcutStore.swift in Sources */,
 				000000000000000000000827 /* ShortcutStoreLive.swift in Sources */,
+				000000000000000000000841 /* ShortcutValidation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -648,6 +658,10 @@
 				000000000000000000000831 /* ShortcutDisplay.swift in Sources */,
 				000000000000000000000832 /* AppVersionTests.swift in Sources */,
 				000000000000000000000833 /* ShortcutDisplayTests.swift in Sources */,
+				000000000000000000000842 /* ShortcutValidation.swift in Sources */,
+				000000000000000000000844 /* ShortcutValidationTests.swift in Sources */,
+				000000000000000000000845 /* ShortcutStoreLive.swift in Sources */,
+				000000000000000000000846 /* ShortcutStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -31,4 +31,22 @@ final class ShortcutDisplayTests: XCTestCase {
         let decoded = try JSONDecoder().decode(Shortcut.self, from: data)
         XCTAssertEqual(decoded, original)
     }
+
+    /// The persistence path the Shortcut Recorder relies on: saving a combo and loading it back
+    /// through `ShortcutStoreLive` (exercising its `Codable` JSON encode/decode) returns an identical
+    /// value, so a chosen shortcut survives across launches. Backed by an isolated `UserDefaults`
+    /// suite so the test never touches real preferences.
+    func testStoreRoundTripPreservesShortcut() throws {
+        let suiteName = "ShortcutStoreLiveTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removeSuite(named: suiteName) }
+        let store = ShortcutStoreLive(defaults: defaults)
+
+        XCTAssertNil(store.load(), "a fresh store has no shortcut")
+
+        let chosen = Shortcut(keyCode: 0x15, modifiers: [.command, .shift])
+        store.save(chosen)
+
+        XCTAssertEqual(store.load(), chosen)
+    }
 }

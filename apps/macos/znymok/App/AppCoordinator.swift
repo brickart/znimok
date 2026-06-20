@@ -20,9 +20,10 @@ final class AppCoordinator {
     private let shortcutStore: ShortcutStore
 
     /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
-    /// used only when nothing is stored). Shown read-only in Settings this slice; Slice 2 mediates
-    /// changes back through `shortcutStore` and `ShortcutMonitor.update(to:)`.
-    private let currentShortcut: Shortcut
+    /// used only when nothing is stored). When the Shortcut Recorder commits a change the coordinator
+    /// mediates it: persist via `shortcutStore`, live-apply via `ShortcutMonitor.update(to:)`, and
+    /// update this so the next Settings open shows the new combo.
+    private var currentShortcut: Shortcut
 
     /// Retained while open so the window outlives `start()`; released when the user closes it.
     private var permissionSetup: PermissionSetupWindowController?
@@ -77,12 +78,22 @@ final class AppCoordinator {
         if settings == nil {
             let controller = SettingsWindowController(
                 launchAtLogin: LaunchAtLoginLive(),
-                shortcut: currentShortcut
+                shortcut: currentShortcut,
+                onShortcutChange: { [weak self] shortcut in self?.applyShortcut(shortcut) }
             )
             controller.onWindowClose = { [weak self] in self?.settings = nil }
             settings = controller
         }
         settings?.present()
+    }
+
+    /// Mediate a shortcut chosen in the Shortcut Recorder: persist it, live-restart the global hotkey
+    /// so it triggers without relaunch, and remember it for the next Settings open. The Settings UI
+    /// never touches `Shortcuts`/`ShortcutStore` directly — this composition root owns the wiring.
+    private func applyShortcut(_ shortcut: Shortcut) {
+        currentShortcut = shortcut
+        shortcutStore.save(shortcut)
+        shortcuts.update(to: shortcut)
     }
 
     /// The single capture entry point both triggers (hotkey + menu) flow through, so the gate sees

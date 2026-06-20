@@ -12,16 +12,19 @@ import Foundation
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, Text, and Redaction are all live.
+    /// The editor's tools — the MVP Toolset (Select/Move, Arrow, Rectangle, Text, Redaction) plus the
+    /// Layer 5 additions (Crop, Line, Ellipse, Number).
     enum Tool: CaseIterable {
-        case select, arrow, line, rectangle, ellipse, text, number, redaction
+        case select, crop, arrow, line, rectangle, ellipse, text, number, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
     /// the **Editor Escape Behavior** (CONTEXT.md): the most-local active state is cancelled first, and
-    /// only `nothingActive` tells the window controller to close.
+    /// only `nothingActive` tells the window controller to close. The in-progress Crop frame reverts
+    /// ahead of the selection (ADR 0010).
     enum EscapeOutcome: Equatable {
         case canceledDraw
+        case revertedCrop
         case endedTextEditing
         case clearedSelection
         case nothingActive
@@ -38,12 +41,38 @@ struct EditorState {
     /// The Text annotation whose on-canvas field is focused, or `nil` when no label is being edited.
     private(set) var editingText: Annotation.ID?
 
+    /// The full captured image's size in image pixels (ADR 0007) — the bounds the Crop frame clamps to
+    /// and the viewport content-bounds default. Zero for the bare `EditorState()` used by call sites
+    /// and tests that never exercise crop.
+    let imageSize: CGSize
+
+    /// The committed **Crop** rect (ADR 0010) in image-pixel space, or `nil` for the uncropped full
+    /// image. It lives on the undoable `EditorDocument`; the full image and every annotation
+    /// coordinate are retained regardless, so widening or undoing a crop brings hidden content back
+    /// intact.
+    private(set) var cropRect: CGRect?
+
     private var drag: Drag?
-    private var history = EditHistory<[Annotation]>([])
+    /// The in-progress Crop frame shown while the Crop tool is active — re-opened from `cropRect` on
+    /// entering the tool, edited live by handle/interior drags, and committed (or reverted) without
+    /// touching Edit History until `commitCrop`. `nil` whenever the Crop tool is inactive.
+    private var cropDraft: CGRect?
+    private var cropDrag: CropDrag?
+    private var history: EditHistory<EditorDocument>
 
     /// A new annotation smaller than this (in image pixels — either rectangle dimension, or an arrow's
     /// length) is treated as a stray click and discarded on mouse-up rather than committed.
     private let minimumNewObject: CGFloat = 3
+    /// The Crop frame's minimum committable size — mirrors Region Capture's ~6 px floor; a smaller
+    /// frame can't be committed (Enter is a no-op).
+    private let minimumCrop: CGFloat = 6
+
+    /// `imageSize` is the full capture's pixel bounds the Crop frame clamps to and the content-bounds
+    /// default; it defaults to zero for the many call sites and tests that never run crop.
+    init(imageSize: CGSize = .zero) {
+        self.imageSize = imageSize
+        self.history = EditHistory(EditorDocument())
+    }
 
     var canUndo: Bool { history.canUndo }
     var canRedo: Bool { history.canRedo }
@@ -61,10 +90,19 @@ struct EditorState {
 
     // MARK: - Tool selection
 
-    /// Switch the active tool (header click or V/A/R/T). Selecting a tool never clears the current
+    /// Switch the active tool (header click or shortcut). Selecting a tool never clears the current
     /// selection, so you can pick Select and immediately keep working with what's already chosen.
-    mutating func selectTool(_ tool: Tool) {
-        self.tool = tool
+    /// **Crop** does not follow Tool Persistence (ADR 0010): switching *away* from it commits the
+    /// in-progress frame, and switching *into* it re-opens the frame from the committed crop.
+    mutating func selectTool(_ newTool: Tool) {
+        if tool == .crop, newTool != .crop { commitCrop() }
+        tool = newTool
+        if newTool == .crop {
+            cropDraft = cropRect ?? fullImageBounds
+        } else {
+            cropDraft = nil
+        }
+        cropDrag = nil
     }
 
     // MARK: - Pointer gestures (image-pixel space)
@@ -72,6 +110,12 @@ struct EditorState {
     /// Begin a gesture at `point`. `handleRadius` is the grab tolerance for resize handles in image
     /// pixels (the canvas derives it from the on-screen handle size via the `CanvasTransform`).
     mutating func pointerDown(at point: CGPoint, handleRadius: CGFloat = 0) {
+        // The Crop tool edits its single dimmed frame instead of annotations: a handle or the interior
+        // of the frame is grabbed, annotation selection is left untouched (ADR 0010).
+        if tool == .crop {
+            beginCropGesture(at: point, handleRadius: handleRadius)
+            return
+        }
         // A selected rectangle's resize handles win first under any tool, so you can fine-tune the box
         // you just drew without leaving the Rectangle tool, and resize even where a handle overlaps
         // another annotation.
@@ -133,6 +177,10 @@ struct EditorState {
             // other annotation — the Redaction Band is a *render* ordering (ADR 0008), not a storage
             // one — and becomes selected so its handles are immediately grabbable.
             beginCreating(.redaction(CGRect(origin: point, size: .zero)), at: point)
+
+        case .crop:
+            // Handled above by `beginCropGesture`; the Crop tool never creates an annotation.
+            break
         }
     }
 
@@ -170,6 +218,11 @@ struct EditorState {
     /// `shiftConstrained` applies the **Shift Constraints** (CONTEXT.md) — square rectangle, snapped
     /// arrow — live as the drag moves.
     mutating func pointerDrag(to point: CGPoint, shiftConstrained: Bool = false) {
+        if let cropDrag {
+            // Resizing a handle or sliding the interior of the Crop frame, clamped to the full image.
+            cropDraft = adjustedCropFrame(cropDrag, to: point)
+            return
+        }
         switch drag {
         case .creating(let id, let origin):
             setShape(id, createdShape(from: origin, to: point, constrained: shiftConstrained))
@@ -186,6 +239,12 @@ struct EditorState {
     /// Finish the active gesture. Commits a real change to Edit History, or silently discards a
     /// no-op (an unmoved click) or a sub-threshold new annotation.
     mutating func pointerUp(at point: CGPoint, shiftConstrained: Bool = false) {
+        if cropDrag != nil {
+            // The frame edit stays in the live draft — only Enter or a tool switch commits it to
+            // Edit History (ADR 0010), so a frame adjustment never pushes its own entry.
+            cropDrag = nil
+            return
+        }
         defer { drag = nil }
         guard let drag else { return }
 
@@ -236,11 +295,11 @@ struct EditorState {
         if isBlank(annotations[index]) {
             // An empty box is never kept. If the label already existed in history (a re-edit cleared
             // it), removing it is an undoable delete; a never-committed draft just disappears.
-            let existed = history.current.contains { $0.id == id }
+            let existed = history.current.annotations.contains { $0.id == id }
             annotations.remove(at: index)
             if selection == id { selection = nil }
             if existed { commit() }
-        } else if annotations != history.current {
+        } else if annotations != history.current.annotations {
             // Push the create or the edit; an unchanged re-edit leaves history alone.
             commit()
         }
@@ -261,6 +320,14 @@ struct EditorState {
         if drag != nil {
             cancelDraw()
             return .canceledDraw
+        }
+        // The in-progress Crop frame reverts to the committed crop ahead of the selection (ADR 0010):
+        // a mid-drag frame, or any frame the user nudged off the committed crop, snaps back with no
+        // history push — the same discard instinct as an abandoned draw.
+        if tool == .crop, cropDrag != nil || cropDraft != (cropRect ?? fullImageBounds) {
+            cropDrag = nil
+            cropDraft = cropRect ?? fullImageBounds
+            return .revertedCrop
         }
         if editingText != nil {
             commitTextEditing()
@@ -286,6 +353,88 @@ struct EditorState {
             break
         }
         drag = nil
+    }
+
+    // MARK: - Crop (ADR 0010)
+
+    /// The full image's bounds in image-pixel space — the content the Crop tool reveals and the frame
+    /// clamps to.
+    var fullImageBounds: CGRect { CGRect(origin: .zero, size: imageSize) }
+
+    /// The viewport's content bounds: the **crop rect** for every tool, but the **full image** while
+    /// the Crop tool is active so the frame can be dragged back outward (ADR 0010). The shell re-fits
+    /// the viewport whenever this changes.
+    var contentBounds: CGRect {
+        tool == .crop ? fullImageBounds : (cropRect ?? fullImageBounds)
+    }
+
+    /// The in-progress Crop frame to draw while the Crop tool is active, or `nil` for every other tool.
+    var cropFrame: CGRect? { tool == .crop ? cropDraft : nil }
+
+    /// Reset the in-progress Crop frame to the full image (the header's Reset). Commit still waits for
+    /// Enter or a tool switch, so Escape can still take the frame back to the committed crop.
+    mutating func resetCrop() {
+        guard tool == .crop else { return }
+        cropDraft = fullImageBounds
+        cropDrag = nil
+    }
+
+    /// Commit the in-progress Crop frame (Enter, or a tool switch). A frame at or above the ~6 px floor
+    /// that differs from the committed crop pushes one history entry; a sub-threshold frame is a no-op
+    /// (Enter can't commit it); an unchanged frame pushes nothing. A frame equal to the full image
+    /// commits as "no crop" (`nil`).
+    mutating func commitCrop() {
+        guard tool == .crop, let draft = cropDraft, !isSubThreshold(crop: draft) else { return }
+        let committed = draft == fullImageBounds ? nil : draft
+        guard committed != cropRect else { return }
+        cropRect = committed
+        commit()
+    }
+
+    private mutating func beginCropGesture(at point: CGPoint, handleRadius: CGFloat) {
+        let frame = cropDraft ?? fullImageBounds
+        cropDraft = frame
+        if let handle = ResizeHandle.hitTestOrder.first(where: {
+            within($0.position(in: frame), point, radius: handleRadius)
+        }) {
+            cropDrag = .resizing(handle: handle, original: frame)
+        } else if frame.contains(point) {
+            cropDrag = .movingInterior(start: point, original: frame)
+        }
+    }
+
+    /// The Crop frame produced by the active gesture, clamped to the full image: a handle drag moves
+    /// its edge(s) (the dragged point clamped into bounds), an interior drag slides the whole frame
+    /// without changing its size.
+    private func adjustedCropFrame(_ cropDrag: CropDrag, to point: CGPoint) -> CGRect {
+        switch cropDrag {
+        case .resizing(let handle, let original):
+            return handle.resizing(original, to: clampedToImage(point))
+        case .movingInterior(let start, let original):
+            let moved = original.offsetBy(dx: point.x - start.x, dy: point.y - start.y)
+            return clampedToImage(frame: moved)
+        }
+    }
+
+    private func isSubThreshold(crop rect: CGRect) -> Bool {
+        rect.width < minimumCrop || rect.height < minimumCrop
+    }
+
+    private func clampedToImage(_ point: CGPoint) -> CGPoint {
+        CGPoint(x: min(max(point.x, 0), imageSize.width),
+                y: min(max(point.y, 0), imageSize.height))
+    }
+
+    /// Slide a fixed-size frame back inside the full image — used for interior drags, where the size
+    /// is preserved and only the origin is clamped.
+    private func clampedToImage(frame rect: CGRect) -> CGRect {
+        let x = min(max(rect.minX, 0), max(imageSize.width - rect.width, 0))
+        let y = min(max(rect.minY, 0), max(imageSize.height - rect.height, 0))
+        return CGRect(x: x, y: y, width: rect.width, height: rect.height)
+    }
+
+    private func within(_ a: CGPoint, _ b: CGPoint, radius: CGFloat) -> Bool {
+        abs(a.x - b.x) <= radius && abs(a.y - b.y) <= radius
     }
 
     // MARK: - Style commands (Session Style Defaults)
@@ -395,18 +544,27 @@ struct EditorState {
         commit()
     }
 
-    /// Reverse the last committed mutation. Selection is dropped if it pointed at an annotation the
-    /// undo removed.
+    /// Reverse the last committed mutation — an annotation edit or a crop, which share one timeline via
+    /// `EditorDocument` (ADR 0010). Undo after a crop re-expands the image (the shell re-fits the
+    /// viewport off the restored content bounds). Selection is dropped if it pointed at an annotation
+    /// the undo removed.
     mutating func undo() {
         guard history.canUndo else { return }
-        annotations = history.undo()
-        pruneSelection()
+        restore(history.undo())
     }
 
     /// Re-apply the last undone mutation.
     mutating func redo() {
         guard history.canRedo else { return }
-        annotations = history.redo()
+        restore(history.redo())
+    }
+
+    /// Adopt a restored `EditorDocument` (annotations + crop) and re-open the live Crop frame on it if
+    /// the Crop tool is active, so an undo/redo lands on the frame the user is editing.
+    private mutating func restore(_ document: EditorDocument) {
+        annotations = document.annotations
+        cropRect = document.cropRect
+        if tool == .crop { cropDraft = cropRect ?? fullImageBounds }
         pruneSelection()
     }
 
@@ -416,6 +574,13 @@ struct EditorState {
         case creating(id: Annotation.ID, origin: CGPoint)
         case moving(id: Annotation.ID, start: CGPoint, original: Annotation.Shape)
         case adjusting(id: Annotation.ID, handle: AnnotationHandle, original: Annotation.Shape)
+    }
+
+    /// An in-progress edit of the Crop frame: dragging one of its eight resize handles, or sliding its
+    /// interior. Kept separate from `Drag` because crop edits the frame, not an annotation.
+    private enum CropDrag {
+        case resizing(handle: ResizeHandle, original: CGRect)
+        case movingInterior(start: CGPoint, original: CGRect)
     }
 
     /// The shape a `creating` drag produces from its origin to the current point, for the active tool,
@@ -460,7 +625,12 @@ struct EditorState {
     }
 
     private mutating func commit() {
-        history.push(annotations)
+        history.push(document)
+    }
+
+    /// The current undoable snapshot — the annotation collection plus the committed crop rect.
+    var document: EditorDocument {
+        EditorDocument(annotations: annotations, cropRect: cropRect)
     }
 
     private mutating func pruneSelection() {
@@ -473,6 +643,16 @@ struct EditorState {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
                width: abs(b.x - a.x), height: abs(b.y - a.y))
     }
+}
+
+/// The editor's undoable snapshot (ADR 0010): the ordered annotation collection plus the single
+/// non-destructive **Crop** rect, so a crop change and an annotation edit share one Edit History
+/// timeline. `cropRect == nil` is the uncropped full image; a value is a frame in image-pixel space
+/// (ADR 0007) over the retained full screenshot — annotations keep their coordinates and are merely
+/// clipped to it for display and export, never culled.
+struct EditorDocument: Equatable {
+    var annotations: [Annotation] = []
+    var cropRect: CGRect?
 }
 
 /// **Session Style Defaults** (CONTEXT.md): one style per tool, starting from the Default

@@ -18,7 +18,24 @@ enum EditorFlatten {
     /// Copy/Save skip the full-image effect passes); standalone callers leave it empty and flatten
     /// builds whatever variants the annotations use.
     static func flatten(_ captured: CapturedImage, annotations: [Annotation] = [],
+                        crop: CGRect? = nil,
                         redactions prebuilt: [RedactionEffect.Variant: RedactionEffect.Rendered] = [:]
+    ) -> CGImage {
+        let full = flattenFull(captured, annotations: annotations, redactions: prebuilt)
+        guard let crop else { return full }
+        // Non-destructive crop (ADR 0010): render the whole screenshot — so a redaction straddling the
+        // crop edge still samples the true original — then clip the result to the crop rect. A crop
+        // rect is in image-pixel space (top-left origin), exactly `CGImage.cropping(to:)`'s coordinate
+        // space, so off-frame annotations fall away and straddling ones clip at the edge for free.
+        let bounds = CGRect(x: 0, y: 0, width: full.width, height: full.height)
+        let region = crop.integral.intersection(bounds)
+        guard !region.isEmpty, let cropped = full.cropping(to: region) else { return full }
+        return cropped
+    }
+
+    private static func flattenFull(
+        _ captured: CapturedImage, annotations: [Annotation],
+        redactions prebuilt: [RedactionEffect.Variant: RedactionEffect.Rendered]
     ) -> CGImage {
         let image = captured.cgImage
         let width = image.width

@@ -140,12 +140,17 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case 51, 117: // Delete (Backspace) and Forward Delete
             model.deleteSelection()
             return true
+        case 36, 76: // Return and numpad Enter commit the in-progress Crop frame (ADR 0010).
+            guard model.editor.tool == .crop else { return false }
+            model.commitCrop()
+            return true
         default:
             break
         }
 
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "v": model.selectTool(.select); return true
+        case "c": model.selectTool(.crop); return true
         case "a": model.selectTool(.arrow); return true
         case "l": model.selectTool(.line); return true
         case "r": model.selectTool(.rectangle); return true

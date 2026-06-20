@@ -20,8 +20,13 @@ struct CanvasViewport: Equatable {
     private(set) var canvasSize: CGSize
     /// Canvas points per image pixel — the live zoom, fed into `CanvasTransform`.
     private(set) var scale: CGFloat
-    /// The image's top-left corner in canvas points, already centered or clamped.
+    /// The **content rect's** top-left corner in canvas points, already centered or clamped.
     private(set) var origin: CGPoint
+    /// The active **content bounds** in image-pixel space (ADR 0010): the crop rect for every tool, or
+    /// the full image while the Crop tool is active. Fit, pan-clamp, centering, and pixel-perfect 100%
+    /// all key off this rect's size, so a crop makes the editor behave as if the crop is the picture.
+    /// Defaults to the full image (no crop).
+    private(set) var contentRect: CGRect
 
     /// The editor always opens at fit (CONTEXT.md "Basic Zoom"); zoom is never persisted.
     static func opening(imagePixelSize: CGSize,
@@ -33,19 +38,46 @@ struct CanvasViewport: Equatable {
                                       inset: inset,
                                       canvasSize: canvasSize,
                                       scale: 1,
-                                      origin: .zero)
+                                      origin: .zero,
+                                      contentRect: CGRect(origin: .zero, size: imagePixelSize))
         viewport.scale = viewport.fitScale
         viewport.clampOrigin()
         return viewport
     }
 
-    /// The mapping the canvas and hit-testing share at the current zoom.
+    /// Switch the content bounds (ADR 0010) and re-fit, reusing the opening/fit path — the shell calls
+    /// this when a crop commits or undoes, or when the Crop tool reveals the full image. An unchanged
+    /// rect is a no-op so live zoom/pan survive every redundant sync.
+    mutating func setContent(_ rect: CGRect) {
+        guard rect != contentRect else { return }
+        contentRect = rect
+        scale = fitScale
+        clampOrigin()
+    }
+
+    /// The mapping the canvas and hit-testing share at the current zoom — always full-image-pixel
+    /// space (ADR 0007), since annotations keep their original coordinates under a crop. The content
+    /// offset is applied by `imageOrigin`, not the transform.
     var transform: CanvasTransform {
         CanvasTransform(imagePixelSize: imagePixelSize, scale: scale)
     }
 
-    /// The image's drawn size in canvas points at the current zoom.
-    var contentSize: CGSize { transform.canvasPointSize }
+    /// The drawn size of the **content** in canvas points at the current zoom (the crop region under a
+    /// crop, the full image otherwise) — the box the canvas clips to and pans within.
+    var contentSize: CGSize {
+        CGSize(width: contentRect.width * scale, height: contentRect.height * scale)
+    }
+
+    /// The full image's drawn size in canvas points — the frame the (still-complete) image is rendered
+    /// at, even under a crop, so widening the frame reveals retained pixels.
+    var imageDrawSize: CGSize { transform.canvasPointSize }
+
+    /// Where the full image's top-left lands in canvas points: the content origin shifted back by the
+    /// crop offset, so the content rect aligns to `origin` while the whole image is drawn behind it.
+    var imageOrigin: CGPoint {
+        CGPoint(x: origin.x - contentRect.minX * scale,
+                y: origin.y - contentRect.minY * scale)
+    }
 
     /// The zoom the header shows: 100 means pixel-perfect (one image pixel per device pixel).
     var zoomPercent: CGFloat { scale * displayScale * 100 }
@@ -53,7 +85,7 @@ struct CanvasViewport: Equatable {
     /// The fit scale for the current canvas — also the minimum zoom (fit for large captures,
     /// natural size for small ones, since fitting never enlarges past 1:1).
     var fitScale: CGFloat {
-        CanvasTransform.fitting(imagePixelSize: imagePixelSize,
+        CanvasTransform.fitting(imagePixelSize: contentRect.size,
                                 displayScale: displayScale,
                                 availablePointSize: usableSize).scale
     }

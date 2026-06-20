@@ -71,6 +71,7 @@ final class EditorModel: ObservableObject {
     func setStrokeWidth(_ width: CGFloat) { editor.setStrokeWidth(width) }
     func setFontSize(_ size: CGFloat) { editor.setFontSize(size) }
     func setFillColor(_ color: RGBAColor?) { editor.setFillColor(color) }
+    func setMarkerSize(_ size: MarkerSize) { editor.setMarkerSize(size) }
 
     /// Mode/strength picks also prewarm the chosen variant's preview, so the canvas swaps from the
     /// old effect to the new one as soon as the off-main render lands.

@@ -809,7 +809,214 @@ final class EditorStateTests: XCTestCase {
                        .ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)))
     }
 
+    // MARK: - Number marker tool (click-to-place)
+
+    func testNumberToolPlacesABadgeByASingleClick() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+
+        placeNumber(&editor, at: CGPoint(x: 40, y: 50))
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.selectedAnnotation?.shape, .number(center: CGPoint(x: 40, y: 50)))
+    }
+
+    func testPlacingANumberKeepsTheNumberToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))
+
+        XCTAssertEqual(editor.tool, .number) // Tool Persistence
+    }
+
+    func testPlacingANumberIsCommittedAndUndoable() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))
+        XCTAssertTrue(editor.canUndo)
+
+        editor.undo()
+        XCTAssertTrue(editor.annotations.isEmpty) // a placed badge is a real object, not a draft
+    }
+
+    func testEachClickDropsTheNextNumber() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))
+        placeNumber(&editor, at: CGPoint(x: 20, y: 20))
+        placeNumber(&editor, at: CGPoint(x: 30, y: 30))
+
+        let numbers = Annotation.numberSequence(editor.annotations)
+        XCTAssertEqual(editor.annotations.map { numbers[$0.id] }, [1, 2, 3])
+    }
+
+    func testANumberBadgeHasNoDragToSizeAndNoHandles() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+        let badge = editor.selectedAnnotation!
+
+        // A badge offers no resize/endpoint handle even dead-on its center (it has none).
+        XCTAssertNil(AnnotationHitTesting.handle(of: badge, at: CGPoint(x: 50, y: 50), radius: 8))
+    }
+
+    func testABadgeIsSelectableInsideItsCircle() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 100, y: 100))
+        let id = editor.annotations.first!.id
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 105, y: 100)) // just off-center, inside the medium badge
+        editor.pointerUp(at: CGPoint(x: 105, y: 100))
+
+        XCTAssertEqual(editor.selection, id)
+    }
+
+    func testMovingABadgePreservesItsNumber() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))   // 1
+        placeNumber(&editor, at: CGPoint(x: 60, y: 60))   // 2
+        placeNumber(&editor, at: CGPoint(x: 110, y: 110)) // 3
+        let secondId = editor.annotations[1].id
+
+        // Move the middle badge; its position in creation order — and so its number — is unchanged.
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 60, y: 60))
+        editor.pointerDrag(to: CGPoint(x: 200, y: 200))
+        editor.pointerUp(at: CGPoint(x: 200, y: 200))
+
+        let numbers = Annotation.numberSequence(editor.annotations)
+        XCTAssertEqual(numbers[secondId], 2)
+        XCTAssertEqual(editor.annotations.map { numbers[$0.id] }, [1, 2, 3])
+    }
+
+    func testDeletingAMiddleBadgeRenumbersTheRest() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))   // 1
+        placeNumber(&editor, at: CGPoint(x: 60, y: 60))   // 2
+        placeNumber(&editor, at: CGPoint(x: 110, y: 110)) // 3
+        let firstId = editor.annotations[0].id
+        let thirdId = editor.annotations[2].id
+
+        // Select and delete the middle badge.
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 60, y: 60))
+        editor.pointerUp(at: CGPoint(x: 60, y: 60))
+        editor.deleteSelection()
+
+        // The set reads a clean 1…N with no gap: the former #3 becomes #2.
+        let numbers = Annotation.numberSequence(editor.annotations)
+        XCTAssertEqual(numbers[firstId], 1)
+        XCTAssertEqual(numbers[thirdId], 2)
+        XCTAssertEqual(Set(numbers.values), [1, 2])
+    }
+
+    func testNextBadgeTakesTheNextNumberAfterADelete() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 10, y: 10))   // 1
+        placeNumber(&editor, at: CGPoint(x: 60, y: 60))   // 2
+
+        // Delete #1, then place another — it joins at the end and reads the next clean value.
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.pointerUp(at: CGPoint(x: 10, y: 10))
+        editor.deleteSelection()
+
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 110, y: 110))
+
+        let numbers = Annotation.numberSequence(editor.annotations)
+        XCTAssertEqual(editor.annotations.map { numbers[$0.id] }, [1, 2]) // no gap, no reused index
+    }
+
+    func testNumberToolIgnoresNonBadgesInTheSequence() {
+        var editor = EditorState()
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50)) // not a badge
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 80, y: 80))
+        placeNumber(&editor, at: CGPoint(x: 120, y: 120))
+
+        // Only the two badges are numbered, 1 and 2 — the rectangle never enters the sequence.
+        let numbers = Annotation.numberSequence(editor.annotations)
+        XCTAssertEqual(numbers.count, 2)
+        XCTAssertEqual(Set(numbers.values), [1, 2])
+    }
+
+    func testUndoAndRedoCoverBadgePlaceMoveAndDelete() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))   // place
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 50))
+        editor.pointerDrag(to: CGPoint(x: 90, y: 90))
+        editor.pointerUp(at: CGPoint(x: 90, y: 90))       // move
+        editor.deleteSelection()                          // delete
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.undo() // delete
+        XCTAssertEqual(editor.annotations.first?.shape, .number(center: CGPoint(x: 90, y: 90)))
+        editor.undo() // move
+        XCTAssertEqual(editor.annotations.first?.shape, .number(center: CGPoint(x: 50, y: 50)))
+        editor.undo() // place
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.redo()
+        XCTAssertEqual(editor.annotations.first?.shape, .number(center: CGPoint(x: 50, y: 50)))
+    }
+
+    // MARK: - Number sequencing (pure helper)
+
+    func testNumberSequenceDerivesOneToNFromCreationOrder() {
+        let badges = [badge(at: CGPoint(x: 0, y: 0)),
+                      badge(at: CGPoint(x: 10, y: 10)),
+                      badge(at: CGPoint(x: 20, y: 20))]
+
+        let numbers = Annotation.numberSequence(badges)
+
+        XCTAssertEqual(badges.map { numbers[$0.id] }, [1, 2, 3])
+    }
+
+    func testNumberSequenceIsEmptyWithoutBadges() {
+        let rect = Annotation(id: Annotation.ID(),
+                              shape: .rectangle(CGRect(x: 0, y: 0, width: 10, height: 10)),
+                              style: .default)
+
+        XCTAssertTrue(Annotation.numberSequence([rect]).isEmpty)
+    }
+
+    func testNumberSequenceClosesGapsWhenAMiddleBadgeIsRemoved() {
+        let first = badge(at: CGPoint(x: 0, y: 0))
+        let second = badge(at: CGPoint(x: 10, y: 10))
+        let third = badge(at: CGPoint(x: 20, y: 20))
+
+        let numbers = Annotation.numberSequence([first, third]) // `second` removed
+
+        XCTAssertEqual(numbers[first.id], 1)
+        XCTAssertEqual(numbers[third.id], 2) // not 3 — the sequence re-derives with no gap
+        XCTAssertNil(numbers[second.id])
+    }
+
     // MARK: - Editor Escape Behavior
+
+    func testEscapeClearsANumberSelectionLikeAnyOtherTool() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+        XCTAssertNotNil(editor.selection)
+
+        XCTAssertEqual(editor.escape(), .clearedSelection)
+        XCTAssertNil(editor.selection)
+        XCTAssertEqual(editor.escape(), .nothingActive) // next Escape closes, matching other tools
+    }
 
     func testEscapeCancelsAnInProgressDrawFirst() {
         var editor = EditorState()
@@ -898,6 +1105,18 @@ final class EditorStateTests: XCTestCase {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)
+    }
+
+    /// A single click drops a Number Marker badge (no drag, no editing) — `pointerDown` is the whole
+    /// gesture; the `pointerUp` finds no drag and is a no-op.
+    private func placeNumber(_ editor: inout EditorState, at point: CGPoint) {
+        editor.pointerDown(at: point)
+        editor.pointerUp(at: point)
+    }
+
+    /// A standalone Number Marker annotation for the pure-sequencing tests.
+    private func badge(at center: CGPoint) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .number(center: center), style: .numberDefault)
     }
 
     private func arrowEnd(of annotation: Annotation?) -> CGPoint? {

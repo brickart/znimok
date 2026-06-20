@@ -440,6 +440,76 @@ final class EditorStyleTests: XCTestCase {
         XCTAssertEqual(editor.contextualTool, .ellipse)
     }
 
+    // MARK: - Number Marker defaults & last-used-wins (Layer 5 Slice 2)
+
+    func testNumberBadgesDefaultToOrangeRedFillWhiteDigitMedium() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+
+        let style = editor.selectedAnnotation!.style
+        XCTAssertEqual(style.fillColor, .defaultAnnotation)     // orange-red badge fill
+        XCTAssertEqual(style.markerSize, .medium)               // medium size
+        // The digit color is derived for contrast — white on the orange-red default.
+        XCTAssertEqual(style.fillColor!.contrastingDigit,
+                       RGBAColor(red: 1, green: 1, blue: 1, alpha: 1))
+    }
+
+    func testPickingABadgeFillWithTheNumberToolStylesNewBadges() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        editor.setFillColor(blue)
+
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, blue)
+    }
+
+    func testChangingABadgeSizeUpdatesItAndTheNumberToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50)) // placed badge stays selected
+
+        editor.setMarkerSize(.large)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.markerSize, .large)
+        XCTAssertEqual(editor.styleDefaults.style(for: .number).markerSize, .large)
+    }
+
+    func testBadgeSizeEditOnASelectionIsUndoableButNeverRewindsTheDefault() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+        editor.setMarkerSize(.small)
+
+        editor.undo() // reverts the size edit; the placed badge's create is the next undo
+
+        XCTAssertEqual(editor.annotations.first?.style.markerSize, .medium)
+        XCTAssertEqual(editor.styleDefaults.style(for: .number).markerSize, .small)
+    }
+
+    func testNextBadgeAdoptsTheLastUsedSizeAndFill() {
+        // Last-used wins per tool: picking a size and fill on a selected badge makes the next badge
+        // adopt them.
+        var editor = EditorState()
+        editor.selectTool(.number)
+        placeNumber(&editor, at: CGPoint(x: 50, y: 50))
+        editor.setMarkerSize(.large)
+        editor.setFillColor(green)
+
+        placeNumber(&editor, at: CGPoint(x: 120, y: 120))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.markerSize, .large)
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, green)
+    }
+
+    func testContextualToolReflectsNumber() {
+        var editor = EditorState()
+        editor.selectTool(.number)
+        XCTAssertEqual(editor.contextualTool, .number)
+    }
+
     // MARK: - Style model (full Layer 4 modifier matrix)
 
     func testTheStyleModelCarriesTheFullModifierMatrix() {
@@ -540,6 +610,11 @@ final class EditorStyleTests: XCTestCase {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)
+    }
+
+    private func placeNumber(_ editor: inout EditorState, at point: CGPoint) {
+        editor.pointerDown(at: point)
+        editor.pointerUp(at: point)
     }
 
     private func click(_ editor: inout EditorState, at point: CGPoint) {

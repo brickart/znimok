@@ -81,6 +81,18 @@
 		000000000000000000000711 /* RedactionEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000700 /* RedactionEffect.swift */; };
 		000000000000000000000712 /* RedactionEffectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000701 /* RedactionEffectTests.swift */; };
 		000000000000000000000723 /* EditorStyleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000722 /* EditorStyleTests.swift */; };
+		000000000000000000000820 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000810 /* AppVersion.swift */; };
+		000000000000000000000821 /* LaunchAtLoginService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000811 /* LaunchAtLoginService.swift */; };
+		000000000000000000000822 /* LaunchAtLoginLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000812 /* LaunchAtLoginLive.swift */; };
+		000000000000000000000823 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000813 /* SettingsView.swift */; };
+		000000000000000000000824 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000814 /* SettingsWindowController.swift */; };
+		000000000000000000000825 /* ShortcutDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000815 /* ShortcutDisplay.swift */; };
+		000000000000000000000826 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000816 /* ShortcutStore.swift */; };
+		000000000000000000000827 /* ShortcutStoreLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000817 /* ShortcutStoreLive.swift */; };
+		000000000000000000000830 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000810 /* AppVersion.swift */; };
+		000000000000000000000831 /* ShortcutDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000815 /* ShortcutDisplay.swift */; };
+		000000000000000000000832 /* AppVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000818 /* AppVersionTests.swift */; };
+		000000000000000000000833 /* ShortcutDisplayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000819 /* ShortcutDisplayTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -151,6 +163,16 @@
 		000000000000000000000700 /* RedactionEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedactionEffect.swift; sourceTree = "<group>"; };
 		000000000000000000000701 /* RedactionEffectTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RedactionEffectTests.swift; sourceTree = "<group>"; };
 		000000000000000000000722 /* EditorStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorStyleTests.swift; sourceTree = "<group>"; };
+		000000000000000000000810 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
+		000000000000000000000811 /* LaunchAtLoginService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginService.swift; sourceTree = "<group>"; };
+		000000000000000000000812 /* LaunchAtLoginLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLoginLive.swift; sourceTree = "<group>"; };
+		000000000000000000000813 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		000000000000000000000814 /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		000000000000000000000815 /* ShortcutDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDisplay.swift; sourceTree = "<group>"; };
+		000000000000000000000816 /* ShortcutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStore.swift; sourceTree = "<group>"; };
+		000000000000000000000817 /* ShortcutStoreLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStoreLive.swift; sourceTree = "<group>"; };
+		000000000000000000000818 /* AppVersionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersionTests.swift; sourceTree = "<group>"; };
+		000000000000000000000819 /* ShortcutDisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDisplayTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -195,6 +217,7 @@
 				000000000000000000000200 /* App */,
 				000000000000000000000310 /* Permissions */,
 				000000000000000000000400 /* Shortcuts */,
+				000000000000000000000800 /* Settings */,
 				000000000000000000000403 /* Capture */,
 				000000000000000000000500 /* Editor */,
 				000000000000000000000201 /* Shared */,
@@ -223,6 +246,8 @@
 				000000000000000000000535 /* EditorStateTests.swift */,
 				000000000000000000000701 /* RedactionEffectTests.swift */,
 				000000000000000000000722 /* EditorStyleTests.swift */,
+				000000000000000000000818 /* AppVersionTests.swift */,
+				000000000000000000000819 /* ShortcutDisplayTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -275,6 +300,8 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000410 /* Shortcut.swift */,
+				000000000000000000000815 /* ShortcutDisplay.swift */,
+				000000000000000000000816 /* ShortcutStore.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -283,8 +310,45 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000411 /* ShortcutsLive.swift */,
+				000000000000000000000817 /* ShortcutStoreLive.swift */,
 			);
 			path = Live;
+			sourceTree = "<group>";
+		};
+		000000000000000000000800 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000801 /* Core */,
+				000000000000000000000802 /* Live */,
+				000000000000000000000803 /* UI */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		000000000000000000000801 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000810 /* AppVersion.swift */,
+				000000000000000000000811 /* LaunchAtLoginService.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		000000000000000000000802 /* Live */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000812 /* LaunchAtLoginLive.swift */,
+			);
+			path = Live;
+			sourceTree = "<group>";
+		};
+		000000000000000000000803 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000813 /* SettingsView.swift */,
+				000000000000000000000814 /* SettingsWindowController.swift */,
+			);
+			path = UI;
 			sourceTree = "<group>";
 		};
 		000000000000000000000403 /* Capture */ = {
@@ -529,6 +593,14 @@
 				000000000000000000000572 /* EditHistory.swift in Sources */,
 				000000000000000000000573 /* EditorState.swift in Sources */,
 				000000000000000000000710 /* RedactionEffect.swift in Sources */,
+				000000000000000000000820 /* AppVersion.swift in Sources */,
+				000000000000000000000821 /* LaunchAtLoginService.swift in Sources */,
+				000000000000000000000822 /* LaunchAtLoginLive.swift in Sources */,
+				000000000000000000000823 /* SettingsView.swift in Sources */,
+				000000000000000000000824 /* SettingsWindowController.swift in Sources */,
+				000000000000000000000825 /* ShortcutDisplay.swift in Sources */,
+				000000000000000000000826 /* ShortcutStore.swift in Sources */,
+				000000000000000000000827 /* ShortcutStoreLive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -572,6 +644,10 @@
 				000000000000000000000723 /* EditorStyleTests.swift in Sources */,
 				000000000000000000000711 /* RedactionEffect.swift in Sources */,
 				000000000000000000000712 /* RedactionEffectTests.swift in Sources */,
+				000000000000000000000830 /* AppVersion.swift in Sources */,
+				000000000000000000000831 /* ShortcutDisplay.swift in Sources */,
+				000000000000000000000832 /* AppVersionTests.swift in Sources */,
+				000000000000000000000833 /* ShortcutDisplayTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

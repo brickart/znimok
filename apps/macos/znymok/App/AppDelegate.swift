@@ -64,6 +64,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         takeScreenshotItem.target = self
         menu.addItem(takeScreenshotItem)
 
+        // Standard macOS 13+ "Settings…" label and ⌘, key equivalent (MVP Menu). The key equivalent
+        // fires while a Znymok window is key; the menu item is the always-available path otherwise.
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "Quit Znymok", action: #selector(quit), keyEquivalent: "q")
@@ -80,6 +86,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func takeScreenshot() {
         coordinator.takeScreenshot()
+    }
+
+    @objc private func openSettings() {
+        coordinator.openSettings()
     }
 
     @objc private func quit() {

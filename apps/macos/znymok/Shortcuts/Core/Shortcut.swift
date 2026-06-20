@@ -3,7 +3,7 @@ import Foundation
 /// A modifier key that can be part of a global shortcut. A pure mirror of the system's event
 /// modifier flags so the matcher stays free of any event framework (ADR 0004) and is unit-testable
 /// without launching the app. `ShortcutsLive` maps real `CGEventFlags` into this at the seam.
-struct ShortcutModifiers: OptionSet, Equatable {
+struct ShortcutModifiers: OptionSet, Equatable, Codable {
     let rawValue: Int
 
     static let command = ShortcutModifiers(rawValue: 1 << 0)
@@ -15,7 +15,7 @@ struct ShortcutModifiers: OptionSet, Equatable {
 /// A global keyboard shortcut: a key plus the exact set of modifiers that must accompany it. Pure
 /// value type so the match decision (`matches(keyCode:modifiers:)`) is unit-tested without any event
 /// framework; `ShortcutsLive` feeds it plain values pulled off the real `CGEvent`.
-struct Shortcut: Equatable {
+struct Shortcut: Equatable, Codable {
     /// The hardware key code (matches the event's keyboard keycode), independent of layout/modifiers.
     let keyCode: UInt16
     /// The modifiers that must be held — exactly, no more and no less.

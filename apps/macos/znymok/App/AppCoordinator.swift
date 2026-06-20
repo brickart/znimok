@@ -14,12 +14,32 @@ import os.log
 @MainActor
 final class AppCoordinator {
     private let permissions: PermissionsService = PermissionsLive()
-    private let shortcuts: ShortcutMonitor = ShortcutsLive()
+    private let shortcuts: ShortcutMonitor
     private let capture: ScreenCapture = CaptureLive()
     private let export: EditorExportService = EditorExportLive()
+    private let shortcutStore: ShortcutStore
+
+    /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
+    /// used only when nothing is stored). Shown read-only in Settings this slice; Slice 2 mediates
+    /// changes back through `shortcutStore` and `ShortcutMonitor.update(to:)`.
+    private let currentShortcut: Shortcut
 
     /// Retained while open so the window outlives `start()`; released when the user closes it.
     private var permissionSetup: PermissionSetupWindowController?
+
+    /// The Settings window, retained while open. The coordinator owns a single instance and reuses it
+    /// (`present()` brings it forward), so opening Settings again never spawns a duplicate window.
+    private var settings: SettingsWindowController?
+
+    /// Load the persisted Screenshot Shortcut (falling back to the Cmd+Shift+1 default) and bind the
+    /// global hotkey monitor to it, so the configured combo is the one that triggers a capture.
+    init() {
+        let store = ShortcutStoreLive()
+        let shortcut = store.load() ?? .captureDefault
+        self.shortcutStore = store
+        self.currentShortcut = shortcut
+        self.shortcuts = ShortcutsLive(shortcut: shortcut)
+    }
 
     /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can
     /// replace the previous editor (Editor Replacement) rather than stacking windows.
@@ -48,6 +68,21 @@ final class AppCoordinator {
     /// even before the Accessibility permission lets the hotkey deliver events.
     func takeScreenshot() {
         requestCapture()
+    }
+
+    /// Show the Settings window — the action behind the **Settings…** menu item and ⌘,. Opening it
+    /// again reuses the existing window (brought frontmost) rather than spawning a duplicate; closing
+    /// it releases the controller so the next open re-centers a fresh window.
+    func openSettings() {
+        if settings == nil {
+            let controller = SettingsWindowController(
+                launchAtLogin: LaunchAtLoginLive(),
+                shortcut: currentShortcut
+            )
+            controller.onWindowClose = { [weak self] in self?.settings = nil }
+            settings = controller
+        }
+        settings?.present()
     }
 
     /// The single capture entry point both triggers (hotkey + menu) flow through, so the gate sees

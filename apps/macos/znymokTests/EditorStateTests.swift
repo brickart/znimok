@@ -1069,7 +1069,190 @@ final class EditorStateTests: XCTestCase {
         XCTAssertEqual(editor.escape(), .nothingActive)    // 3: nothing left → close
     }
 
+    // MARK: - Crop (Layer 5 Slice 3, ADR 0010)
+
+    func testCropToolOpensTheFrameAtTheFullImage() {
+        let editor = croppingEditor()
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 0, y: 0, width: 1000, height: 800))
+        XCTAssertNil(editor.cropRect) // nothing committed yet
+    }
+
+    func testResizingACropHandleAdjustsTheFrame() {
+        var editor = croppingEditor()
+
+        // Drag the top-left handle inward; the opposite (bottom-right) corner stays anchored.
+        editor.pointerDown(at: CGPoint(x: 0, y: 0), handleRadius: 12)
+        editor.pointerDrag(to: CGPoint(x: 100, y: 80))
+        editor.pointerUp(at: CGPoint(x: 100, y: 80))
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 100, y: 80, width: 900, height: 720))
+    }
+
+    func testCropHandleDragClampsToTheFullImageBounds() {
+        var editor = croppingEditor()
+
+        // Pulling the top-left handle past the image edge can't grow the frame beyond the image.
+        editor.pointerDown(at: CGPoint(x: 0, y: 0), handleRadius: 12)
+        editor.pointerDrag(to: CGPoint(x: -200, y: -200))
+        editor.pointerUp(at: CGPoint(x: -200, y: -200))
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 0, y: 0, width: 1000, height: 800))
+    }
+
+    func testDraggingTheCropInteriorMovesTheWholeFrame() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300)) // frame 0,0,400,300
+
+        editor.pointerDown(at: CGPoint(x: 200, y: 150), handleRadius: 12)
+        editor.pointerDrag(to: CGPoint(x: 300, y: 250)) // +100,+100
+        editor.pointerUp(at: CGPoint(x: 300, y: 250))
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 100, y: 100, width: 400, height: 300))
+    }
+
+    func testInteriorDragKeepsTheFrameInsideTheImage() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+
+        // Shoving the frame far right pins it at the image edge with its size preserved.
+        editor.pointerDown(at: CGPoint(x: 200, y: 150), handleRadius: 12)
+        editor.pointerDrag(to: CGPoint(x: 2000, y: 150))
+        editor.pointerUp(at: CGPoint(x: 2000, y: 150))
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 600, y: 0, width: 400, height: 300))
+    }
+
+    func testEnterCommitsTheCropAndPushesOneHistoryEntry() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+        XCTAssertFalse(editor.canUndo)
+
+        editor.commitCrop()
+
+        XCTAssertEqual(editor.cropRect, CGRect(x: 0, y: 0, width: 400, height: 300))
+        XCTAssertTrue(editor.canUndo)
+    }
+
+    func testASubThresholdFrameCannotBeCommitted() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 4, y: 4)) // below the ~6 px floor
+
+        editor.commitCrop()
+
+        XCTAssertNil(editor.cropRect)      // Enter was a no-op
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testResetReturnsTheFrameToTheFullImage() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+
+        editor.resetCrop()
+
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 0, y: 0, width: 1000, height: 800))
+    }
+
+    func testEscapeRevertsTheInProgressFrameWithoutHistory() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+
+        XCTAssertEqual(editor.escape(), .revertedCrop)
+        XCTAssertEqual(editor.cropFrame, CGRect(x: 0, y: 0, width: 1000, height: 800))
+        XCTAssertFalse(editor.canUndo) // a reverted frame never reaches Edit History
+    }
+
+    func testEscapeOnAnUnchangedFrameFallsThroughToClose() {
+        var editor = croppingEditor() // frame == committed (full image), nothing selected
+
+        XCTAssertEqual(editor.escape(), .nothingActive)
+    }
+
+    func testSwitchingToolCommitsTheCrop() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+
+        editor.selectTool(.select)
+
+        XCTAssertEqual(editor.cropRect, CGRect(x: 0, y: 0, width: 400, height: 300))
+        XCTAssertTrue(editor.canUndo)
+        XCTAssertNil(editor.cropFrame) // the frame is gone with the Crop tool
+    }
+
+    func testUndoAfterACropReExpandsAndRedoReApplies() {
+        var editor = croppingEditor()
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+        editor.commitCrop()
+
+        editor.undo()
+        XCTAssertNil(editor.cropRect) // re-expanded to the full image
+
+        editor.redo()
+        XCTAssertEqual(editor.cropRect, CGRect(x: 0, y: 0, width: 400, height: 300))
+    }
+
+    func testCropAndAnnotationEditsShareOneUndoTimeline() {
+        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 110, y: 110))
+        editor.selectTool(.crop)
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+        editor.commitCrop()
+
+        editor.undo() // undo the crop only
+        XCTAssertNil(editor.cropRect)
+        XCTAssertEqual(editor.annotations.count, 1)
+
+        editor.undo() // undo the rectangle
+        XCTAssertEqual(editor.annotations.count, 0)
+    }
+
+    func testCropIsNonDestructiveAndKeepsOffFrameAnnotations() {
+        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
+        editor.selectTool(.rectangle)
+        drawRectangle(&editor, from: CGPoint(x: 500, y: 400), to: CGPoint(x: 700, y: 600))
+        let original = editor.annotations[0].shape
+
+        editor.selectTool(.crop)
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 100, y: 100)) // frame excludes the rectangle
+        editor.commitCrop()
+
+        // The annotation keeps its original coordinates and is retained, merely hidden by the frame.
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.annotations[0].shape, original)
+    }
+
+    func testContentBoundsAreTheCropRectExceptWhileCropping() {
+        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
+        editor.selectTool(.crop)
+        resizeCrop(&editor, bottomRightTo: CGPoint(x: 400, y: 300))
+        editor.commitCrop()
+
+        // While the Crop tool is active the full image is the content (so the frame can widen).
+        XCTAssertEqual(editor.contentBounds, CGRect(x: 0, y: 0, width: 1000, height: 800))
+
+        editor.selectTool(.select)
+        // Every other tool sees only the cropped region.
+        XCTAssertEqual(editor.contentBounds, CGRect(x: 0, y: 0, width: 400, height: 300))
+    }
+
     // MARK: - Helpers
+
+    /// A fresh editor over a 1000×800 capture with the Crop tool active (its frame opened at full).
+    private func croppingEditor(image: CGSize = CGSize(width: 1000, height: 800)) -> EditorState {
+        var editor = EditorState(imageSize: image)
+        editor.selectTool(.crop)
+        return editor
+    }
+
+    /// Drag the bottom-right Crop handle from the image corner to `point`, shrinking the frame to
+    /// `(0, 0, point.x, point.y)`.
+    private func resizeCrop(_ editor: inout EditorState, bottomRightTo point: CGPoint) {
+        let corner = CGPoint(x: editor.imageSize.width, y: editor.imageSize.height)
+        editor.pointerDown(at: corner, handleRadius: 12)
+        editor.pointerDrag(to: point)
+        editor.pointerUp(at: point)
+    }
 
     private func placeText(_ editor: inout EditorState, at point: CGPoint, string: String,
                            size: CGSize = CGSize(width: 80, height: 30)) {

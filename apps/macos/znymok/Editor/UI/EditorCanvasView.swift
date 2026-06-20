@@ -13,20 +13,30 @@ struct EditorCanvasView: View {
     var body: some View {
         GeometryReader { geometry in
             let viewport = model.viewport
-            let drawn = viewport.contentSize
+            // The content window (crop region, or the full image while cropping) the canvas shows and
+            // clips to; the full image is drawn behind it, shifted so the content rect aligns to origin
+            // (ADR 0010), so widening a crop frame reveals retained pixels.
+            let content = viewport.contentSize
+            let image = viewport.imageDrawSize
+            let imageInWindow = CGPoint(x: viewport.imageOrigin.x - viewport.origin.x,
+                                        y: viewport.imageOrigin.y - viewport.origin.y)
             ZStack(alignment: .topLeading) {
                 CheckerboardBackground()
-                ZStack {
+                ZStack(alignment: .topLeading) {
                     Image(decorative: model.captured.cgImage, scale: model.captured.metrics.scale)
                         .resizable()
                         // Nearest-neighbor past 100% so zooming in shows crisp device pixels, not blur.
                         .interpolation(viewport.zoomPercent > 100.5 ? .none : .high)
-                        .frame(width: drawn.width, height: drawn.height)
+                        .frame(width: image.width, height: image.height)
                         .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
                     AnnotationLayer(model: model, transform: viewport.transform)
-                        .frame(width: drawn.width, height: drawn.height)
+                        .frame(width: image.width, height: image.height)
                 }
-                .frame(width: drawn.width, height: drawn.height)
+                .frame(width: image.width, height: image.height, alignment: .topLeading)
+                .offset(x: imageInWindow.x, y: imageInWindow.y)
+                .frame(width: content.width, height: content.height, alignment: .topLeading)
+                // Only the content region shows; under a crop the rest of the image is hidden.
+                .clipped()
                 .offset(x: viewport.origin.x, y: viewport.origin.y)
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
@@ -57,14 +67,19 @@ private struct AnnotationLayer: View {
     @State private var hoverLocation: CGPoint?
 
     var body: some View {
-        Canvas { context, _ in
+        Canvas { context, size in
             // Each badge's digit is derived from creation order, so key off the unordered array.
             let numbers = Annotation.numberSequence(model.editor.annotations)
             // Render order, not creation order: the Redaction Band draws beneath everything (ADR 0008).
             for annotation in Annotation.renderOrder(model.editor.annotations) {
                 draw(annotation, number: numbers[annotation.id], in: &context)
             }
-            if let selected = model.editor.selectedAnnotation {
+            // The Crop tool draws its single dimmed frame instead of annotation selection chrome.
+            if model.editor.tool == .crop {
+                if let frame = model.editor.cropFrame {
+                    drawCropFrame(frame, canvasSize: size, in: &context)
+                }
+            } else if let selected = model.editor.selectedAnnotation {
                 drawSelection(of: selected, in: &context)
             }
             // Ghost preview (CONTEXT.md "Number Marker"): while the Number tool is active, preview the
@@ -260,6 +275,20 @@ private struct AnnotationLayer: View {
         let style = model.editor.styleDefaults.style(for: .number)
         let center = transform.imagePixel(fromCanvasPoint: canvasPoint)
         drawNumberBadge(center: center, style: style, digit: nextNumber, opacity: 0.55, in: &context)
+    }
+
+    /// The Crop tool's single re-openable frame (ADR 0010): the image dimmed ~20% outside the frame
+    /// (the Capture Overlay treatment), a thin border, and the eight resize handles. The interior is
+    /// draggable; the whole frame is committed by Enter and reverted by Escape.
+    private func drawCropFrame(_ frame: CGRect, canvasSize: CGSize, in context: inout GraphicsContext) {
+        let frameRect = canvasRect(frame)
+        var dimmed = Path(CGRect(origin: .zero, size: canvasSize))
+        dimmed.addRect(frameRect)
+        context.fill(dimmed, with: .color(.black.opacity(0.2)), style: FillStyle(eoFill: true))
+        context.stroke(Path(frameRect), with: .color(.white.opacity(0.95)), lineWidth: 1)
+        for handle in ResizeHandle.allCases {
+            drawHandle(at: handle.position(in: frame), in: &context)
+        }
     }
 
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {

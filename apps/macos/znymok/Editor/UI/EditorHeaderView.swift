@@ -75,7 +75,7 @@ struct EditorHeaderView: View {
     private var toolbar: some View {
         HStack(spacing: 2) {
             toolButton(.select, symbol: "cursorarrow", help: "Select")
-            reservedToolButton(symbol: "crop", help: "Crop (coming soon)")
+            toolButton(.crop, symbol: "crop", help: "Crop")
 
             groupDivider
 
@@ -107,6 +107,10 @@ struct EditorHeaderView: View {
     @ViewBuilder
     private var modifierSlot: some View {
         switch model.editor.contextualTool {
+        case .crop:
+            // The Crop modifier slot (ADR 0010): a live `W × H px` readout + Reset — no Apply/Cancel
+            // (Enter/Esc are the verbs) and no aspect-ratio presets.
+            cropModifiers
         case .arrow, .line:
             // Line shares the Arrow's modifiers: stroke color + the shared stroke-width control.
             HStack(spacing: 6) { colorChip("Color"); widthChip }
@@ -128,6 +132,21 @@ struct EditorHeaderView: View {
 
     /// The style the chips display — the engine guarantees it exists whenever the slot is visible.
     private var chipStyle: Annotation.Style { model.editor.contextualStyle ?? .default }
+
+    /// The Crop tool's modifier slot: the live frame size and a Reset to the full image.
+    private var cropModifiers: some View {
+        HStack(spacing: 8) {
+            Text(model.cropSizeText ?? "")
+                .font(.system(size: 11, weight: .medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+            Button("Reset") { model.resetCrop() }
+                .buttonStyle(.plain)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Color.editorAccent)
+                .help("Reset the crop frame to the full image")
+        }
+    }
 
     private func colorChip(_ label: String) -> some View {
         ModifierChip(label: label, help: "\(label): pick a color") {
@@ -287,17 +306,6 @@ struct EditorHeaderView: View {
                    isSelected: model.editor.tool == tool,
                    action: { model.selectTool(tool) })
             .help(help)
-    }
-
-    /// A held-but-inert slot for a tool a later Layer 5 slice ships (Crop, Number) — dimmed and
-    /// non-interactive, sized exactly like a live tool button so the row geometry is final now.
-    private func reservedToolButton(symbol: String, help: String) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.tertiary)
-            .frame(width: 32, height: 28)
-            .help(help)
-            .allowsHitTesting(false)
     }
 
     private func iconButton(_ symbol: String, action: @escaping () -> Void) -> some View {

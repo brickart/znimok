@@ -176,4 +176,57 @@ final class CanvasViewportTests: XCTestCase {
         XCTAssertEqual(viewport.zoomPercent, 100, accuracy: 0.01)
         XCTAssertEqual(viewport.origin.x, (2000 - 1440) / 2, accuracy: 0.0001)
     }
+
+    // MARK: - Content bounds (Crop, ADR 0010)
+
+    func testSettingACropContentReFitsToThatRegion() {
+        var viewport = fullScreenViewport()
+        viewport.zoomToActualSize() // zoom in, away from fit
+
+        viewport.setContent(CGRect(x: 400, y: 300, width: 800, height: 600))
+
+        // Committing/undoing a crop re-fits — the scale snaps back to the new content's fit.
+        XCTAssertEqual(viewport.scale, viewport.fitScale, accuracy: 0.0001)
+    }
+
+    func testContentSizeTracksTheCropRegionNotTheFullImage() {
+        var viewport = fullScreenViewport()
+        let fullContentWidth = viewport.contentSize.width
+
+        viewport.setContent(CGRect(x: 0, y: 0, width: 1440, height: 900))
+
+        XCTAssertLessThan(viewport.contentSize.width, fullContentWidth)
+    }
+
+    func testActualSizeIsPixelPerfectOnTheCropPixels() {
+        var viewport = fullScreenViewport()
+        viewport.setContent(CGRect(x: 100, y: 100, width: 1000, height: 500))
+
+        viewport.zoomToActualSize()
+
+        XCTAssertEqual(viewport.zoomPercent, 100, accuracy: 0.01)
+        // Drawn content × display scale == the crop's device pixels, exactly.
+        XCTAssertEqual(viewport.contentSize.width * viewport.displayScale, 1000, accuracy: 0.0001)
+        XCTAssertEqual(viewport.contentSize.height * viewport.displayScale, 500, accuracy: 0.0001)
+    }
+
+    func testSettingTheSameContentKeepsZoomAndPanLive() {
+        var viewport = fullScreenViewport()
+        viewport.zoomToActualSize()
+        viewport.scroll(by: CGSize(width: -100, height: 0))
+        let before = viewport
+
+        viewport.setContent(viewport.contentRect) // a redundant sync must not disturb the viewport
+
+        XCTAssertEqual(viewport, before)
+    }
+
+    func testImageOriginAccountsForTheCropOffset() {
+        var viewport = fullScreenViewport()
+        viewport.setContent(CGRect(x: 200, y: 100, width: 800, height: 600))
+
+        // The full image's top-left sits back by the crop offset so the crop rect aligns to `origin`.
+        XCTAssertEqual(viewport.imageOrigin.x, viewport.origin.x - 200 * viewport.scale, accuracy: 0.0001)
+        XCTAssertEqual(viewport.imageOrigin.y, viewport.origin.y - 100 * viewport.scale, accuracy: 0.0001)
+    }
 }

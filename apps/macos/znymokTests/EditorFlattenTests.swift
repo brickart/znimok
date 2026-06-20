@@ -422,6 +422,66 @@ final class EditorFlattenTests: XCTestCase {
                                               displayScale: 1)!.patch(for: blurRect)!)
     }
 
+    // MARK: - Crop (Layer 5 Slice 3, ADR 0010)
+
+    func testCropExportsExactlyTheCroppedRegionBounds() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 1)
+
+        let output = EditorFlatten.flatten(captured, crop: CGRect(x: 40, y: 20, width: 80, height: 60))
+
+        // Export bounds are the crop rect, not the full image (ADR 0010).
+        XCTAssertEqual(output.width, 80)
+        XCTAssertEqual(output.height, 60)
+    }
+
+    func testCropOmitsAnnotationsOutsideTheFrame() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 1)
+        let crop = CGRect(x: 0, y: 0, width: 60, height: 60)
+        // A rectangle that sits wholly outside the crop is hidden, not deleted — the cropped export
+        // is byte-identical to the un-annotated crop.
+        let outside = Annotation(id: Annotation.ID(),
+                                 shape: .rectangle(CGRect(x: 110, y: 80, width: 40, height: 20)),
+                                 style: .default)
+
+        let plain = EditorFlatten.flatten(captured, crop: crop)
+        let withOutside = EditorFlatten.flatten(captured, annotations: [outside], crop: crop)
+
+        XCTAssertEqual(pixels(of: plain), pixels(of: withOutside))
+    }
+
+    func testCropKeepsAnnotationsInsideTheFrame() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 1)
+        let crop = CGRect(x: 0, y: 0, width: 80, height: 80)
+        let inside = Annotation(id: Annotation.ID(),
+                                shape: .rectangle(CGRect(x: 10, y: 10, width: 40, height: 40)),
+                                style: .default)
+
+        let plain = EditorFlatten.flatten(captured, crop: crop)
+        let withInside = EditorFlatten.flatten(captured, annotations: [inside], crop: crop)
+
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: withInside)) // the rectangle lands in the crop
+    }
+
+    func testRedactionStraddlingTheCropEdgeStillHidesTheOriginalPixels() {
+        // A redaction crossing the crop's right edge must still hide the original pixels in the part
+        // that survives the crop — cropping never weakens privacy (ADR 0008 + ADR 0010).
+        let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 1)
+        let crop = CGRect(x: 0, y: 0, width: 32, height: 64)
+        let hidden = redaction(CGRect(x: 16, y: 0, width: 32, height: 64)) // crosses x = 32
+
+        let exported = EditorFlatten.flatten(captured, annotations: [hidden], crop: crop)
+        let plainCrop = EditorFlatten.flatten(captured, crop: crop)
+        // Reference: redact the whole original, then crop — the redaction samples the true original
+        // regardless of the frame, so the surviving strip is hidden the same way.
+        let expected = EditorFlatten.flatten(captured, annotations: [hidden])
+            .cropping(to: CGRect(x: 0, y: 0, width: 32, height: 64))!
+
+        XCTAssertEqual(exported.width, 32)
+        XCTAssertEqual(exported.height, 64)
+        XCTAssertEqual(pixels(of: exported), pixels(of: expected)) // hidden from the original pixels
+        XCTAssertNotEqual(pixels(of: exported), pixels(of: plainCrop)) // the effect actually landed
+    }
+
     // MARK: - Helpers
 
     private func redaction(_ rect: CGRect,

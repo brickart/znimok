@@ -33,9 +33,11 @@ final class EditorModel: ObservableObject {
     init(captured: CapturedImage, export: EditorExportService) {
         self.captured = captured
         self.export = export
+        let pixelSize = CGSize(width: CGFloat(captured.cgImage.width),
+                               height: CGFloat(captured.cgImage.height))
+        self.editor = EditorState(imageSize: pixelSize)
         self.viewport = CanvasViewport.opening(
-            imagePixelSize: CGSize(width: CGFloat(captured.cgImage.width),
-                                   height: CGFloat(captured.cgImage.height)),
+            imagePixelSize: pixelSize,
             displayScale: captured.metrics.scale,
             canvasSize: .zero,
             inset: Self.canvasInset)
@@ -45,12 +47,39 @@ final class EditorModel: ObservableObject {
 
     func selectTool(_ tool: EditorState.Tool) {
         editor.selectTool(tool)
+        // Entering Crop reveals the full image, switching away re-fits to the (possibly new) crop —
+        // both are content-bounds changes, so re-fit the viewport off the engine's content bounds.
+        syncViewportContent()
         // Start the preview build the moment the tool is picked — the select→drag gap dwarfs the
         // build, so the live effect is ready before the first drag frame needs it. The variant is
         // the tool's session default: whatever the next redaction will actually use.
         if tool == .redaction {
             prepareRedactionPreview(for: editor.styleDefaults.style(for: .redaction).redactionVariant)
         }
+    }
+
+    // MARK: - Crop (ADR 0010)
+
+    /// Commit the in-progress Crop frame (Enter). Committing re-fits the viewport off the new content
+    /// bounds — but only when the Crop tool stays active does the canvas still show the full image.
+    func commitCrop() {
+        editor.commitCrop()
+        syncViewportContent()
+    }
+
+    /// Snap the in-progress Crop frame back to the full image (the header's Reset).
+    func resetCrop() { editor.resetCrop() }
+
+    /// The Crop modifier slot's live `W × H px` readout, or `nil` when the Crop tool is inactive.
+    var cropSizeText: String? {
+        guard let frame = editor.cropFrame else { return nil }
+        return "\(Int(frame.width.rounded())) × \(Int(frame.height.rounded())) px"
+    }
+
+    /// Re-fit the viewport to the engine's current content bounds (a no-op when unchanged, so live
+    /// zoom/pan survive). Called whenever a tool switch, crop commit, or undo/redo moves the bounds.
+    private func syncViewportContent() {
+        viewport.setContent(editor.contentBounds)
     }
     func pointerDown(at point: CGPoint, handleRadius: CGFloat) {
         editor.pointerDown(at: point, handleRadius: handleRadius)
@@ -62,8 +91,9 @@ final class EditorModel: ObservableObject {
         editor.pointerUp(at: point, shiftConstrained: shiftConstrained)
     }
     func deleteSelection() { editor.deleteSelection() }
-    func undo() { editor.undo() }
-    func redo() { editor.redo() }
+    // Undo/redo can re-expand or re-crop the image, so re-fit the viewport off the restored bounds.
+    func undo() { editor.undo(); syncViewportContent() }
+    func redo() { editor.redo(); syncViewportContent() }
 
     /// Contextual Modifiers picks — each restyles the selected object and/or updates the tool's
     /// Session Style Default (last-used wins, in the engine).
@@ -201,6 +231,7 @@ final class EditorModel: ObservableObject {
     /// the selection, and leaves the editor open with a subtle confirmation.
     func copyImage() {
         export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations,
+                                                      crop: editor.cropRect,
                                                       redactions: readyRedactionPreviews))
         flash("Copied")
     }
@@ -210,6 +241,7 @@ final class EditorModel: ObservableObject {
     func savePNG() {
         let suggestedName = ExportFilename.png(for: Date())
         let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
+                                          crop: editor.cropRect,
                                           redactions: readyRedactionPreviews)
         export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }

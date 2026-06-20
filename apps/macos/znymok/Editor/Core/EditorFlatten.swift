@@ -121,6 +121,22 @@ enum EditorFlatten {
                 context.fill(rect)
             }
             context.stroke(rect)
+        case .ellipse(let rect):
+            // The inscribed ellipse of the bounding rect — Rectangle Fill first, stroke on top,
+            // mirroring the rectangle path so the canvas preview matches the export.
+            if let fill = annotation.style.fillColor {
+                context.setFillColor(fill.cgColor)
+                context.addEllipse(in: rect)
+                context.fillPath()
+            }
+            context.addEllipse(in: rect)
+            context.strokePath()
+        case .line(let start, let end):
+            // A headless straight segment — the Arrow's shaft with no "V" head.
+            context.setLineCap(.round)
+            context.beginPath()
+            context.move(to: start); context.addLine(to: end)
+            context.strokePath()
         case .arrow(let start, let end):
             // Shaft plus an open "V" head, rounded so the join reads cleanly — the same geometry the
             // live canvas draws (`EditorCanvasView`), here at the capture's full resolution.

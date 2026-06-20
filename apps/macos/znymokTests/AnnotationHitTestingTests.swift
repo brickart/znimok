@@ -166,6 +166,73 @@ final class AnnotationHitTestingTests: XCTestCase {
         XCTAssertEqual(right, CGPoint(x: 6, y: 2))
     }
 
+    // MARK: - Line geometry & hit-testing
+
+    func testLineBoundingRectSpansItsEndpoints() {
+        let shape = Annotation.Shape.line(start: CGPoint(x: 10, y: 80), end: CGPoint(x: 110, y: 20))
+
+        XCTAssertEqual(shape.boundingRect, CGRect(x: 10, y: 20, width: 100, height: 60))
+    }
+
+    func testLineBodyIsHitOnlyWithinTheGrabTolerance() {
+        let shape = Annotation.Shape.line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0))
+
+        XCTAssertTrue(shape.contains(CGPoint(x: 50, y: 3), tolerance: 5))   // on the segment
+        XCTAssertFalse(shape.contains(CGPoint(x: 50, y: 20), tolerance: 5)) // well off it
+    }
+
+    func testLineEndpointHandlesAreHitByProximity() {
+        let segment = line(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        XCTAssertEqual(AnnotationHitTesting.handle(of: segment, at: CGPoint(x: 2, y: 1), radius: 6),
+                       .lineStart)
+        XCTAssertEqual(AnnotationHitTesting.handle(of: segment, at: CGPoint(x: 98, y: 2), radius: 6),
+                       .lineEnd)
+        XCTAssertNil(AnnotationHitTesting.handle(of: segment, at: CGPoint(x: 50, y: 0), radius: 6))
+    }
+
+    func testTopmostPicksALineAlongItsLineWithinTolerance() {
+        let segment = line(from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 100))
+
+        let hit = AnnotationHitTesting.topmost(in: [segment], at: CGPoint(x: 52, y: 48), tolerance: 6)
+
+        XCTAssertEqual(hit, segment.id)
+    }
+
+    func testAdjustingALineEndpointReshapesTheLine() {
+        let reshaped = AnnotationHandle.lineEnd.adjusting(
+            .line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)),
+            to: CGPoint(x: 100, y: 40), constrained: false)
+
+        XCTAssertEqual(reshaped, .line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 40)))
+    }
+
+    // MARK: - Ellipse geometry & hit-testing
+
+    func testEllipseBoundingRectIsItsBoundingBox() {
+        let shape = Annotation.Shape.ellipse(CGRect(x: 10, y: 20, width: 100, height: 60))
+
+        XCTAssertEqual(shape.boundingRect, CGRect(x: 10, y: 20, width: 100, height: 60))
+    }
+
+    func testEllipseBodyAndHandlesHitTestByItsBoundingBox() {
+        let oval = ellipse(CGRect(x: 0, y: 0, width: 100, height: 100))
+
+        // Selected by the box, not the curve — a corner well outside the ellipse outline still hits.
+        XCTAssertTrue(oval.shape.contains(CGPoint(x: 5, y: 5)))
+        XCTAssertEqual(AnnotationHitTesting.handle(of: oval, at: CGPoint(x: 98, y: 102), radius: 6),
+                       .rectangle(.bottomRight))
+    }
+
+    func testResizingAnEllipseHandleReshapesTheEllipse() {
+        let handle = AnnotationHandle.rectangle(.bottomRight)
+
+        let reshaped = handle.adjusting(.ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)),
+                                        to: CGPoint(x: 150, y: 120), constrained: false)
+
+        XCTAssertEqual(reshaped, .ellipse(CGRect(x: 0, y: 0, width: 150, height: 120)))
+    }
+
     // MARK: - Redaction Band (ADR 0008)
 
     func testRenderOrderPutsRedactionsBeneathEveryOtherAnnotation() {
@@ -233,6 +300,14 @@ final class AnnotationHitTestingTests: XCTestCase {
 
     private func arrow(from start: CGPoint, to end: CGPoint) -> Annotation {
         Annotation(id: Annotation.ID(), shape: .arrow(start: start, end: end), style: .default)
+    }
+
+    private func line(from start: CGPoint, to end: CGPoint) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .line(start: start, end: end), style: .default)
+    }
+
+    private func ellipse(_ rect: CGRect) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .ellipse(rect), style: .default)
     }
 }
 

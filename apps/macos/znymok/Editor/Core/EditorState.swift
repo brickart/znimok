@@ -14,7 +14,7 @@ import Foundation
 struct EditorState {
     /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, Text, and Redaction are all live.
     enum Tool: CaseIterable {
-        case select, arrow, rectangle, text, redaction
+        case select, arrow, line, rectangle, ellipse, text, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
@@ -105,6 +105,16 @@ struct EditorState {
             // An Arrow-tool drag draws a fresh arrow from the press point; the head lands wherever the
             // drag ends. It sits on top and becomes selected so its endpoints are immediately grabbable.
             beginCreating(.arrow(start: point, end: point), at: point)
+
+        case .line:
+            // A Line-tool drag draws a fresh headless segment from the press point; it sits on top and
+            // becomes selected so its endpoints are immediately grabbable.
+            beginCreating(.line(start: point, end: point), at: point)
+
+        case .ellipse:
+            // An Ellipse-tool drag draws a fresh inscribed ellipse like the Rectangle tool; the new
+            // ellipse sits on top and becomes selected so its handles are immediately grabbable.
+            beginCreating(.ellipse(CGRect(origin: point, size: .zero)), at: point)
 
         case .text:
             // Text places by a single click rather than a drag: drop an empty box at the press point
@@ -344,6 +354,8 @@ struct EditorState {
         switch shape {
         case .rectangle: return .rectangle
         case .arrow: return .arrow
+        case .line: return .line
+        case .ellipse: return .ellipse
         case .text: return .text
         case .redaction: return .redaction
         }
@@ -389,6 +401,12 @@ struct EditorState {
         case .arrow:
             let end = constrained ? AnnotationGeometry.angleSnapped(point, around: origin) : point
             return .arrow(start: origin, end: end)
+        case .line:
+            let end = constrained ? AnnotationGeometry.angleSnapped(point, around: origin) : point
+            return .line(start: origin, end: end)
+        case .ellipse:
+            let corner = constrained ? AnnotationGeometry.squareCorner(from: origin, to: point) : point
+            return .ellipse(Self.standardRect(from: origin, to: corner))
         case .redaction:
             let corner = constrained ? AnnotationGeometry.squareCorner(from: origin, to: point) : point
             return .redaction(Self.standardRect(from: origin, to: corner))
@@ -401,9 +419,9 @@ struct EditorState {
     /// Whether a freshly drawn shape is too small to keep — a stray click rather than an annotation.
     private func isSubThreshold(_ shape: Annotation.Shape) -> Bool {
         switch shape {
-        case .rectangle(let rect), .redaction(let rect):
+        case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
             return rect.width < minimumNewObject || rect.height < minimumNewObject
-        case .arrow(let start, let end):
+        case .arrow(let start, let end), .line(let start, let end):
             return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject
         case .text:
             // Text is placed by click, never by a `creating` drag, so this path is unreachable for it.

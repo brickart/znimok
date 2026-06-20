@@ -146,10 +146,23 @@ private struct AnnotationLayer: View {
                 context.fill(Path(canvasRect(rect)), with: .color(fill.color))
             }
             context.stroke(Path(canvasRect(rect)), with: .color(color), lineWidth: lineWidth)
+        case .ellipse(let rect):
+            // Fill first, stroke on top — mirroring the rectangle and the flatten order.
+            let path = Path(ellipseIn: canvasRect(rect))
+            if let fill = annotation.style.fillColor {
+                context.fill(path, with: .color(fill.color))
+            }
+            context.stroke(path, with: .color(color), lineWidth: lineWidth)
         case .arrow(let start, let end):
             context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
                            with: .color(color),
                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
+        case .line(let start, let end):
+            var path = Path()
+            path.move(to: transform.canvasPoint(fromImagePixel: start))
+            path.addLine(to: transform.canvasPoint(fromImagePixel: end))
+            context.stroke(path, with: .color(color),
+                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
@@ -202,7 +215,8 @@ private struct AnnotationLayer: View {
 
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
         switch annotation.shape {
-        case .rectangle, .redaction:
+        case .rectangle, .redaction, .ellipse:
+            // Ellipse selects/resizes by its bounding box exactly like a rectangle (CONTEXT.md).
             let rect = canvasRect(annotation.shape.boundingRect)
             // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
             context.stroke(Path(rect),
@@ -211,8 +225,9 @@ private struct AnnotationLayer: View {
             for handle in ResizeHandle.allCases {
                 drawHandle(at: handle.position(in: annotation.shape.boundingRect), in: &context)
             }
-        case .arrow(let start, let end):
-            // No bounding outline for an arrow — just the two endpoint handles, drawn over the shaft.
+        case .arrow(let start, let end), .line(let start, let end):
+            // No bounding outline for a one-dimensional shape — just the two endpoint handles, drawn
+            // over the shaft.
             drawHandle(at: start, in: &context)
             drawHandle(at: end, in: &context)
         case .text:

@@ -609,6 +609,206 @@ final class EditorStateTests: XCTestCase {
         XCTAssertEqual(editor.escape(), .nothingActive) // next Escape closes, matching other tools
     }
 
+    // MARK: - Line tool
+
+    func testLineToolCreatesAHeadlessSegmentByDrag() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+
+        drawLine(&editor, from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .line(start: CGPoint(x: 10, y: 20), end: CGPoint(x: 110, y: 80)))
+    }
+
+    func testCreatingALineKeepsTheLineToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+
+        drawLine(&editor, from: .zero, to: CGPoint(x: 60, y: 60))
+
+        XCTAssertEqual(editor.tool, .line) // Tool Persistence
+    }
+
+    func testASubThresholdLineClickCreatesNoAnnotation() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+
+        editor.pointerDown(at: CGPoint(x: 5, y: 5))
+        editor.pointerUp(at: CGPoint(x: 6, y: 6))
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testEachLineEndpointDragsIndependently() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        drawLine(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        // Grab the end handle of the just-drawn, selected line and drag it down — the start stays put.
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 100, y: 50))
+        editor.pointerUp(at: CGPoint(x: 100, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 50)))
+    }
+
+    func testDraggingTheBodyMovesTheWholeLine() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        drawLine(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 0), handleRadius: 6) // on the segment
+        editor.pointerDrag(to: CGPoint(x: 60, y: 10))
+        editor.pointerUp(at: CGPoint(x: 60, y: 10))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .line(start: CGPoint(x: 10, y: 10), end: CGPoint(x: 110, y: 10)))
+    }
+
+    func testShiftConstrainsALineWhileDrawing() throws {
+        var editor = EditorState()
+        editor.selectTool(.line)
+
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 100, y: 8), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 8), shiftConstrained: true)
+
+        // The shallow drag snaps to horizontal — the end lands level with the start.
+        let end = try XCTUnwrap(lineEnd(of: editor.selectedAnnotation))
+        XCTAssertEqual(end.y, 0, accuracy: 0.0001)
+    }
+
+    func testShiftConstrainsALineWhileAdjustingAnEndpoint() throws {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        drawLine(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0))
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 100, y: 90), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 90), shiftConstrained: true)
+
+        let end = try XCTUnwrap(lineEnd(of: editor.selectedAnnotation))
+        XCTAssertEqual(end.x, end.y, accuracy: 0.0001) // exactly 45° from (0,0)
+    }
+
+    func testUndoAndRedoCoverLineCreateMoveAndEndpointAdjust() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        drawLine(&editor, from: CGPoint(x: 0, y: 0), to: CGPoint(x: 100, y: 0)) // create
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 0), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 140, y: 60))
+        editor.pointerUp(at: CGPoint(x: 140, y: 60))                            // endpoint adjust
+
+        editor.undo()
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)))
+        editor.undo()
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.redo()
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .line(start: CGPoint(x: 0, y: 0), end: CGPoint(x: 100, y: 0)))
+    }
+
+    // MARK: - Ellipse tool
+
+    func testEllipseToolCreatesByDrag() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+
+        drawEllipse(&editor, from: CGPoint(x: 10, y: 20), to: CGPoint(x: 110, y: 80))
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .ellipse(CGRect(x: 10, y: 20, width: 100, height: 60)))
+    }
+
+    func testCreatingAnEllipseKeepsTheEllipseToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.tool, .ellipse) // Tool Persistence
+    }
+
+    func testEllipseMovesWithTheSelectTool() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 100, y: 100))
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 50))
+        editor.pointerDrag(to: CGPoint(x: 70, y: 90))
+        editor.pointerUp(at: CGPoint(x: 70, y: 90))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .ellipse(CGRect(x: 20, y: 40, width: 100, height: 100)))
+    }
+
+    func testEllipseResizesByItsBoundingBoxHandles() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 100, y: 100))
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 100), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 160, y: 140))
+        editor.pointerUp(at: CGPoint(x: 160, y: 140))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .ellipse(CGRect(x: 0, y: 0, width: 160, height: 140)))
+    }
+
+    func testShiftConstrainsTheEllipseToolToACircle() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+
+        editor.pointerDown(at: CGPoint(x: 0, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 100, y: 40), shiftConstrained: true)
+        editor.pointerUp(at: CGPoint(x: 100, y: 40), shiftConstrained: true)
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)))
+    }
+
+    func testUndoAndRedoCoverEllipseCreateMoveResizeAndDelete() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 100, y: 100))           // create
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 50, y: 50))
+        editor.pointerDrag(to: CGPoint(x: 70, y: 70))
+        editor.pointerUp(at: CGPoint(x: 70, y: 70))                              // move
+
+        editor.pointerDown(at: CGPoint(x: 120, y: 120), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 160, y: 160))
+        editor.pointerUp(at: CGPoint(x: 160, y: 160))                            // resize
+
+        editor.deleteSelection()                                                 // delete
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.undo() // delete
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .ellipse(CGRect(x: 20, y: 20, width: 140, height: 140)))
+        editor.undo() // resize
+        editor.undo() // move
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)))
+        editor.undo() // create
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.redo()
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)))
+    }
+
     // MARK: - Editor Escape Behavior
 
     func testEscapeCancelsAnInProgressDrawFirst() {
@@ -688,8 +888,25 @@ final class EditorStateTests: XCTestCase {
         editor.pointerUp(at: end)
     }
 
+    private func drawLine(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    private func drawEllipse(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
     private func arrowEnd(of annotation: Annotation?) -> CGPoint? {
         guard case let .arrow(_, end) = annotation?.shape else { return nil }
+        return end
+    }
+
+    private func lineEnd(of annotation: Annotation?) -> CGPoint? {
+        guard case let .line(_, end) = annotation?.shape else { return nil }
         return end
     }
 }

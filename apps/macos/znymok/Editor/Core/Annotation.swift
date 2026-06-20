@@ -26,6 +26,12 @@ struct Annotation: Identifiable, Equatable {
         /// A straight arrow from `start` to `end`; the head is drawn at `end`. Endpoints are stored
         /// as given (not standardized) so each can be adjusted independently.
         case arrow(start: CGPoint, end: CGPoint)
+        /// A straight Line (CONTEXT.md) from `start` to `end` — an Arrow with no head. Endpoints are
+        /// stored as given (not standardized) so each can be adjusted independently.
+        case line(start: CGPoint, end: CGPoint)
+        /// An Ellipse (CONTEXT.md) inscribed in its bounding rectangle, always stored standardized
+        /// (positive size). It carries Rectangle's modifier set and is selected/resized by the box.
+        case ellipse(CGRect)
         /// A text label: the `string` drawn top-left inside `box`. The box is the label's bounds in
         /// image-pixel space — the shell measures the typed string at the font size and writes the box
         /// back so the Core stays view-free (it never measures text). Text remains editable (re-open by
@@ -106,9 +112,9 @@ extension Annotation.Shape {
     /// and selection-handle layout.
     var boundingRect: CGRect {
         switch self {
-        case .rectangle(let rect), .redaction(let rect):
+        case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
             return rect
-        case .arrow(let start, let end):
+        case .arrow(let start, let end), .line(let start, let end):
             return CGRect(x: min(start.x, end.x), y: min(start.y, end.y),
                           width: abs(end.x - start.x), height: abs(end.y - start.y))
         case .text(let box, _):
@@ -121,9 +127,11 @@ extension Annotation.Shape {
     /// one-dimensional arrow is only grabbable within `tolerance` of its line segment.
     func contains(_ point: CGPoint, tolerance: CGFloat = 0) -> Bool {
         switch self {
-        case .rectangle(let rect), .redaction(let rect):
+        case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
+            // Ellipse is selected by its bounding box exactly like a rectangle — no precise
+            // on-curve hit area (CONTEXT.md "Ellipse").
             return rect.contains(point)
-        case .arrow(let start, let end):
+        case .arrow(let start, let end), .line(let start, let end):
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
         case .text(let box, _):
             return box.contains(point)
@@ -137,9 +145,14 @@ extension Annotation.Shape {
             return .rectangle(rect.offsetBy(dx: delta.dx, dy: delta.dy))
         case .redaction(let rect):
             return .redaction(rect.offsetBy(dx: delta.dx, dy: delta.dy))
+        case .ellipse(let rect):
+            return .ellipse(rect.offsetBy(dx: delta.dx, dy: delta.dy))
         case .arrow(let start, let end):
             return .arrow(start: CGPoint(x: start.x + delta.dx, y: start.y + delta.dy),
                           end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))
+        case .line(let start, let end):
+            return .line(start: CGPoint(x: start.x + delta.dx, y: start.y + delta.dy),
+                         end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))
         case .text(let box, let string):
             return .text(box.offsetBy(dx: delta.dx, dy: delta.dy), string: string)
         }

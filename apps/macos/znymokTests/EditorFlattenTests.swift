@@ -79,6 +79,66 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(pixels(of: plain), pixels(of: empty))
     }
 
+    func testFlattenCompositesALineAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let line = Annotation(id: Annotation.ID(),
+                              shape: .line(start: CGPoint(x: 20, y: 20), end: CGPoint(x: 160, y: 90)),
+                              style: .default)
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [line])
+
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the segment lands on the bitmap
+    }
+
+    func testFlattenCompositesAnEllipseAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let oval = Annotation(id: Annotation.ID(),
+                              shape: .ellipse(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                              style: .default)
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [oval])
+
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the ellipse stroke lands
+    }
+
+    func testFlattenFillsAnEllipseWithItsFillColorButLeavesItsCornersUntouched() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let green = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)
+        var style = Annotation.Style.default
+        style.fillColor = green
+        let oval = Annotation(id: Annotation.ID(),
+                              shape: .ellipse(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                              style: style)
+
+        let plain = EditorFlatten.flatten(captured)
+        let output = EditorFlatten.flatten(captured, annotations: [oval])
+
+        // Center sits inside the inscribed ellipse → filled green.
+        assertPixel(pixel(of: output, x: 60, y: 40), isApproximately: [0, 255, 0, 255])
+        // The bounding-box corner is outside the ellipse → the original capture shows through.
+        XCTAssertEqual(pixel(of: output, x: 22, y: 22), pixel(of: plain, x: 22, y: 22))
+    }
+
+    func testALineExportsWithoutAnArrowhead() {
+        // A Line is an Arrow with no head: an arrow paints extra "V" pixels near its tip that a line
+        // never does, so the two exports must differ around the end.
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let from = CGPoint(x: 20, y: 60), to = CGPoint(x: 160, y: 60)
+        let line = Annotation(id: Annotation.ID(), shape: .line(start: from, end: to), style: .default)
+        let arrow = Annotation(id: Annotation.ID(), shape: .arrow(start: from, end: to), style: .default)
+
+        let lineOutput = EditorFlatten.flatten(captured, annotations: [line])
+        let arrowOutput = EditorFlatten.flatten(captured, annotations: [arrow])
+
+        XCTAssertNotEqual(pixels(of: lineOutput), pixels(of: arrowOutput))
+    }
+
     // MARK: - Per-object styles (Layer 4 Slice 3)
 
     func testFlattenRendersTheAnnotationsOwnColor() {

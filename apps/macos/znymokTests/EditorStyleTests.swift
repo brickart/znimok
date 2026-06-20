@@ -348,6 +348,98 @@ final class EditorStyleTests: XCTestCase {
         XCTAssertEqual(editor.styleDefaults.style(for: .redaction).redactionStrength, .light)
     }
 
+    // MARK: - Line & Ellipse defaults and last-used-wins (Layer 5 Slice 1)
+
+    func testLineAndEllipseDefaultToTheOrangeRedDefaultAnnotationStyle() {
+        var editor = EditorState()
+
+        editor.selectTool(.line)
+        drawLine(&editor, from: .zero, to: CGPoint(x: 60, y: 0))
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, .defaultAnnotation)
+
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, .defaultAnnotation)
+    }
+
+    func testTheStrokeWidthControlIsSharedAcrossArrowRectangleLineAndEllipse() {
+        // One control, the same discrete steps — picking it with each tool active styles that tool's
+        // new annotation. (The session default stays per-tool; that's covered separately.)
+        for tool in [EditorState.Tool.arrow, .rectangle, .line, .ellipse] {
+            var editor = EditorState()
+            editor.selectTool(tool)
+            editor.setStrokeWidth(8)
+            drawShape(&editor, from: .zero, to: CGPoint(x: 60, y: 60))
+
+            XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth, 8,
+                           "stroke-width control should style a new \(tool)")
+        }
+    }
+
+    func testPickingALineColorWithTheToolActiveStylesNewLines() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+
+        editor.setStrokeColor(blue)
+        drawLine(&editor, from: .zero, to: CGPoint(x: 60, y: 0))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, blue)
+    }
+
+    func testRecoloringASelectedLineUpdatesTheLineToolsSessionDefault() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        drawLine(&editor, from: .zero, to: CGPoint(x: 60, y: 0))
+        editor.selectTool(.select)
+        click(&editor, at: CGPoint(x: 30, y: 0))
+
+        editor.setStrokeColor(green)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, green)
+        XCTAssertEqual(editor.styleDefaults.style(for: .line).strokeColor, green)
+    }
+
+    func testPickingAFillWithTheEllipseToolStylesNewEllipses() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+        editor.setFillColor(green)
+
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, green)
+    }
+
+    func testFillingASelectedEllipseUpdatesItAndTheEllipseToolsDefault() {
+        var editor = EditorState()
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        editor.setFillColor(blue)
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.fillColor, blue)
+        XCTAssertEqual(editor.styleDefaults.style(for: .ellipse).fillColor, blue)
+    }
+
+    func testLineAndEllipseKeepTheirOwnColorDefaults() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        editor.setStrokeColor(blue)
+
+        editor.selectTool(.ellipse)
+        drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeColor, .defaultAnnotation)
+    }
+
+    func testContextualToolReflectsLineAndEllipse() {
+        var editor = EditorState()
+        editor.selectTool(.line)
+        XCTAssertEqual(editor.contextualTool, .line)
+
+        editor.selectTool(.ellipse)
+        XCTAssertEqual(editor.contextualTool, .ellipse)
+    }
+
     // MARK: - Style model (full Layer 4 modifier matrix)
 
     func testTheStyleModelCarriesTheFullModifierMatrix() {
@@ -426,6 +518,25 @@ final class EditorStyleTests: XCTestCase {
     }
 
     private func drawRedaction(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    private func drawLine(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    private func drawEllipse(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
+        editor.pointerDown(at: start)
+        editor.pointerDrag(to: end)
+        editor.pointerUp(at: end)
+    }
+
+    /// A create drag with whatever tool is active — used to exercise one behavior across several tools.
+    private func drawShape(_ editor: inout EditorState, from start: CGPoint, to end: CGPoint) {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)

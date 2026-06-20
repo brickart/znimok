@@ -156,6 +156,22 @@ _Avoid_: User settings, public debug UI
 The secondary MVP export path that opens the native macOS Save panel with a timestamped default PNG filename such as "Znymok 2026-05-27 14.32.08.png". Auto-save folders and export preferences are post-MVP.
 _Avoid_: Auto-save, export preferences
 
+**Crop**:
+The non-destructive editor framing tool (Layer 5, "Editor Depth"). Crop stores a single crop rectangle over the untouched full screenshot rather than cutting pixels: the full image stays resident (so Manual Redaction still samples the true original, ADR 0008), and the crop only bounds what the canvas shows and what Copy/Save export. Annotations keep their original image-pixel coordinates and are merely clipped to the frame for display and export — nothing is culled, so widening the frame later reveals hidden content again. Crop is a tool with one re-openable dimmed frame (resize handles plus a draggable interior, margins dimmed like the Capture Overlay); Enter or switching tools commits, Escape reverts the in-progress frame, and a Reset returns the frame to the full image. The header modifier slot shows a live `W × H px` readout. There is one crop rect at a time, it is fully undoable on the shared Edit History timeline, and committing or undoing a crop re-fits the viewport. While the Crop tool is active the canvas reveals the full image so the frame can be dragged back out; every other tool shows only the cropped region, which is also the only thing Basic Zoom fits and pans.
+_Avoid_: Destructive crop, pixel deletion, per-drag crop annotations, multiple crop rects, aspect-ratio presets, culling off-frame annotations
+
+**Line**:
+A Layer 5 stroke annotation: a straight segment from start to end, identical to the Arrow but with no head. It shares the stroke color and the single stroke-width control with Arrow, Rectangle, and Ellipse; Shift snaps it to horizontal, vertical, or 45°; and it is grabbed along its segment like an arrow, with independently adjustable endpoints.
+_Avoid_: Arrowhead, multi-segment polyline, freehand
+
+**Ellipse**:
+A Layer 5 area annotation: an ellipse inscribed in its bounding rectangle, carrying the same modifier set as Rectangle — stroke color, Rectangle Fill (None plus swatches), and stroke width. Shift constrains it to a circle, and it is selected and resized by its bounding box exactly like a rectangle (no precise on-curve-only hit area).
+_Avoid_: On-curve-only hit testing, separate ellipse fill system
+
+**Number Marker**:
+A Layer 5 callout badge: a filled circle containing a sequential digit, placed by a single click (never a drag) at a point. Numbers are **derived from creation order** and always read 1…N with no gaps — deleting a marker auto-renumbers the rest, and there is no manual number editing or reordering in this layer. Size is a discrete Small/Medium/Large choice with no drag-resize; the modifier slot shows a fill color swatch and the size, the digit color is derived for contrast, and there is no stroke. Selecting the tool previews a ghost badge at the cursor showing the next number to be placed. Defaults to the orange-red Default Annotation Style with a white digit at medium size.
+_Avoid_: Manual numbering, gap numbering, drag-to-size badge, stroke-only/outline badge
+
 ## Monorepo layout
 
 ```

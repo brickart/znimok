@@ -50,12 +50,15 @@ enum EditorFlatten {
         // anything is composited — a redaction can only ever sample the original screenshot pixels.
         let redactions = renders(for: ordered, image: image,
                                  displayScale: captured.metrics.scale, prebuilt: prebuilt)
+        // Each Number Marker's digit is derived from creation order (the unordered array), never the
+        // render order, so the export reads the same 1…N the canvas shows.
+        let numbers = Annotation.numberSequence(annotations)
 
         context.saveGState()
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
         for annotation in ordered {
-            draw(annotation, in: context, redactions: redactions)
+            draw(annotation, in: context, redactions: redactions, numbers: numbers)
         }
         context.restoreGState()
 
@@ -80,12 +83,54 @@ enum EditorFlatten {
     }
 
     private static func draw(_ annotation: Annotation, in context: CGContext,
-                             redactions: [RedactionEffect.Variant: RedactionEffect.Rendered]) {
+                             redactions: [RedactionEffect.Variant: RedactionEffect.Rendered],
+                             numbers: [Annotation.ID: Int]) {
         if case .redaction(let rect) = annotation.shape {
             drawRedaction(rect, in: context, rendered: redactions[annotation.style.redactionVariant])
             return
         }
+        if case .number(let center) = annotation.shape {
+            drawNumberBadge(center: center, style: annotation.style,
+                            digit: numbers[annotation.id] ?? 1, in: context)
+            return
+        }
         draw(annotation, in: context)
+    }
+
+    /// Draw one Number Marker badge: a filled circle in the style's primary color with the derived
+    /// digit centered in an auto-contrast color (CONTEXT.md "Number Marker" — no stroke). The
+    /// surrounding context is flipped into image space (y-down) while glyphs are y-up, so the digit
+    /// uses the same mirror-around-the-box trick as the text path; the circle is symmetric so its fill
+    /// needs none.
+    private static func drawNumberBadge(center: CGPoint, style: Annotation.Style,
+                                        digit: Int, in context: CGContext) {
+        let diameter = style.markerSize.diameter
+        let fill = style.fillColor ?? style.strokeColor
+        let box = CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2,
+                         width: diameter, height: diameter)
+
+        context.setFillColor(fill.cgColor)
+        context.fillEllipse(in: box)
+
+        let string = String(digit)
+        let font = systemFont(size: diameter * 0.58)
+        let attributes = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: fill.contrastingDigit.cgColor
+        ] as CFDictionary
+        guard let attributed = CFAttributedStringCreate(nil, string as CFString, attributes) else { return }
+        let line = CTLineCreateWithAttributedString(attributed)
+        let bounds = CTLineGetImageBounds(line, context)
+
+        context.saveGState()
+        context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+        // Center the glyph *ink* (image bounds, not the typographic box) in the circle. The surrounding
+        // y-flip maps an image point to `textPosition.y - glyphY`, so the visual center lands at
+        // `textPosition.y - bounds.midY` — solve that to `center.y` for the y origin.
+        context.textPosition = CGPoint(x: center.x - bounds.midX,
+                                       y: center.y + bounds.midY)
+        CTLineDraw(line, context)
+        context.restoreGState()
     }
 
     /// Draw one redaction's effect patch upright at its rect. The surrounding context is flipped
@@ -153,6 +198,9 @@ enum EditorFlatten {
             drawText(string, in: box, style: annotation.style, context: context)
         case .redaction:
             // Redactions never reach the stroke path — `drawRedaction` handles them above.
+            break
+        case .number:
+            // Number Markers never reach the stroke path — `drawNumberBadge` handles them above.
             break
         }
     }

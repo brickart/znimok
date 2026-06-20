@@ -151,6 +151,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case "r": model.selectTool(.rectangle); return true
         case "e": model.selectTool(.ellipse); return true
         case "t": model.selectTool(.text); return true
+        case "n": model.selectTool(.number); return true
         case "b": model.selectTool(.redaction); return true
         default: return false
         }

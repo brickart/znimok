@@ -53,18 +53,34 @@ private struct AnnotationLayer: View {
     /// True when the current gesture was consumed by committing an active text edit (click-away), so it
     /// must not also start a draw or place a new label.
     @State private var committedTextThisGesture = false
+    /// The pointer's canvas-point location while hovering — drives the Number tool's ghost badge.
+    @State private var hoverLocation: CGPoint?
 
     var body: some View {
         Canvas { context, _ in
+            // Each badge's digit is derived from creation order, so key off the unordered array.
+            let numbers = Annotation.numberSequence(model.editor.annotations)
             // Render order, not creation order: the Redaction Band draws beneath everything (ADR 0008).
             for annotation in Annotation.renderOrder(model.editor.annotations) {
-                draw(annotation, in: &context)
+                draw(annotation, number: numbers[annotation.id], in: &context)
             }
             if let selected = model.editor.selectedAnnotation {
                 drawSelection(of: selected, in: &context)
             }
+            // Ghost preview (CONTEXT.md "Number Marker"): while the Number tool is active, preview the
+            // next badge at the cursor so the user sees what a click will drop. Number-only — no other
+            // tool previews.
+            if model.editor.tool == .number, let hover = hoverLocation {
+                drawNumberGhost(at: hover, nextNumber: numbers.count + 1, in: &context)
+            }
         }
         .contentShape(Rectangle())
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let location): hoverLocation = location
+            case .ended: hoverLocation = nil
+            }
+        }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
@@ -135,7 +151,7 @@ private struct AnnotationLayer: View {
         transform.imagePixel(fromCanvasPoint: canvasPoint)
     }
 
-    private func draw(_ annotation: Annotation, in context: inout GraphicsContext) {
+    private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
         let lineWidth = annotation.style.strokeWidth * transform.scale
         switch annotation.shape {
@@ -173,6 +189,11 @@ private struct AnnotationLayer: View {
                     .font(.system(size: annotation.style.fontSize * transform.scale, weight: .semibold))
                     .foregroundColor(color))
             context.draw(resolved, at: origin, anchor: .topLeading)
+        case .number(let center):
+            // A filled badge with the derived digit centered in an auto-contrast color — the same look
+            // the export flattens. No stroke (CONTEXT.md "Number Marker").
+            drawNumberBadge(center: center, style: annotation.style, digit: number ?? 1,
+                            opacity: 1, in: &context)
         case .redaction:
             // The live effect, during the drag and after: a crop of the model's precomputed
             // pixelation (the same bitmap the export reuses), drawn at the canvas scale. `.none`
@@ -213,6 +234,34 @@ private struct AnnotationLayer: View {
         return path
     }
 
+    /// Draw a Number Marker badge in canvas points: a filled circle in the style's primary color with
+    /// the derived digit centered in an auto-contrast color, no stroke. `opacity` dims it for the ghost
+    /// preview. Mirrors the export (`EditorFlatten.drawNumberBadge`) so canvas and Copy/Save match.
+    private func drawNumberBadge(center: CGPoint, style: Annotation.Style, digit: Int,
+                                 opacity: CGFloat, in context: inout GraphicsContext) {
+        let diameter = style.markerSize.diameter * transform.scale
+        let fill = style.fillColor ?? style.strokeColor
+        let canvasCenter = transform.canvasPoint(fromImagePixel: center)
+        let box = CGRect(x: canvasCenter.x - diameter / 2, y: canvasCenter.y - diameter / 2,
+                         width: diameter, height: diameter)
+        context.fill(Path(ellipseIn: box), with: .color(fill.color.opacity(opacity)))
+
+        let resolved = context.resolve(
+            Text(String(digit))
+                .font(.system(size: diameter * 0.58, weight: .semibold))
+                .foregroundColor(fill.contrastingDigit.color.opacity(opacity)))
+        context.draw(resolved, at: canvasCenter, anchor: .center)
+    }
+
+    /// The Number tool's ghost badge at the cursor, in the tool's current Session Style Default and
+    /// dimmed so it reads as a preview, not a placed marker.
+    private func drawNumberGhost(at canvasPoint: CGPoint, nextNumber: Int,
+                                 in context: inout GraphicsContext) {
+        let style = model.editor.styleDefaults.style(for: .number)
+        let center = transform.imagePixel(fromCanvasPoint: canvasPoint)
+        drawNumberBadge(center: center, style: style, digit: nextNumber, opacity: 0.55, in: &context)
+    }
+
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
         switch annotation.shape {
         case .rectangle, .redaction, .ellipse:
@@ -233,6 +282,14 @@ private struct AnnotationLayer: View {
         case .text:
             // A faint dashed box marks the label's drag bounds — no resize handles (text has none).
             context.stroke(Path(canvasRect(annotation.shape.boundingRect)),
+                           with: .color(.editorAccent.opacity(0.9)),
+                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        case .number:
+            // A faint accent ring just outside the badge marks it selected — no handles (a badge has
+            // no resize or drag-to-size). The box folds in the diameter from `Style`, so use the
+            // annotation-level bounding rect.
+            let ring = canvasRect(annotation.boundingRect).insetBy(dx: -2, dy: -2)
+            context.stroke(Path(ellipseIn: ring),
                            with: .color(.editorAccent.opacity(0.9)),
                            style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
         }

@@ -139,6 +139,73 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: lineOutput), pixels(of: arrowOutput))
     }
 
+    // MARK: - Number Marker badges (Layer 5 Slice 2)
+
+    func testFlattenCompositesANumberBadgeAtFullResolution() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let badge = numberBadge(at: CGPoint(x: 100, y: 60))
+
+        let plain = EditorFlatten.flatten(captured)
+        let annotated = EditorFlatten.flatten(captured, annotations: [badge])
+
+        XCTAssertEqual(annotated.width, 200)
+        XCTAssertEqual(annotated.height, 120)
+        XCTAssertNotEqual(pixels(of: plain), pixels(of: annotated)) // the badge lands on the bitmap
+    }
+
+    func testNumberBadgeFillsItsCircleWithItsFillColor() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let green = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)
+        var style = Annotation.Style.numberDefault
+        style.fillColor = green
+        let badge = Annotation(id: Annotation.ID(), shape: .number(center: CGPoint(x: 100, y: 60)),
+                               style: style)
+
+        let output = EditorFlatten.flatten(captured, annotations: [badge])
+
+        // A point inside the medium circle (radius 20) but off the narrow "1" glyph → filled green.
+        assertPixel(pixel(of: output, x: 86, y: 60), isApproximately: [0, 255, 0, 255])
+        // A bounding-box corner is outside the circle → the original capture shows through.
+        XCTAssertEqual(pixel(of: output, x: 82, y: 42),
+                       pixel(of: EditorFlatten.flatten(captured), x: 82, y: 42))
+    }
+
+    func testNumberBadgeDigitsFollowCreationOrder() {
+        // Two same-styled badges differ only by their derived digit ("1" vs "2"), so their regions
+        // must not be byte-identical — the creation-order number actually reaches the export.
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 1)
+        let first = numberBadge(at: CGPoint(x: 50, y: 60))
+        let second = numberBadge(at: CGPoint(x: 150, y: 60))
+
+        let output = EditorFlatten.flatten(captured, annotations: [first, second])
+
+        XCTAssertNotEqual(badgeRegion(of: output, around: CGPoint(x: 50, y: 60)),
+                          badgeRegion(of: output, around: CGPoint(x: 150, y: 60)))
+    }
+
+    func testNumberBadgeDigitUsesAnAutoContrastColor() {
+        // A near-white badge must paint a dark digit (and vice versa) so the number always reads —
+        // the glyph region of a white badge holds clearly dark pixels.
+        let captured = makeCapturedImage(width: 120, height: 120, scale: 1)
+        let white = RGBAColor(red: 1, green: 1, blue: 1, alpha: 1)
+        var style = Annotation.Style.numberDefault
+        style.fillColor = white
+        style.markerSize = .large
+        let badge = Annotation(id: Annotation.ID(), shape: .number(center: CGPoint(x: 60, y: 60)),
+                               style: style)
+
+        let output = EditorFlatten.flatten(captured, annotations: [badge])
+
+        // Scan the badge's core for the darkest pixel — the auto-contrast digit on a white fill.
+        var darkest = 255
+        for y in 50...70 {
+            for x in 50...70 {
+                darkest = min(darkest, Int(pixel(of: output, x: x, y: y)[0]))
+            }
+        }
+        XCTAssertLessThan(darkest, 80, "a white badge should carry a dark, legible digit")
+    }
+
     // MARK: - Per-object styles (Layer 4 Slice 3)
 
     func testFlattenRendersTheAnnotationsOwnColor() {
@@ -364,6 +431,24 @@ final class EditorFlattenTests: XCTestCase {
         style.redactionMode = mode
         style.redactionStrength = strength
         return Annotation(id: Annotation.ID(), shape: .redaction(rect), style: style)
+    }
+
+    /// A medium Number Marker badge in the orange-red default style at `center`.
+    private func numberBadge(at center: CGPoint) -> Annotation {
+        Annotation(id: Annotation.ID(), shape: .number(center: center), style: .numberDefault)
+    }
+
+    /// The RGBA bytes of a square region around an image point — used to compare two badges' looks.
+    private func badgeRegion(of image: CGImage, around center: CGPoint, half: Int = 16) -> [UInt8] {
+        let all = pixels(of: image)
+        var region: [UInt8] = []
+        for y in (Int(center.y) - half)...(Int(center.y) + half) {
+            for x in (Int(center.x) - half)...(Int(center.x) + half) {
+                let offset = (y * image.width + x) * 4
+                region.append(contentsOf: all[offset..<offset + 4])
+            }
+        }
+        return region
     }
 
     /// Asserts the exported image is byte-identical to an effect patch over the patch's rect.

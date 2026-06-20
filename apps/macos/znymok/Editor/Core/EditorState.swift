@@ -14,7 +14,7 @@ import Foundation
 struct EditorState {
     /// The MVP Toolset entries — Select/Move, Arrow, Rectangle, Text, and Redaction are all live.
     enum Tool: CaseIterable {
-        case select, arrow, line, rectangle, ellipse, text, redaction
+        case select, arrow, line, rectangle, ellipse, text, number, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
@@ -122,6 +122,12 @@ struct EditorState {
             // `updateEditingText`; the empty draft is discarded on commit if nothing is typed.
             placeText(at: point)
 
+        case .number:
+            // A Number Marker places by a single click (like Text, never a drag): drop a fixed badge
+            // at the press point that takes the next derived number and commit it straight away. Tool
+            // Persistence holds, so each click drops the next badge. No drag, resize, or handles.
+            placeNumber(at: point)
+
         case .redaction:
             // Manual Redaction drags a fresh region like the Rectangle tool. It is appended like any
             // other annotation — the Redaction Band is a *render* ordering (ADR 0008), not a storage
@@ -139,6 +145,17 @@ struct EditorState {
         annotations.append(annotation)
         selection = annotation.id
         editingText = annotation.id
+    }
+
+    /// Drop a fixed Number Marker badge at `point`, select it, and commit it to Edit History at once —
+    /// a placed badge is a real object immediately (unlike a Text draft). Its number is derived from
+    /// creation order, so appending it last makes it read the next value with no bookkeeping.
+    private mutating func placeNumber(at point: CGPoint) {
+        let annotation = Annotation(id: Annotation.ID(), shape: .number(center: point),
+                                    style: styleDefaults.style(for: tool))
+        annotations.append(annotation)
+        selection = annotation.id
+        commit()
     }
 
     private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
@@ -314,6 +331,12 @@ struct EditorState {
         applyStyle { $0.fillColor = color }
     }
 
+    /// Pick a Number Marker badge size (the Small/Medium/Large choice) — same last-used-wins semantics
+    /// as every style command.
+    mutating func setMarkerSize(_ size: MarkerSize) {
+        applyStyle { $0.markerSize = size }
+    }
+
     /// Pick the Manual Redaction effect (Pixelate/Blur).
     mutating func setRedactionMode(_ mode: RedactionEffect.Mode) {
         applyStyle { $0.redactionMode = mode }
@@ -357,6 +380,7 @@ struct EditorState {
         case .line: return .line
         case .ellipse: return .ellipse
         case .text: return .text
+        case .number: return .number
         case .redaction: return .redaction
         }
     }
@@ -423,8 +447,9 @@ struct EditorState {
             return rect.width < minimumNewObject || rect.height < minimumNewObject
         case .arrow(let start, let end), .line(let start, let end):
             return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject
-        case .text:
-            // Text is placed by click, never by a `creating` drag, so this path is unreachable for it.
+        case .text, .number:
+            // Text and Number Markers are placed by click, never by a `creating` drag, so this path
+            // is unreachable for them.
             return false
         }
     }
@@ -456,9 +481,11 @@ struct EditorState {
 struct SessionStyleDefaults: Equatable {
     private var byTool: [EditorState.Tool: Annotation.Style] = [:]
 
-    /// The style a new annotation of `tool` adopts.
+    /// The style a new annotation of `tool` adopts. A tool the user never restyled reads its pristine
+    /// base default — the orange-red Default Annotation Style, except Number, whose badge needs a fill
+    /// the shared default doesn't carry.
     func style(for tool: EditorState.Tool) -> Annotation.Style {
-        byTool[tool] ?? .default
+        byTool[tool] ?? (tool == .number ? .numberDefault : .default)
     }
 
     mutating func set(_ style: Annotation.Style, for tool: EditorState.Tool) {

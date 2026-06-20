@@ -32,6 +32,11 @@ struct Annotation: Identifiable, Equatable {
         /// An Ellipse (CONTEXT.md) inscribed in its bounding rectangle, always stored standardized
         /// (positive size). It carries Rectangle's modifier set and is selected/resized by the box.
         case ellipse(CGRect)
+        /// A Number Marker (CONTEXT.md): a filled callout badge placed by a single click at `center`.
+        /// It stores **only the point** — the displayed digit is *derived* from creation order
+        /// (`Annotation.numberSequence`) and the badge diameter lives in `Style.markerSize`, so a
+        /// badge never carries a number or a size of its own.
+        case number(center: CGPoint)
         /// A text label: the `string` drawn top-left inside `box`. The box is the label's bounds in
         /// image-pixel space — the shell measures the typed string at the font size and writes the box
         /// back so the Core stays view-free (it never measures text). Text remains editable (re-open by
@@ -53,14 +58,25 @@ struct Annotation: Identifiable, Equatable {
         /// Text size in image pixels — a readable "medium" label at the capture's full resolution.
         /// Unused by the rectangle and arrow shapes.
         var fontSize: CGFloat
-        /// Rectangle Fill (CONTEXT.md): `nil` is the None option. Only the rectangle shape reads it.
+        /// Rectangle Fill (CONTEXT.md): `nil` is the None option. The rectangle/ellipse shapes read it
+        /// as their fill; the **Number Marker** badge reuses it as its primary (circle) color — a
+        /// number badge always carries a real fill, never None.
         var fillColor: RGBAColor? = nil
+        /// The **Number Marker** badge diameter in image pixels — a discrete Small/Medium/Large choice
+        /// (resolution-independent, ADR 0007). Only the number shape reads it.
+        var markerSize: MarkerSize = .medium
         /// Manual Redaction effect choice; only the redaction shape reads these. The renderers stay
         /// fixed at strong Pixelate until Slice 4 wires the mode/strength controls and effect math.
         var redactionMode: RedactionEffect.Mode = .pixelate
         var redactionStrength: RedactionEffect.Strength = RedactionEffect.defaultStrength
 
         static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32)
+
+        /// The Number Marker's starting style: an orange-red badge fill, a white (auto-contrast) digit,
+        /// medium size (CONTEXT.md "Number Marker"). The Number tool's Session Style Default falls back
+        /// to this rather than the shared `.default`, which carries no fill.
+        static let numberDefault = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32,
+                                         fillColor: .defaultAnnotation, markerSize: .medium)
 
         /// The effect this style asks of `RedactionEffect` — the key the preview cache and the
         /// export flatten share, so both always crop the same per-variant render.
@@ -89,6 +105,33 @@ struct RGBAColor: Equatable {
     var cgColor: CGColor {
         CGColor(red: red, green: green, blue: blue, alpha: alpha)
     }
+
+    /// A digit color that stays legible on this fill (CONTEXT.md "Number Marker": the digit color is
+    /// derived for contrast, white / auto). Light fills get a near-black digit; everything else gets
+    /// white, so the badge number reads without the user managing a second color.
+    var contrastingDigit: RGBAColor {
+        // Perceptual luminance (Rec. 601) on the un-premultiplied components.
+        let luminance = 0.299 * red + 0.587 * green + 0.114 * blue
+        return luminance > 0.6
+            ? RGBAColor(red: 0.1, green: 0.1, blue: 0.1, alpha: 1)
+            : RGBAColor(red: 1, green: 1, blue: 1, alpha: 1)
+    }
+}
+
+/// The **Number Marker** badge size (CONTEXT.md): a discrete Small/Medium/Large choice — no
+/// drag-resize — expressed as a diameter in image pixels so the badge is the same physical size
+/// regardless of the capture's display density (ADR 0007).
+enum MarkerSize: CaseIterable, Equatable {
+    case small, medium, large
+
+    /// The badge diameter in image pixels.
+    var diameter: CGFloat {
+        switch self {
+        case .small:  return 28
+        case .medium: return 40
+        case .large:  return 56
+        }
+    }
 }
 
 extension Annotation {
@@ -96,6 +139,52 @@ extension Annotation {
     var isRedaction: Bool {
         if case .redaction = shape { return true }
         return false
+    }
+
+    /// Whether this annotation is a Number Marker badge.
+    var isNumber: Bool {
+        if case .number = shape { return true }
+        return false
+    }
+
+    /// The digit each Number Marker badge displays, **derived from creation order** (CONTEXT.md):
+    /// the n-th number badge created reads `n`, so the set always reads a clean 1…N with no gaps.
+    /// Deleting any badge re-derives the rest for free, and the document snapshot already captures
+    /// the order — there is no stored number to migrate. Non-number annotations are absent from the
+    /// map. A pure ordering helper, sibling to `renderOrder`.
+    static func numberSequence(_ annotations: [Annotation]) -> [Annotation.ID: Int] {
+        var sequence: [Annotation.ID: Int] = [:]
+        var digit = 0
+        for annotation in annotations where annotation.isNumber {
+            digit += 1
+            sequence[annotation.id] = digit
+        }
+        return sequence
+    }
+
+    /// The badge diameter in image pixels for a Number Marker (zero for any other shape) — the size
+    /// lives in `Style`, so the badge's geometry needs the whole annotation, not just its shape.
+    var markerDiameter: CGFloat { isNumber ? style.markerSize.diameter : 0 }
+
+    /// The annotation's bounding rect in image space. A Number Marker's box is derived from its center
+    /// and `Style.markerSize`; every other shape's box is self-contained on the shape.
+    var boundingRect: CGRect {
+        if case .number(let center) = shape {
+            let radius = markerDiameter / 2
+            return CGRect(x: center.x - radius, y: center.y - radius,
+                          width: markerDiameter, height: markerDiameter)
+        }
+        return shape.boundingRect
+    }
+
+    /// Whether an image-space point falls on the annotation's body (used to pick it for Select/Move).
+    /// A Number Marker is grabbable anywhere inside its badge circle; every other shape defers to the
+    /// self-contained `Shape.contains` (with its grab-band tolerance for one-dimensional shapes).
+    func contains(_ point: CGPoint, tolerance: CGFloat = 0) -> Bool {
+        if case .number(let center) = shape {
+            return hypot(point.x - center.x, point.y - center.y) <= markerDiameter / 2 + tolerance
+        }
+        return shape.contains(point, tolerance: tolerance)
     }
 
     /// The annotations in back-to-front **render** order: the Redaction Band first (beneath
@@ -119,6 +208,10 @@ extension Annotation.Shape {
                           width: abs(end.x - start.x), height: abs(end.y - start.y))
         case .text(let box, _):
             return box
+        case .number(let center):
+            // The badge size lives in `Style`; the shape alone only knows its center. Real callers use
+            // `Annotation.boundingRect`, which folds in the diameter — this is the degenerate fallback.
+            return CGRect(origin: center, size: .zero)
         }
     }
 
@@ -135,6 +228,10 @@ extension Annotation.Shape {
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
         case .text(let box, _):
             return box.contains(point)
+        case .number:
+            // A badge's hit area depends on `Style.markerSize`; pick it through `Annotation.contains`,
+            // which knows the diameter. The shape alone can't decide, so it never claims the point.
+            return false
         }
     }
 
@@ -155,6 +252,8 @@ extension Annotation.Shape {
                          end: CGPoint(x: end.x + delta.dx, y: end.y + delta.dy))
         case .text(let box, let string):
             return .text(box.offsetBy(dx: delta.dx, dy: delta.dy), string: string)
+        case .number(let center):
+            return .number(center: CGPoint(x: center.x + delta.dx, y: center.y + delta.dy))
         }
     }
 }

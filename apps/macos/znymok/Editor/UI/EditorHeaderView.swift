@@ -70,8 +70,8 @@ struct EditorHeaderView: View {
 
     /// All nine tools as one row of compact icon-only buttons grouped by family with thin dividers —
     /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse ‖ Text · Number ‖ Redaction**
-    /// (CONTEXT.md "Editor Header"). Crop and Number are reserved slots — present so the geometry is
-    /// fixed now and won't reflow when later Layer 5 slices wire them — but inert until then.
+    /// (CONTEXT.md "Editor Header"). Crop is the one reserved slot left — present so the geometry is
+    /// fixed now and won't reflow when the final Layer 5 slice wires it — but inert until then.
     private var toolbar: some View {
         HStack(spacing: 2) {
             toolButton(.select, symbol: "cursorarrow", help: "Select")
@@ -87,7 +87,7 @@ struct EditorHeaderView: View {
             groupDivider
 
             toolButton(.text, symbol: "textformat", help: "Text")
-            reservedToolButton(symbol: "number", help: "Number (coming soon)")
+            toolButton(.number, symbol: "number", help: "Number")
 
             groupDivider
 
@@ -115,6 +115,10 @@ struct EditorHeaderView: View {
             HStack(spacing: 6) { colorChip("Stroke"); fillChip; widthChip }
         case .text:
             HStack(spacing: 6) { colorChip("Color"); sizeChip }
+        case .number:
+            // The badge's fill color swatch + its S/M/L size (CONTEXT.md "Number Marker"). The digit
+            // color is auto-contrast, so there's no second color control.
+            HStack(spacing: 6) { numberFillChip; markerSizeChip }
         case .redaction:
             HStack(spacing: 6) { modeChip; strengthChip }
         case .select, nil:
@@ -180,6 +184,35 @@ struct EditorHeaderView: View {
             OptionPopover(options: textSizes.map { ($0.name, $0.size) },
                           current: chipStyle.fontSize) { picked in
                 model.setFontSize(picked)
+                dismiss()
+            }
+        }
+    }
+
+    /// The Number Marker badge's fill swatch — preset colors only, no None (a badge always has a fill).
+    private var numberFillChip: some View {
+        ModifierChip(label: "Fill", help: "Fill: pick the badge color") {
+            ColorWell(color: (chipStyle.fillColor ?? chipStyle.strokeColor).color)
+        } popover: { dismiss in
+            SwatchGrid(current: chipStyle.fillColor) { picked in
+                model.setFillColor(picked)
+                dismiss()
+            }
+            .padding(10)
+        }
+    }
+
+    /// The Number Marker badge's discrete Small/Medium/Large size.
+    private var markerSizeChip: some View {
+        ModifierChip(label: "Size", help: "Size: pick a badge size") {
+            Text(markerSizes.first { $0.size == chipStyle.markerSize }?.name.prefix(1) ?? "M")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 15, height: 15)
+        } popover: { dismiss in
+            OptionPopover(options: markerSizes.map { ($0.name, $0.size) },
+                          current: chipStyle.markerSize) { picked in
+                model.setMarkerSize(picked)
                 dismiss()
             }
         }
@@ -337,6 +370,13 @@ private let textSizes: [(name: String, size: CGFloat)] = [
     ("Small", 22),
     ("Medium", 32),
     ("Large", 44)
+]
+
+/// The Number Marker tool's discrete S/M/L badge sizes — Medium is the Number default.
+private let markerSizes: [(name: String, size: MarkerSize)] = [
+    ("Small", .small),
+    ("Medium", .medium),
+    ("Large", .large)
 ]
 
 /// One labeled Contextual Modifier chip (the locked issue #45 design): a small "well" view + label

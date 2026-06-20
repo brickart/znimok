@@ -99,7 +99,7 @@ enum AnnotationHitTesting {
     static func topmost(in annotations: [Annotation],
                         at point: CGPoint,
                         tolerance: CGFloat = 0) -> Annotation.ID? {
-        Annotation.renderOrder(annotations).last { $0.shape.contains(point, tolerance: tolerance) }?.id
+        Annotation.renderOrder(annotations).last { $0.contains(point, tolerance: tolerance) }?.id
     }
 
     /// The adjustment handle of `annotation` under `point`, or `nil` if none is within `radius` (a
@@ -118,9 +118,9 @@ enum AnnotationHitTesting {
             return nearerEndpoint(to: point, radius: radius, start: (.arrowStart, start), end: (.arrowEnd, end))
         case .line(let start, let end):
             return nearerEndpoint(to: point, radius: radius, start: (.lineStart, start), end: (.lineEnd, end))
-        case .text:
-            // A Text label has no resize/endpoint handles — it moves by dragging its box and re-edits
-            // by double-click. There is nothing to grab here.
+        case .text, .number:
+            // Neither a Text label nor a Number Marker badge has resize/endpoint handles — both move
+            // by dragging their body (a badge has no drag-to-size at all). Nothing to grab here.
             return nil
         }
     }

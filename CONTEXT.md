@@ -124,13 +124,13 @@ _Avoid_: Share sheet, export formats, drag-out export, screenshot library, origi
 Znymok MVP lives primarily as a macOS menu bar utility with global screenshot access and no persistent main app window. Dock presence is only desired while an editor window is open, if macOS behavior supports that cleanly.
 _Avoid_: Dock-first app, persistent main window
 
-**MVP Menu**:
-The menu bar menu stays minimal: Take Screenshot, Settings…, and Quit Znymok. The settings item uses the macOS 13+ label "Settings…" with the standard ⌘, key equivalent; "MVP Preferences" remains the internal domain term for the surface it opens.
-_Avoid_: Settings-heavy menu, export preferences, AI settings, "Preferences…" as the UI label
+**Menu Bar Menu**:
+The menu bar menu stays a minimal launcher: Take Screenshot, Settings…, and Quit Znymok. It is not a control panel — update checks, bug reporting, and preferences live behind the Settings Window, never as menu items. The settings item uses the macOS 13+ label "Settings…" with the standard ⌘, key equivalent. (Formerly "MVP Menu"; renamed in the Friends Release as the app outgrew MVP scope.)
+_Avoid_: Settings-heavy menu, export preferences, AI settings, "Preferences…" as the UI label, Check-for-Updates or Report-a-Bug as menu items
 
-**MVP Preferences**:
-The first settings surface is a tiny native settings window (user-facing label "Settings", per MVP Menu) containing only a global shortcut recorder, launch-at-login if easy, and app version or about details. Appearance, default styles, export folders, AI settings, history settings, and advanced capture options are post-MVP.
-_Avoid_: Settings dashboard, advanced preferences
+**Settings Window**:
+The tiny native settings window (user-facing label "Settings", opened from the Menu Bar Menu). Its MVP form held only a global shortcut recorder, launch-at-login if easy, and an About block (app name + version). The Friends Release adds, in the same window: a "Check for Updates…" action and a "Report a Bug…" action in the About block, plus a "Send crash reports" opt-out toggle. It stays a small, focused window, not a dashboard — appearance, default styles, export folders, AI settings, history settings, and advanced capture options remain out. (Formerly "MVP Preferences".)
+_Avoid_: Settings dashboard, advanced preferences, multi-pane settings
 
 **Screenshot Shortcut**:
 The global capture hotkey. The MVP default is Cmd+Shift+1; it is configurable through the Shortcut Recorder in Settings and persists across launches. A change takes effect immediately (no relaunch, no Apply button). The shortcut is always set to a valid combo — it can be reset to the default but never cleared or disabled (the menu's Take Screenshot is the always-available fallback). Final public defaults can be revisited before distribution if conflicts appear.
@@ -139,6 +139,22 @@ _Avoid_: Hard-coded shortcut, blank/disabled shortcut
 **Shortcut Recorder**:
 The Settings control for changing the Screenshot Shortcut. Clicking it captures the next key press. A valid shortcut requires a qualifying modifier (Cmd, Control, or Option); Shift alone does not qualify but Shift alongside another modifier does, and bare keys are rejected with an inline hint. Reserved macOS combos (the system screenshot and Spaces shortcuts) are **not** blocked — they are accepted with a non-blocking warning explaining that macOS also uses the combo, plus a one-click deep link to the system Keyboard Shortcuts pane where the user can turn the system one off (Znymok cannot toggle it programmatically). Escape cancels a recording in progress and keeps the previous shortcut. Function keys and arbitrary other-app conflict detection are out of MVP.
 _Avoid_: Hard denylist of reserved combos, numeric keycode entry, OK/Cancel apply step
+
+**Friends Release**:
+The first gated beta (v0.x), shipped to a handful of technical friends after Layer 5 and before Layer 6. Its purpose is real bug and usability feedback before public launch — and proving the distribution and update plumbing while the audience is forgiving — not marketing reach. Scope: app icon and naming polish, Auto-Update, Crash Reporting, Bug Report, and a single notarized-DMG download link. Per-friend gating, download tracking, and license keys are public-launch concerns, deliberately out of the beta.
+_Avoid_: Public launch, marketing push, license keys, per-friend download tracking, an in-app admin center
+
+**Auto-Update**:
+Znymok keeps itself current without the user managing downloads: it checks for new versions in the background (on launch and about daily), downloads them silently, then offers a single unobtrusive "Restart to update" action — never interrupting an in-progress capture or replacing the app mid-session. The update feed is served from a Znymok-owned URL so it stays stable for the life of the app (the DMG itself is hosted on GitHub Releases). The user can keep using the current version and update on their own schedule. Introduced in the Friends Release.
+_Avoid_: Manual re-download, forced restart, blocking "update available" nag, silent self-replacement mid-session
+
+**Crash Reporting**:
+Znymok sends anonymous crash diagnostics so the developer learns about failures a user would never bother to report. It is on by default with a visible opt-out toggle in the Settings Window, sends no personally identifying information, and never includes screenshot pixels or captured-image content — a crash report is a stack trace, not your screen. Honors the same privacy stance as Manual Redaction. Introduced in the Friends Release.
+_Avoid_: Silent undisclosed telemetry, product analytics, uploading captured images, no opt-out
+
+**Bug Report**:
+The user-initiated feedback path: a "Report a Bug…" action in the Settings Window opens a report pre-filled with app version and macOS version directly in the project's issue tracker (GitHub Issues), so a friend's report arrives already actionable and triaged rather than as loose email the developer must re-file. Introduced in the Friends Release.
+_Avoid_: Custom in-app bug dashboard, unstructured email-only feedback, an admin center duplicating the issue tracker
 
 **Permission Setup**:
 The MVP first-run flow is a focused permission setup window, not a broad onboarding tour. It appears only when required permissions are missing, uses a visual placeholder for a future product or marketing screenshot, and shows clear permission rows for required macOS permissions such as Screen Recording and any shortcut/accessibility permission the implementation needs.

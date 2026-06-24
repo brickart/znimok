@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Partial Info.plist merged with Xcode's GENERATE_INFOPLIST_FILE output.
+	     Holds custom keys Xcode cannot inject via INFOPLIST_KEY_* settings.
+	     SUPublicEDKey: Sparkle EdDSA public key for verifying Auto-Update downloads
+	     (private key lives in CI secrets). See ADR 0011. -->
+	<key>SUPublicEDKey</key>
+	<string>AFq50hAbQfymZQDUK3lS/T6q69WbYA5jWh0TdZxJtyM=</string>
+</dict>
+</plist>

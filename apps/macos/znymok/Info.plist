@@ -5,8 +5,12 @@
 	<!-- Partial Info.plist merged with Xcode's GENERATE_INFOPLIST_FILE output.
 	     Holds custom keys Xcode cannot inject via INFOPLIST_KEY_* settings.
 	     SUPublicEDKey: Sparkle EdDSA public key for verifying Auto-Update downloads
-	     (private key lives in CI secrets). See ADR 0011. -->
+	     (private key lives in CI secrets). See ADR 0011.
+	     SentryDSN: injected from the SENTRY_DSN build setting (CI secret). Empty in
+	     local dev — crash reporting stays inactive when the DSN is blank. -->
 	<key>SUPublicEDKey</key>
 	<string>AFq50hAbQfymZQDUK3lS/T6q69WbYA5jWh0TdZxJtyM=</string>
+	<key>SentryDSN</key>
+	<string>$(SENTRY_DSN)</string>
 </dict>
 </plist>

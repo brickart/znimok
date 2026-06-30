@@ -98,6 +98,13 @@
 		000000000000000000000844 /* ShortcutValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000843 /* ShortcutValidationTests.swift */; };
 		000000000000000000000845 /* ShortcutStoreLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000817 /* ShortcutStoreLive.swift */; };
 		000000000000000000000846 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000816 /* ShortcutStore.swift */; };
+		000000000000000000000902 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000901 /* Sentry */; };
+		000000000000000000000920 /* CrashReportingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000910 /* CrashReportingService.swift */; };
+		000000000000000000000921 /* CrashReportingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000911 /* CrashReportingStore.swift */; };
+		000000000000000000000922 /* CrashReportingLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000912 /* CrashReportingLive.swift */; };
+		000000000000000000000923 /* CrashReportingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000910 /* CrashReportingService.swift */; };
+		000000000000000000000924 /* CrashReportingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000911 /* CrashReportingStore.swift */; };
+		000000000000000000000925 /* CrashReportingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000913 /* CrashReportingTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -180,6 +187,10 @@
 		000000000000000000000819 /* ShortcutDisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDisplayTests.swift; sourceTree = "<group>"; };
 		000000000000000000000840 /* ShortcutValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidation.swift; sourceTree = "<group>"; };
 		000000000000000000000843 /* ShortcutValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidationTests.swift; sourceTree = "<group>"; };
+		000000000000000000000910 /* CrashReportingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingService.swift; sourceTree = "<group>"; };
+		000000000000000000000911 /* CrashReportingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingStore.swift; sourceTree = "<group>"; };
+		000000000000000000000912 /* CrashReportingLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingLive.swift; sourceTree = "<group>"; };
+		000000000000000000000913 /* CrashReportingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,6 +198,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000000902 /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -256,6 +268,7 @@
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
 				000000000000000000000843 /* ShortcutValidationTests.swift */,
+				000000000000000000000913 /* CrashReportingTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -339,6 +352,8 @@
 			children = (
 				000000000000000000000810 /* AppVersion.swift */,
 				000000000000000000000811 /* LaunchAtLoginService.swift */,
+				000000000000000000000910 /* CrashReportingService.swift */,
+				000000000000000000000911 /* CrashReportingStore.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -347,6 +362,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000812 /* LaunchAtLoginLive.swift */,
+				000000000000000000000912 /* CrashReportingLive.swift */,
 			);
 			path = Live;
 			sourceTree = "<group>";
@@ -483,6 +499,9 @@
 			dependencies = (
 			);
 			name = Znymok;
+			packageProductDependencies = (
+				000000000000000000000901 /* Sentry */,
+			);
 			productName = Znymok;
 			productReference = 000000000000000000000020 /* Znymok.app */;
 			productType = "com.apple.product-type.application";
@@ -532,6 +551,9 @@
 				Base,
 			);
 			mainGroup = 000000000000000000000002;
+			packageReferences = (
+				000000000000000000000900 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+			);
 			productRefGroup = 000000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -611,6 +633,9 @@
 				000000000000000000000826 /* ShortcutStore.swift in Sources */,
 				000000000000000000000827 /* ShortcutStoreLive.swift in Sources */,
 				000000000000000000000841 /* ShortcutValidation.swift in Sources */,
+				000000000000000000000920 /* CrashReportingService.swift in Sources */,
+				000000000000000000000921 /* CrashReportingStore.swift in Sources */,
+				000000000000000000000922 /* CrashReportingLive.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -662,6 +687,9 @@
 				000000000000000000000844 /* ShortcutValidationTests.swift in Sources */,
 				000000000000000000000845 /* ShortcutStoreLive.swift in Sources */,
 				000000000000000000000846 /* ShortcutStore.swift in Sources */,
+				000000000000000000000923 /* CrashReportingService.swift in Sources */,
+				000000000000000000000924 /* CrashReportingStore.swift in Sources */,
+				000000000000000000000925 /* CrashReportingTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -701,6 +729,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SENTRY_DSN = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -731,6 +760,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.znymok.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SENTRY_DSN = "";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
@@ -916,6 +946,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		000000000000000000000900 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = "8.0.0";
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		000000000000000000000901 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000900 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 000000000000000000000001 /* Project object */;
 }

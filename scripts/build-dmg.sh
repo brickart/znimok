@@ -7,6 +7,9 @@
 #   APPLE_APP_PASSWORD  - App-specific password
 #   APPLE_TEAM_ID       - Developer team ID
 #   DEVELOPER_ID        - "Developer ID Application: Name (TEAMID)"
+# Optional env vars:
+#   SENTRY_DSN          - Sentry DSN injected into Info.plist at build time;
+#                         leave empty in local dev (crash reporting stays inactive)
 
 set -euo pipefail
 
@@ -24,7 +27,8 @@ xcodebuild archive \
   -configuration Release \
   -archivePath "${ARCHIVE_PATH}" \
   CODE_SIGN_STYLE=Manual \
-  CODE_SIGN_IDENTITY="${DEVELOPER_ID}"
+  CODE_SIGN_IDENTITY="${DEVELOPER_ID}" \
+  SENTRY_DSN="${SENTRY_DSN:-}"
 
 xcodebuild -exportArchive \
   -archivePath "${ARCHIVE_PATH}" \

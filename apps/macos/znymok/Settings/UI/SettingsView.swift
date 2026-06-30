@@ -32,6 +32,11 @@ final class SettingsViewModel: ObservableObject {
     let versionText: String
     let copyright: String
 
+    /// Raw app + macOS version strings used to prefill the **Bug Report** draft (CONTEXT: Bug Report).
+    private let shortVersion: String
+    private let build: String
+    private let macOSVersion: String
+
     private let launchAtLogin: LaunchAtLoginService
     private let crashReporting: CrashReportingService
 
@@ -62,6 +67,9 @@ final class SettingsViewModel: ObservableObject {
         self.appName = version.appName
         self.versionText = version.versionText
         self.copyright = version.copyright
+        self.shortVersion = version.shortVersion
+        self.build = version.build
+        self.macOSVersion = version.macOSVersion
     }
 
     /// Re-read the real login-item status — called when the window appears so toggling it in System
@@ -108,6 +116,17 @@ final class SettingsViewModel: ObservableObject {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") else {
             return
         }
+        NSWorkspace.shared.open(url)
+    }
+
+    /// Open a prefilled GitHub bug report in the system browser (CONTEXT: Bug Report). The URL carries
+    /// the `bug` label and a body with the app + macOS version, so the report arrives already triaged.
+    /// Works whenever the user is signed into GitHub in their browser; otherwise GitHub prompts a login
+    /// and lands them on the same prefilled draft afterward.
+    func reportBug() {
+        guard let url = BugReport.newIssueURL(appVersion: shortVersion,
+                                              build: build,
+                                              macOSVersion: macOSVersion) else { return }
         NSWorkspace.shared.open(url)
     }
 
@@ -291,6 +310,9 @@ struct SettingsView: View {
             Text(viewModel.copyright)
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
+            Button("Report a Bug…") { viewModel.reportBug() }
+                .buttonStyle(.link)
+                .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

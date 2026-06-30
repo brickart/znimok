@@ -105,6 +105,9 @@
 		000000000000000000000923 /* CrashReportingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000910 /* CrashReportingService.swift */; };
 		000000000000000000000924 /* CrashReportingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000911 /* CrashReportingStore.swift */; };
 		000000000000000000000925 /* CrashReportingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000913 /* CrashReportingTests.swift */; };
+		000000000000000000000931 /* BugReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000930 /* BugReport.swift */; };
+		000000000000000000000932 /* BugReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000930 /* BugReport.swift */; };
+		000000000000000000000934 /* BugReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000933 /* BugReportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -191,6 +194,8 @@
 		000000000000000000000911 /* CrashReportingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingStore.swift; sourceTree = "<group>"; };
 		000000000000000000000912 /* CrashReportingLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingLive.swift; sourceTree = "<group>"; };
 		000000000000000000000913 /* CrashReportingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingTests.swift; sourceTree = "<group>"; };
+		000000000000000000000930 /* BugReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReport.swift; sourceTree = "<group>"; };
+		000000000000000000000933 /* BugReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReportTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -269,6 +274,7 @@
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
 				000000000000000000000843 /* ShortcutValidationTests.swift */,
 				000000000000000000000913 /* CrashReportingTests.swift */,
+				000000000000000000000933 /* BugReportTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -351,6 +357,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000810 /* AppVersion.swift */,
+				000000000000000000000930 /* BugReport.swift */,
 				000000000000000000000811 /* LaunchAtLoginService.swift */,
 				000000000000000000000910 /* CrashReportingService.swift */,
 				000000000000000000000911 /* CrashReportingStore.swift */,
@@ -636,6 +643,7 @@
 				000000000000000000000920 /* CrashReportingService.swift in Sources */,
 				000000000000000000000921 /* CrashReportingStore.swift in Sources */,
 				000000000000000000000922 /* CrashReportingLive.swift in Sources */,
+				000000000000000000000931 /* BugReport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -690,6 +698,8 @@
 				000000000000000000000923 /* CrashReportingService.swift in Sources */,
 				000000000000000000000924 /* CrashReportingStore.swift in Sources */,
 				000000000000000000000925 /* CrashReportingTests.swift in Sources */,
+				000000000000000000000932 /* BugReport.swift in Sources */,
+				000000000000000000000934 /* BugReportTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

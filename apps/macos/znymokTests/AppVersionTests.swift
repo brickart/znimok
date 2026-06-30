@@ -15,4 +15,12 @@ final class AppVersionTests: XCTestCase {
     func testDisplayStringWrapsBuildInParentheses() {
         XCTAssertEqual(AppVersion.displayString(shortVersion: "2.0", build: "5"), "Version 2.0 (5)")
     }
+
+    func testMacOSVersionStringDropsAZeroPatch() {
+        XCTAssertEqual(AppVersion.macOSVersionString(major: 14, minor: 5, patch: 0), "14.5")
+    }
+
+    func testMacOSVersionStringKeepsANonZeroPatch() {
+        XCTAssertEqual(AppVersion.macOSVersionString(major: 14, minor: 5, patch: 1), "14.5.1")
+    }
 }

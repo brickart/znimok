@@ -9,6 +9,12 @@ enum AppVersion {
     static func displayString(shortVersion: String, build: String) -> String {
         "Version \(shortVersion) (\(build))"
     }
+
+    /// "major.minor" — or "major.minor.patch" when the patch is non-zero — for the **Bug Report**
+    /// environment block (`14.5`, `14.5.1`). A zero patch is dropped because macOS itself omits it.
+    static func macOSVersionString(major: Int, minor: Int, patch: Int) -> String {
+        patch == 0 ? "\(major).\(minor)" : "\(major).\(minor).\(patch)"
+    }
 }
 
 /// The About block's text, read from a bundle at the seam (default `.main`) and formatted through the
@@ -19,13 +25,29 @@ struct AppVersionInfo {
     let versionText: String
     let copyright: String
 
-    init(bundle: Bundle = .main) {
+    /// The raw `CFBundleShortVersionString` and `CFBundleVersion`, kept alongside the formatted
+    /// `versionText` so the **Bug Report** body can carry them (CONTEXT: Bug Report).
+    let shortVersion: String
+    let build: String
+
+    /// The host macOS version (e.g. `14.5`), read from `ProcessInfo` at this seam so the pure
+    /// `BugReport` builder stays Foundation-only and testable (ADR 0004).
+    let macOSVersion: String
+
+    init(bundle: Bundle = .main, processInfo: ProcessInfo = .processInfo) {
         let name = bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
         appName = name ?? "Znymok"
 
         let short = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
         let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        self.shortVersion = short
+        self.build = build
         versionText = AppVersion.displayString(shortVersion: short, build: build)
+
+        let os = processInfo.operatingSystemVersion
+        macOSVersion = AppVersion.macOSVersionString(major: os.majorVersion,
+                                                     minor: os.minorVersion,
+                                                     patch: os.patchVersion)
 
         copyright = "© 2026"
     }

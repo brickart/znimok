@@ -39,6 +39,7 @@ final class SettingsViewModel: ObservableObject {
 
     private let launchAtLogin: LaunchAtLoginService
     private let crashReporting: CrashReportingService
+    private let autoUpdate: AutoUpdateService
 
     /// The shortcut currently in effect. Held so Reset and recording start from the right place; the
     /// glyph string mirrors it for display.
@@ -54,11 +55,13 @@ final class SettingsViewModel: ObservableObject {
 
     init(launchAtLogin: LaunchAtLoginService,
          crashReporting: CrashReportingService,
+         autoUpdate: AutoUpdateService,
          shortcut: Shortcut,
          version: AppVersionInfo,
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
         self.launchAtLogin = launchAtLogin
         self.crashReporting = crashReporting
+        self.autoUpdate = autoUpdate
         self.launchAtLoginEnabled = launchAtLogin.isEnabled
         self.crashReportingEnabled = crashReporting.isEnabled
         self.currentShortcut = shortcut
@@ -117,6 +120,12 @@ final class SettingsViewModel: ObservableObject {
             return
         }
         NSWorkspace.shared.open(url)
+    }
+
+    /// Run a user-initiated Auto-Update check (CONTEXT: Auto-Update). The updater surfaces its own
+    /// progress/result UI, bumping the accessory app forward so the prompt appears.
+    func checkForUpdates() {
+        autoUpdate.checkForUpdates()
     }
 
     /// Open a prefilled GitHub bug report in the system browser (CONTEXT: Bug Report). The URL carries
@@ -310,9 +319,13 @@ struct SettingsView: View {
             Text(viewModel.copyright)
                 .font(.footnote)
                 .foregroundStyle(.tertiary)
-            Button("Report a Bug…") { viewModel.reportBug() }
-                .buttonStyle(.link)
-                .padding(.top, 4)
+            HStack(spacing: 12) {
+                Button("Check for Updates…") { viewModel.checkForUpdates() }
+                    .buttonStyle(.link)
+                Button("Report a Bug…") { viewModel.reportBug() }
+                    .buttonStyle(.link)
+            }
+            .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

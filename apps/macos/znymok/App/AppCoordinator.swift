@@ -19,6 +19,7 @@ final class AppCoordinator {
     private let export: EditorExportService = EditorExportLive()
     private let shortcutStore: ShortcutStore
     private let crashReporting: CrashReportingService = CrashReportingLive()
+    private let autoUpdate: AutoUpdateService = AutoUpdateLive()
 
     /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
     /// used only when nothing is stored). When the Shortcut Recorder commits a change the coordinator
@@ -63,6 +64,7 @@ final class AppCoordinator {
     /// starts the global hotkey monitor, and shows Permission Setup if a required permission is missing.
     func start() {
         crashReporting.initialize()
+        autoUpdate.start()
         shortcuts.start { [weak self] in self?.requestCapture() }
         Task { await showPermissionSetupIfNeeded() }
     }
@@ -81,6 +83,7 @@ final class AppCoordinator {
             let controller = SettingsWindowController(
                 launchAtLogin: LaunchAtLoginLive(),
                 crashReporting: crashReporting,
+                autoUpdate: autoUpdate,
                 shortcut: currentShortcut,
                 onShortcutChange: { [weak self] shortcut in self?.applyShortcut(shortcut) }
             )

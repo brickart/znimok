@@ -4,12 +4,25 @@
 <dict>
 	<!-- Partial Info.plist merged with Xcode's GENERATE_INFOPLIST_FILE output.
 	     Holds custom keys Xcode cannot inject via INFOPLIST_KEY_* settings.
-	     SUPublicEDKey: Sparkle EdDSA public key for verifying Auto-Update downloads
-	     (private key lives in CI secrets). See ADR 0011.
+	     Sparkle Auto-Update (ADR 0011):
+	       SUFeedURL: the Znymok-owned appcast feed (DMG enclosures point at GitHub Releases).
+	       SUPublicEDKey: EdDSA public key verifying downloads (private key lives in CI secrets).
+	       SUEnableAutomaticChecks: background checks ON — also suppresses Sparkle's first-run
+	         "may we check for updates?" consent prompt (the beta decides for the user).
+	       SUAutomaticallyUpdate: download new versions in the background, then offer "Restart to update".
+	       SUScheduledCheckInterval: ~daily cadence (86400s), in addition to the check-on-launch.
 	     SentryDSN: injected from the SENTRY_DSN build setting (CI secret). Empty in
 	     local dev — crash reporting stays inactive when the DSN is blank. -->
+	<key>SUFeedURL</key>
+	<string>https://znymok.app/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>AFq50hAbQfymZQDUK3lS/T6q69WbYA5jWh0TdZxJtyM=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 	<key>SentryDSN</key>
 	<string>$(SENTRY_DSN)</string>
 </dict>

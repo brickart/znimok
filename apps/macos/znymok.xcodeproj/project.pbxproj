@@ -99,6 +99,12 @@
 		000000000000000000000845 /* ShortcutStoreLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000817 /* ShortcutStoreLive.swift */; };
 		000000000000000000000846 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000816 /* ShortcutStore.swift */; };
 		000000000000000000000902 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000901 /* Sentry */; };
+		000000000000000000000942 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000941 /* Sparkle */; };
+		000000000000000000000960 /* AutoUpdateService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000950 /* AutoUpdateService.swift */; };
+		000000000000000000000961 /* AutoUpdateLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000951 /* AutoUpdateLive.swift */; };
+		000000000000000000000962 /* UpdateActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000952 /* UpdateActivation.swift */; };
+		000000000000000000000963 /* UpdateActivation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000952 /* UpdateActivation.swift */; };
+		000000000000000000000964 /* UpdateActivationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000953 /* UpdateActivationTests.swift */; };
 		000000000000000000000920 /* CrashReportingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000910 /* CrashReportingService.swift */; };
 		000000000000000000000921 /* CrashReportingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000911 /* CrashReportingStore.swift */; };
 		000000000000000000000922 /* CrashReportingLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000912 /* CrashReportingLive.swift */; };
@@ -196,6 +202,10 @@
 		000000000000000000000913 /* CrashReportingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingTests.swift; sourceTree = "<group>"; };
 		000000000000000000000930 /* BugReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReport.swift; sourceTree = "<group>"; };
 		000000000000000000000933 /* BugReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReportTests.swift; sourceTree = "<group>"; };
+		000000000000000000000950 /* AutoUpdateService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoUpdateService.swift; sourceTree = "<group>"; };
+		000000000000000000000951 /* AutoUpdateLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoUpdateLive.swift; sourceTree = "<group>"; };
+		000000000000000000000952 /* UpdateActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateActivation.swift; sourceTree = "<group>"; };
+		000000000000000000000953 /* UpdateActivationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateActivationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -204,6 +214,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000902 /* Sentry in Frameworks */,
+				000000000000000000000942 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -275,6 +286,7 @@
 				000000000000000000000843 /* ShortcutValidationTests.swift */,
 				000000000000000000000913 /* CrashReportingTests.swift */,
 				000000000000000000000933 /* BugReportTests.swift */,
+				000000000000000000000953 /* UpdateActivationTests.swift */,
 			);
 			path = znymokTests;
 			sourceTree = "<group>";
@@ -361,6 +373,7 @@
 				000000000000000000000811 /* LaunchAtLoginService.swift */,
 				000000000000000000000910 /* CrashReportingService.swift */,
 				000000000000000000000911 /* CrashReportingStore.swift */,
+				000000000000000000000950 /* AutoUpdateService.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -370,6 +383,7 @@
 			children = (
 				000000000000000000000812 /* LaunchAtLoginLive.swift */,
 				000000000000000000000912 /* CrashReportingLive.swift */,
+				000000000000000000000951 /* AutoUpdateLive.swift */,
 			);
 			path = Live;
 			sourceTree = "<group>";
@@ -486,6 +500,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000204 /* Activation.swift */,
+				000000000000000000000952 /* UpdateActivation.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -508,6 +523,7 @@
 			name = Znymok;
 			packageProductDependencies = (
 				000000000000000000000901 /* Sentry */,
+				000000000000000000000941 /* Sparkle */,
 			);
 			productName = Znymok;
 			productReference = 000000000000000000000020 /* Znymok.app */;
@@ -560,6 +576,7 @@
 			mainGroup = 000000000000000000000002;
 			packageReferences = (
 				000000000000000000000900 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
+				000000000000000000000940 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			productRefGroup = 000000000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -644,6 +661,9 @@
 				000000000000000000000921 /* CrashReportingStore.swift in Sources */,
 				000000000000000000000922 /* CrashReportingLive.swift in Sources */,
 				000000000000000000000931 /* BugReport.swift in Sources */,
+				000000000000000000000960 /* AutoUpdateService.swift in Sources */,
+				000000000000000000000961 /* AutoUpdateLive.swift in Sources */,
+				000000000000000000000962 /* UpdateActivation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -700,6 +720,8 @@
 				000000000000000000000925 /* CrashReportingTests.swift in Sources */,
 				000000000000000000000932 /* BugReport.swift in Sources */,
 				000000000000000000000934 /* BugReportTests.swift in Sources */,
+				000000000000000000000963 /* UpdateActivation.swift in Sources */,
+				000000000000000000000964 /* UpdateActivationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -966,6 +988,14 @@
 				minimumVersion = "8.0.0";
 			};
 		};
+		000000000000000000000940 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = "2.9.0";
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -973,6 +1003,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 000000000000000000000900 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
 			productName = Sentry;
+		};
+		000000000000000000000941 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 000000000000000000000940 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

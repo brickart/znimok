@@ -35,9 +35,21 @@ jobs:
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           DEVELOPER_ID: ${{ secrets.DEVELOPER_ID }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           chmod +x scripts/build-dmg.sh
           ./scripts/build-dmg.sh "${{ github.ref_name }}"
+
+      - name: Upload dSYMs to Sentry
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+        run: |
+          curl -sL https://sentry.io/get-cli/ | bash
+          sentry-cli upload-dif \
+            --include-sources \
+            "apps/macos/.build/Znymok.xcarchive/dSYMs"
 
       - name: Upload to GitHub Releases
         uses: softprops/action-gh-release@v2

@@ -1,11 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Drives the Settings window (internal domain term **MVP Preferences**) from `Core` seams (ADR
-/// 0004). Holds the launch-at-login toggle state, the read-only **Screenshot Shortcut** glyphs, and
-/// the About text. The toggle reads its value live from `LaunchAtLoginService` — refreshed each time
-/// the window appears so it never goes stale against System Settings → Login Items — and a thrown
-/// enable/disable reverts the toggle silently (no alert), per the PRD.
+/// Drives the Settings window from `Core` seams (ADR 0004). Holds the launch-at-login toggle
+/// state, the crash-reporting opt-out toggle, the read-only **Screenshot Shortcut** glyphs, and
+/// the About text.
 @MainActor
 final class SettingsViewModel: ObservableObject {
     /// The live launch-at-login state shown by the toggle. Re-read on appear and after any change.
@@ -27,11 +25,15 @@ final class SettingsViewModel: ObservableObject {
     /// the current shortcut isn't a known macOS one. Paired with the Keyboard Settings deep link.
     @Published private(set) var reservedWarning: String?
 
+    /// Whether crash reports are currently being sent to Sentry. Default ON; persisted across launches.
+    @Published private(set) var crashReportingEnabled: Bool
+
     let appName: String
     let versionText: String
     let copyright: String
 
     private let launchAtLogin: LaunchAtLoginService
+    private let crashReporting: CrashReportingService
 
     /// The shortcut currently in effect. Held so Reset and recording start from the right place; the
     /// glyph string mirrors it for display.
@@ -46,11 +48,14 @@ final class SettingsViewModel: ObservableObject {
     private var recordingMonitor: Any?
 
     init(launchAtLogin: LaunchAtLoginService,
+         crashReporting: CrashReportingService,
          shortcut: Shortcut,
          version: AppVersionInfo,
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
         self.launchAtLogin = launchAtLogin
+        self.crashReporting = crashReporting
         self.launchAtLoginEnabled = launchAtLogin.isEnabled
+        self.crashReportingEnabled = crashReporting.isEnabled
         self.currentShortcut = shortcut
         self.shortcutGlyphs = shortcut.glyphs
         self.onShortcutChange = onShortcutChange
@@ -186,6 +191,12 @@ final class SettingsViewModel: ObservableObject {
             launchAtLoginEnabled = launchAtLogin.isEnabled
         }
     }
+
+    /// Persist and apply the crash-reporting preference: starts or stops Sentry as needed.
+    func setCrashReporting(_ enabled: Bool) {
+        crashReporting.setEnabled(enabled)
+        crashReportingEnabled = enabled
+    }
 }
 
 /// Znymok's tiny native Settings surface (PRD User Stories 1, 4, 7–12): a read-only Screenshot
@@ -198,6 +209,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 18) {
             shortcutRow
             launchAtLoginToggle
+            crashReportingToggle
             Divider()
             about
         }
@@ -259,6 +271,13 @@ struct SettingsView: View {
         Toggle("Launch Znymok at login", isOn: Binding(
             get: { viewModel.launchAtLoginEnabled },
             set: { viewModel.setLaunchAtLogin($0) }
+        ))
+    }
+
+    private var crashReportingToggle: some View {
+        Toggle("Send crash reports", isOn: Binding(
+            get: { viewModel.crashReportingEnabled },
+            set: { viewModel.setCrashReporting($0) }
         ))
     }
 

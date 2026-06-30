@@ -18,6 +18,7 @@ final class AppCoordinator {
     private let capture: ScreenCapture = CaptureLive()
     private let export: EditorExportService = EditorExportLive()
     private let shortcutStore: ShortcutStore
+    private let crashReporting: CrashReportingService = CrashReportingLive()
 
     /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
     /// used only when nothing is stored). When the Shortcut Recorder commits a change the coordinator
@@ -58,9 +59,10 @@ final class AppCoordinator {
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znymok.app",
                              category: "Capture")
 
-    /// Wires feature `Live` impls into their `Core` protocols: starts the global hotkey monitor and
-    /// shows Permission Setup if a required permission is missing.
+    /// Wires feature `Live` impls into their `Core` protocols: initializes crash reporting,
+    /// starts the global hotkey monitor, and shows Permission Setup if a required permission is missing.
     func start() {
+        crashReporting.initialize()
         shortcuts.start { [weak self] in self?.requestCapture() }
         Task { await showPermissionSetupIfNeeded() }
     }
@@ -78,6 +80,7 @@ final class AppCoordinator {
         if settings == nil {
             let controller = SettingsWindowController(
                 launchAtLogin: LaunchAtLoginLive(),
+                crashReporting: crashReporting,
                 shortcut: currentShortcut,
                 onShortcutChange: { [weak self] shortcut in self?.applyShortcut(shortcut) }
             )

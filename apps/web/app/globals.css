@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-ink: #1b1a17;
+  --color-paper: #f5f1e8;
+  --color-card: #fbf7ee;
+  --color-accent: #ff5c39;
+  --color-body: #4b4844;
+  --color-muted: #8a857c;
+  --color-cream: #c9c4b8;
+  --color-canvas: #22222a;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-grotesk), system-ui, sans-serif;
+  --font-hand: var(--font-gochi), cursive;
+  --font-mono: var(--font-plex-mono), monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --animate-marquee: zn-marquee 26s linear infinite;
+  --animate-blink: zn-blink 1.1s steps(1) infinite;
+  --animate-bob: zn-bob 4.5s ease-in-out infinite;
+  --animate-bob2: zn-bob2 5.2s ease-in-out infinite;
+
+  @keyframes zn-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes zn-blink {
+    0%,
+    55% {
+      opacity: 1;
+    }
+    56%,
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes zn-bob {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-2deg);
+    }
+    50% {
+      transform: translateY(-7px) rotate(-2deg);
+    }
+  }
+  @keyframes zn-bob2 {
+    0%,
+    100% {
+      transform: translateY(0) rotate(1.5deg);
+    }
+    50% {
+      transform: translateY(-9px) rotate(1.5deg);
+    }
   }
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
 }

@@ -7,7 +7,8 @@
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
     "format": "turbo run format",
-    "sandcastle": "npx tsx .sandcastle/main.mts"
+    "sandcastle": "npx tsx .sandcastle/main.mts",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "@ai-hero/sandcastle": "^0.6.4",

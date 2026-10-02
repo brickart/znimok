@@ -168,7 +168,6 @@ private struct AnnotationLayer: View {
 
     private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
-        let lineWidth = annotation.style.strokeWidth * transform.scale
         // Shapes that render through the rough-stroke generator (ADR 0012) draw the same Core value
         // the export flattens: generated in image pixels at the capture's display scale, and only
         // *scaled* here through the canvas transform — never generated at canvas scale.
@@ -179,18 +178,11 @@ private struct AnnotationLayer: View {
             return
         }
         switch annotation.shape {
-        case .ellipse(let rect):
-            // Fill first, stroke on top — mirroring the flatten order.
-            let path = Path(ellipseIn: canvasRect(rect))
-            if let fill = annotation.style.fillColor {
-                context.fill(path, with: .color(fill.color))
-            }
-            context.stroke(path, with: .color(color), lineWidth: lineWidth)
-        case .line, .arrow, .rectangle:
-            // A Line, an Arrow or a Rectangle never reaches here — it draws from its
+        case .line, .arrow, .rectangle, .ellipse:
+            // A Line, an Arrow, a Rectangle or an Ellipse never reaches here — it draws from its
             // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
             // the straight segment, plus the open "V" head for an Arrow, round-capped and
-            // round-joined; the closed miter-joined outline for a Rectangle).
+            // round-joined; the closed miter-joined outline for a Rectangle or an Ellipse).
             break
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
@@ -235,8 +227,8 @@ private struct AnnotationLayer: View {
 
     /// Paint a `RoughStroke.Geometry` in canvas points: the closed fill outline first (when the style
     /// has a fill), then every stroke subpath on top, each stroked separately with the geometry's
-    /// caps and joins (round for everything rough; butt and miter for the crisp Rectangle's square
-    /// corners) — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
+    /// caps and joins (round for everything rough; butt and miter for the crisp Rectangle and
+    /// Ellipse) — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
     private func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
                       in context: inout GraphicsContext) {
         if let outline = geometry.fill, let fill = style.fillColor {

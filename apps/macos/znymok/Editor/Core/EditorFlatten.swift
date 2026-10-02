@@ -132,7 +132,7 @@ enum EditorFlatten {
 
     /// Paint a `RoughStroke.Geometry`: the closed fill outline first (when the style has a fill),
     /// then every stroke subpath on top, each stroked separately with the geometry's caps and joins
-    /// (round for everything rough; butt and miter for the crisp Rectangle's square corners) — the
+    /// (round for everything rough; butt and miter for the crisp Rectangle and Ellipse) — the
     /// same order and stroke style the canvas uses. The graphics state is saved and restored so
     /// the cap/join never leak into the shapes drawn after it.
     private static func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
@@ -240,24 +240,12 @@ enum EditorFlatten {
     }
 
     private static func draw(_ annotation: Annotation, in context: CGContext) {
-        context.setStrokeColor(annotation.style.strokeColor.cgColor)
-        context.setLineWidth(annotation.style.strokeWidth)
         switch annotation.shape {
-        case .ellipse(let rect):
-            // The inscribed ellipse of the bounding rect — Rectangle Fill first, stroke on top,
-            // so the canvas preview matches the export.
-            if let fill = annotation.style.fillColor {
-                context.setFillColor(fill.cgColor)
-                context.addEllipse(in: rect)
-                context.fillPath()
-            }
-            context.addEllipse(in: rect)
-            context.strokePath()
-        case .line, .arrow, .rectangle:
-            // A Line, an Arrow or a Rectangle never reaches here — it draws from its
+        case .line, .arrow, .rectangle, .ellipse:
+            // A Line, an Arrow, a Rectangle or an Ellipse never reaches here — it draws from its
             // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
             // the straight segment, plus the open "V" head for an Arrow, round-capped and
-            // round-joined; the closed miter-joined outline for a Rectangle).
+            // round-joined; the closed miter-joined outline for a Rectangle or an Ellipse).
             break
         case .text(let box, let string):
             drawText(string, in: box, style: annotation.style, context: context)

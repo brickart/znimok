@@ -33,7 +33,7 @@ enum RoughStroke {
         case line(to: CGPoint)
         case cubic(control1: CGPoint, control2: CGPoint, to: CGPoint)
         /// Close the current contour back to its `.move`, so its last corner is joined rather
-        /// than capped (the crisp Rectangle's outline).
+        /// than capped (the crisp Rectangle's and the crisp Ellipse's outlines).
         case close
     }
 
@@ -58,8 +58,8 @@ enum RoughStroke {
     enum LineStyle: Equatable {
         /// Round caps and round joins — every rough stroke, and the crisp Line and Arrow.
         case round
-        /// Butt caps and miter joins — the square corners of the crisp Rectangle, exactly as it
-        /// was painted before Hand-Drawn Style.
+        /// Butt caps and miter joins — the square corners of the crisp Rectangle and the closed
+        /// outline of the crisp Ellipse, exactly as they were painted before Hand-Drawn Style.
         case sharp
     }
 
@@ -94,6 +94,21 @@ enum RoughStroke {
     /// A Rectangle edge runs past each of its corners by a random 0 to this multiple of the edge's
     /// effective amplitude, so the corners overshoot like two pen strokes crossing.
     static let cornerOvershoot: CGFloat = 1.2
+    /// Points per turn of a rough Ellipse, evenly spaced from a random start angle.
+    static let ellipsePoints = 10
+    /// Points an Ellipse's stroke runs past its own start, so it overlaps itself where a closed
+    /// outline would meet — a hand-drawn circle never closes exactly.
+    static let ellipseOverlap = 2
+    /// An Ellipse's effective amplitude is capped at this fraction of its smaller radius, so a
+    /// very small Ellipse stays recognisable.
+    static let radiusCap: CGFloat = 0.25
+    /// Radial jitter of each Ellipse point, as a multiple of the effective amplitude.
+    static let radialJitter: CGFloat = 0.7
+    /// Angular jitter of each Ellipse point, ± this many radians.
+    static let angularJitter: CGFloat = 0.06
+    /// Random draws consumed per pass of an Ellipse — the start angle, then an angle and a radius
+    /// draw per point — fixed, whatever the Ellipse's size.
+    static let drawsPerEllipsePass = 1 + (ellipsePoints + ellipseOverlap) * 2
 
     /// The roughness amplitude in image pixels for a capture at `displayScale`: 2 px × the display
     /// scale, so the wobble looks as strong on a retina capture as on a 1x one (the same density
@@ -116,8 +131,9 @@ enum RoughStroke {
     /// geometry, the stroke width (the arrowhead size depends on it), the capture's display scale
     /// and the rough-or-crisp input.
     ///
-    /// Returns `nil` for shapes that do not render through the generator. As of #89 the **Line**,
-    /// the **Arrow** and the Rectangle do; the Ellipse joins in #90 by adding its case here.
+    /// Returns `nil` for shapes that do not render through the generator: every rough shape — the
+    /// **Line**, the **Arrow**, the Rectangle and the **Ellipse** — does; Text, the Number Marker
+    /// and Redaction never do.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
         switch shape {
@@ -175,9 +191,101 @@ enum RoughStroke {
                                          amplitude: amplitude(displayScale: displayScale),
                                          random: &random)
             }
-        case .ellipse, .text, .number, .redaction:
+        case .ellipse(let rect):
+            switch rendering {
+            case .crisp:
+                // The ideal ellipse: one closed outline of four quarter arcs, and the same outline
+                // as its fill — exactly as the crisp Ellipse has always been painted.
+                let outline = inscribedEllipse(in: rect)
+                return Geometry(fill: outline, strokes: [outline + [.close]], line: .sharp)
+            case .rough:
+                var random = Random(seed: seed(for: id))
+                return overlappingTurns(inscribedIn: rect,
+                                        amplitude: amplitude(displayScale: displayScale),
+                                        random: &random)
+            }
+        case .text, .number, .redaction:
             return nil
         }
+    }
+
+    /// The rough **Ellipse**: on every pass, `ellipsePoints` points around the ellipse inscribed in
+    /// `rect`, evenly spaced from a random start angle, each jittered along the radius (by up to
+    /// `radialJitter` × the effective amplitude) and around the turn (by ± `angularJitter` rad),
+    /// joined by a Catmull-Rom curve. The stroke is left open and runs `ellipseOverlap` points past
+    /// its start — those points are jittered on their own — so it overlaps itself where it closes,
+    /// like a circle drawn by hand in one motion. One stroke subpath per pass.
+    ///
+    /// The fill outline is the *closed* curve through the first pass's `ellipsePoints` points, so
+    /// the Ellipse's fill follows the rough outline the strokes paint on top of it.
+    ///
+    /// The effective amplitude is capped at `radiusCap` × the smaller radius, so a very small
+    /// Ellipse's wobble shrinks with it and a zero-size one (the first drag frame) collapses to its
+    /// point. The second pass calms the radial jitter only. The wobble is computed around the
+    /// centre and then offset, so translating an Ellipse yields the identical path, offset. Every
+    /// pass consumes `drawsPerEllipsePass` draws.
+    static func overlappingTurns(inscribedIn rect: CGRect, amplitude: CGFloat,
+                                 random: inout Random) -> Geometry {
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let rx = rect.width / 2, ry = rect.height / 2
+        let eff = min(amplitude, min(rx, ry) * radiusCap)
+        func world(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + center.x, y: p.y + center.y) }
+        func world(_ subpath: Subpath) -> Subpath {
+            subpath.map { segment in
+                switch segment {
+                case .move(let to): return .move(to: world(to))
+                case .line(let to): return .line(to: world(to))
+                case .cubic(let control1, let control2, let to):
+                    return .cubic(control1: world(control1), control2: world(control2), to: world(to))
+                case .close: return .close
+                }
+            }
+        }
+
+        var strokes: [Subpath] = []
+        var outline: Subpath?
+        for (pass, factor) in passFactors.enumerated() {
+            let phase = random.nextUnit() * 2 * .pi
+            var points: [CGPoint] = []
+            for index in 0..<(ellipsePoints + ellipseOverlap) {
+                let angle = phase + 2 * .pi * CGFloat(index) / CGFloat(ellipsePoints)
+                    + (random.nextUnit() * 2 - 1) * angularJitter
+                let jitter = (random.nextUnit() * 2 - 1) * eff * factor * radialJitter
+                points.append(CGPoint(x: (rx + jitter) * cos(angle), y: (ry + jitter) * sin(angle)))
+            }
+            strokes.append(world(catmullRom(through: points, closed: false)))
+            if pass == 0 {
+                outline = world(catmullRom(through: Array(points.prefix(ellipsePoints)), closed: true))
+            }
+        }
+        return Geometry(fill: outline, strokes: strokes)
+    }
+
+    /// The ideal ellipse inscribed in `rect` as four cubic quarter arcs, starting at the middle of
+    /// its right side and running towards its bottom (image space is y-down) — the very outline
+    /// CoreGraphics builds for an ellipse, so the crisp Ellipse paints as it always has. The
+    /// subpath ends back on its start; the renderer closes it.
+    static func inscribedEllipse(in rect: CGRect) -> Subpath {
+        // CoreGraphics' own circle constant (4/3 × (√2 − 1), to ten digits).
+        let kappa: CGFloat = 0.5522847498
+        // Centre ± radius rather than the rect's own edges: the same arithmetic as CoreGraphics, so
+        // the points are bit-for-bit its points on fractional rects too.
+        let rx = rect.width / 2, ry = rect.height / 2
+        let cx = rect.minX + rx, cy = rect.minY + ry
+        let dx = rx * kappa, dy = ry * kappa
+        let right = CGPoint(x: cx + rx, y: cy), bottom = CGPoint(x: cx, y: cy + ry)
+        let left = CGPoint(x: cx - rx, y: cy), top = CGPoint(x: cx, y: cy - ry)
+        return [
+            .move(to: right),
+            .cubic(control1: CGPoint(x: right.x, y: cy + dy), control2: CGPoint(x: cx + dx, y: bottom.y),
+                   to: bottom),
+            .cubic(control1: CGPoint(x: cx - dx, y: bottom.y), control2: CGPoint(x: left.x, y: cy + dy),
+                   to: left),
+            .cubic(control1: CGPoint(x: left.x, y: cy - dy), control2: CGPoint(x: cx - dx, y: top.y),
+                   to: top),
+            .cubic(control1: CGPoint(x: cx + dx, y: top.y), control2: CGPoint(x: right.x, y: cy - dy),
+                   to: right),
+        ]
     }
 
     /// The rough closed polygon (the Rectangle): on every pass, each side is its own independent
@@ -243,6 +351,27 @@ enum RoughStroke {
     }
 
     // MARK: - Building blocks (shared by every shape, and by Freehand later)
+
+    /// The uniform Catmull-Rom curve through `points`, as one cubic per span: a smooth curve that
+    /// passes exactly through every point. Open, it runs from the first point to the last (the end
+    /// tangents use the end points themselves); `closed`, it also runs from the last point back to
+    /// the first, ending exactly where it started. Fewer than two points have no span.
+    static func catmullRom(through points: [CGPoint], closed: Bool) -> Subpath {
+        let count = points.count
+        guard let first = points.first, count > 1 else { return [] }
+        func at(_ index: Int) -> CGPoint {
+            closed ? points[(index + count) % count] : points[min(max(index, 0), count - 1)]
+        }
+        var subpath: Subpath = [.move(to: first)]
+        for index in 0..<(closed ? count : count - 1) {
+            let p0 = at(index - 1), p1 = at(index), p2 = at(index + 1), p3 = at(index + 2)
+            subpath.append(.cubic(
+                control1: CGPoint(x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6),
+                control2: CGPoint(x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6),
+                to: p2))
+        }
+        return subpath
+    }
 
     /// The double pass over an open point sequence: one stroke subpath per pass, each running
     /// through every point in order with a rough edge between each consecutive pair. Every point

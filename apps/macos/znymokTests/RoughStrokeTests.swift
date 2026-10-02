@@ -728,13 +728,391 @@ final class RoughStrokeTests: XCTestCase {
         XCTAssertNil(RoughStroke.box(of: [.move(to: .zero), .line(to: CGPoint(x: 10, y: 0))]))
     }
 
-    func testAnEllipseStillRendersOutsideTheGenerator() {
-        // The Ellipse stays crisp until #90.
-        let ellipse = Annotation(id: fixedID, shape: .ellipse(CGRect(x: 20, y: 30, width: 200, height: 60)),
-                                 style: .default)
+    // MARK: - The Ellipse (#90)
 
-        XCTAssertNil(RoughStroke.geometry(for: ellipse, displayScale: 2, rendering: .rough))
-        XCTAssertNil(RoughStroke.geometry(for: ellipse, displayScale: 2, rendering: .crisp))
+    func testTheSameEllipseGivesAnIdenticalValueOnRepeatedCalls() {
+        let ellipse = makeEllipse(CGRect(x: 20, y: 30, width: 200, height: 60))
+
+        let first = RoughStroke.geometry(for: ellipse, displayScale: 2, rendering: .rough)
+        let second = RoughStroke.geometry(for: ellipse, displayScale: 2, rendering: .rough)
+
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first, second)
+    }
+
+    func testAFixedIdentityGivesAnEllipseWithNoPerProcessRandomness() {
+        // Literal values for a pinned UUID, from an independent reimplementation of the #76 formula
+        // (FNV-1a 64 over the UUID bytes, SplitMix64, 10 + 2 jittered points per pass): the twelve
+        // points each pass runs through, and the control points of two Catmull-Rom spans.
+        let geometry = rough(makeEllipse(CGRect(x: 20, y: 30, width: 200, height: 60)), displayScale: 2)
+
+        let expected: [[CGPoint]] = [[
+            CGPoint(x: 145.730299926, y: 89.501286743), CGPoint(x: 91.948127152, y: 90.621207011),
+            CGPoint(x: 41.124221412, y: 78.465328606), CGPoint(x: 18.406117786, y: 58.818615664),
+            CGPoint(x: 39.605784467, y: 41.097479953), CGPoint(x: 92.503501418, y: 33.798367272),
+            CGPoint(x: 150.396300481, y: 29.931078894), CGPoint(x: 203.213899267, y: 43.892355363),
+            CGPoint(x: 219.085768806, y: 60.947428765), CGPoint(x: 200.211385549, y: 79.988570203),
+            CGPoint(x: 149.275034396, y: 86.535453411), CGPoint(x: 92.808926560, y: 88.042410256),
+        ], [
+            CGPoint(x: 151.251501735, y: 30.631202960), CGPoint(x: 200.683763358, y: 41.415434718),
+            CGPoint(x: 219.819665621, y: 59.055766736), CGPoint(x: 199.450911315, y: 77.638205221),
+            CGPoint(x: 157.627883886, y: 87.922950149), CGPoint(x: 92.286268050, y: 87.467252747),
+            CGPoint(x: 38.255184137, y: 77.357275739), CGPoint(x: 20.057765933, y: 62.652459954),
+            CGPoint(x: 34.888650256, y: 44.933854800), CGPoint(x: 84.871422920, y: 31.386946469),
+            CGPoint(x: 153.233016449, y: 31.016284813), CGPoint(x: 195.696694115, y: 40.904090998),
+        ]]
+        XCTAssertEqual(geometry.strokes.count, 2)
+        for (stroke, wanted) in zip(geometry.strokes, expected) {
+            let actual = onCurvePoints(of: stroke)
+            XCTAssertEqual(actual.count, wanted.count)
+            for (a, w) in zip(actual, wanted) {
+                XCTAssertEqual(a.x, w.x, accuracy: 1e-6)
+                XCTAssertEqual(a.y, w.y, accuracy: 1e-6)
+            }
+        }
+        // The first span of the first pass's open stroke, and the span that closes the fill outline.
+        guard let firstPass = geometry.strokes.first, firstPass.count > 1,
+              case .cubic(let c1, let c2, _) = firstPass[1],
+              case .cubic(let closing1, let closing2, _)? = geometry.fill?.last else {
+            return XCTFail("an Ellipse is Catmull-Rom spans, with a fill outline")
+        }
+        let controls = [(c1, CGPoint(x: 136.766604464, y: 89.687940121)),
+                        (c2, CGPoint(x: 109.382473571, y: 92.460533367)),
+                        (closing1, CGPoint(x: 187.985474069, y: 84.747546533)),
+                        (closing2, CGPoint(x: 163.774176325, y: 87.729180609))]
+        for (actual, wanted) in controls {
+            XCTAssertEqual(actual.x, wanted.x, accuracy: 1e-6)
+            XCTAssertEqual(actual.y, wanted.y, accuracy: 1e-6)
+        }
+    }
+
+    func testDifferentIdentitiesGiveDifferentEllipses() {
+        let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
+        let one = makeEllipse(rect)
+        let other = makeEllipse(rect, id: Annotation.ID(UUID(uuidString: "0F0E0D0C-0B0A-4908-8706-050403020100")!))
+
+        XCTAssertNotEqual(rough(one, displayScale: 2), rough(other, displayScale: 2))
+    }
+
+    func testATranslatedEllipseGivesTheSamePathAndFillOutlineOffset() {
+        let offset = CGVector(dx: 137.25, dy: -41.5)
+        let ellipse = makeEllipse(CGRect(x: 20, y: 30, width: 200, height: 60))
+        var moved = ellipse
+        moved.shape = ellipse.shape.offset(by: offset)
+
+        let before = rough(ellipse, displayScale: 2), after = rough(moved, displayScale: 2)
+        let original = allPoints(before) + points(of: before.fill ?? [])
+        let translated = allPoints(after) + points(of: after.fill ?? [])
+
+        XCTAssertEqual(original.count, 2 * 34 + 31) // 2 strokes × (1 + 11 × 3) points, plus the outline
+        XCTAssertEqual(original.count, translated.count)
+        for (before, after) in zip(original, translated) {
+            XCTAssertEqual(after.x, before.x + offset.dx, accuracy: 1e-9)
+            XCTAssertEqual(after.y, before.y + offset.dy, accuracy: 1e-9)
+        }
+    }
+
+    func testResizingAnEllipseDeformsItSmoothly() {
+        // No popping: growing the Ellipse from zero size (the first drag frame) by about half a
+        // pixel per step moves every path point — strokes and fill outline — by less than a pixel,
+        // across the whole range, including through the sizes where the radius cap on the amplitude
+        // stops applying.
+        func points(step: Int) -> [CGPoint] {
+            let geometry = rough(makeEllipse(CGRect(x: 20, y: 30, width: CGFloat(step) * 0.5,
+                                                    height: CGFloat(step) * 0.2)), displayScale: 2)
+            return allPoints(geometry) + self.points(of: geometry.fill ?? [])
+        }
+        var previous = points(step: 0)
+
+        for step in 1...400 {
+            let current = points(step: step)
+
+            XCTAssertEqual(current.count, 99)
+            XCTAssertEqual(current.count, previous.count)
+            for (before, after) in zip(previous, current) {
+                XCTAssertLessThan(hypot(after.x - before.x, after.y - before.y), 1,
+                                  "a point jumped at step \(step)")
+            }
+            previous = current
+        }
+    }
+
+    func testResizingAnEllipseByAnyHandleDeformsItSmoothly() {
+        // Each corner handle in turn: the opposite corner stays put, and nothing pops although the
+        // wobble is generated around the Ellipse's moving centre.
+        let fixed = CGPoint(x: 240, y: 130)
+        for direction in [CGVector(dx: -1, dy: -1), CGVector(dx: 1, dy: -1),
+                          CGVector(dx: 1, dy: 1), CGVector(dx: -1, dy: 1)] {
+            func points(step: Int) -> [CGPoint] {
+                let dragged = CGPoint(x: fixed.x + direction.dx * CGFloat(step) * 0.5,
+                                      y: fixed.y + direction.dy * CGFloat(step) * 0.2)
+                let rect = CGRect(x: min(fixed.x, dragged.x), y: min(fixed.y, dragged.y),
+                                  width: abs(dragged.x - fixed.x), height: abs(dragged.y - fixed.y))
+                let geometry = rough(makeEllipse(rect), displayScale: 2)
+                return allPoints(geometry) + self.points(of: geometry.fill ?? [])
+            }
+            var previous = points(step: 0)
+
+            for step in 1...400 {
+                let current = points(step: step)
+
+                XCTAssertEqual(current.count, previous.count)
+                for (before, after) in zip(previous, current) {
+                    XCTAssertLessThan(hypot(after.x - before.x, after.y - before.y), 1,
+                                      "a point jumped at step \(step), handle \(direction)")
+                }
+                previous = current
+            }
+        }
+    }
+
+    func testAZeroSizeEllipseCollapsesToItsPointWithoutNaN() {
+        // The first drag frame.
+        let point = CGPoint(x: 64, y: 48)
+
+        let geometry = rough(makeEllipse(CGRect(origin: point, size: .zero)), displayScale: 2)
+
+        XCTAssertEqual(geometry.strokes.count, 2)
+        let all = allPoints(geometry) + points(of: geometry.fill ?? [])
+        XCTAssertEqual(all.count, 99)
+        for p in all {
+            XCTAssertEqual(p, point)
+        }
+    }
+
+    func testAnEllipseIsOneOpenSelfOverlappingStrokeOnEachOfTwoPasses() {
+        // Per pass: one stroke through 10 points around the ellipse plus two more past its start —
+        // 11 Catmull-Rom spans, never closed — so the stroke overlaps itself where it would close.
+        let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+
+        let geometry = rough(makeEllipse(rect), displayScale: 2)
+
+        XCTAssertEqual(geometry.strokes.count, 2) // the double pass
+        XCTAssertEqual(geometry.line, .round)
+        XCTAssertNotEqual(geometry.strokes.first, geometry.strokes.last) // independent draws per pass
+        for stroke in geometry.strokes {
+            XCTAssertEqual(stroke.count, 1 + RoughStroke.ellipsePoints + RoughStroke.ellipseOverlap - 1)
+            guard case .move? = stroke.first else { return XCTFail("a stroke starts with a move") }
+            for segment in stroke.dropFirst() {
+                guard case .cubic = segment else { return XCTFail("a stroke is cubic spans, left open") }
+            }
+            let through = onCurvePoints(of: stroke)
+            XCTAssertEqual(through.count, 12)
+            guard through.count == 12 else { return }
+            // Each point sits one tenth of a turn (± the angular jitter, twice) after the previous…
+            func angle(_ p: CGPoint) -> CGFloat { atan2((p.y - center.y) / 30, (p.x - center.x) / 100) }
+            for index in 1..<12 {
+                var step = angle(through[index]) - angle(through[index - 1])
+                step = step.truncatingRemainder(dividingBy: 2 * .pi)
+                if step < 0 { step += 2 * .pi }
+                XCTAssertEqual(step, 2 * .pi / 10, accuracy: 2 * RoughStroke.angularJitter + 0.05)
+            }
+            // …so the last two land back by the first two — past the start — but not on them: the
+            // overlap is drawn again, not retraced, and the stroke does not end where it began.
+            for (again, start) in [(through[10], through[0]), (through[11], through[1])] {
+                XCTAssertNotEqual(again, start)
+                XCTAssertLessThan(hypot(again.x - start.x, again.y - start.y), 20)
+            }
+            XCTAssertGreaterThan(hypot(through[11].x - through[0].x, through[11].y - through[0].y), 30)
+        }
+    }
+
+    func testAnEllipsesPointsJitterWithinTheAmplitudeOfTheIdealEllipse() {
+        // Radial jitter is 0.7 × the amplitude (4 px on a retina capture) on the first pass and 0.6
+        // of that on the second: every point a pass runs through lies between the ideal ellipse
+        // shrunk and grown by that much, and the first pass visibly leaves the ideal one.
+        let rect = CGRect(x: 20, y: 30, width: 400, height: 300)
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+
+        let strokes = rough(makeEllipse(rect), displayScale: 2).strokes
+
+        XCTAssertEqual(strokes.count, 2)
+        for (stroke, factor) in zip(strokes, RoughStroke.passFactors) {
+            let jitter = 4 * RoughStroke.radialJitter * factor
+            var wobbles = false
+            for p in onCurvePoints(of: stroke) {
+                func level(_ grow: CGFloat) -> CGFloat {
+                    let x = (p.x - center.x) / (200 + grow), y = (p.y - center.y) / (150 + grow)
+                    return x * x + y * y
+                }
+                XCTAssertLessThanOrEqual(level(jitter), 1 + 1e-9)
+                XCTAssertGreaterThanOrEqual(level(-jitter), 1 - 1e-9)
+                if abs(level(0) - 1) > 0.001 { wobbles = true }
+            }
+            XCTAssertTrue(wobbles, "the Ellipse should visibly wobble")
+        }
+    }
+
+    func testAnEllipseReturnsAClosedFillOutlineThroughItsFirstPassTenPoints() {
+        // The outline is the closed curve through the first pass's 10 points: it starts on the
+        // stroke's start, runs through the same ten points and ends back exactly where it began.
+        let geometry = rough(makeEllipse(CGRect(x: 20, y: 30, width: 200, height: 60)), displayScale: 2)
+
+        guard let outline = geometry.fill, let firstPass = geometry.strokes.first else {
+            return XCTFail("an Ellipse has a fill outline and strokes")
+        }
+        XCTAssertEqual(outline.count, 1 + RoughStroke.ellipsePoints)
+        let through = onCurvePoints(of: outline)
+        XCTAssertEqual(Array(through.prefix(10)), Array(onCurvePoints(of: firstPass).prefix(10)))
+        XCTAssertEqual(through.count, 11)
+        XCTAssertEqual(through.last, through.first) // closed: back on its own start
+        // Away from where it closes, the outline is the very curve the first pass strokes.
+        XCTAssertEqual(Array(outline[2...8]), Array(firstPass[2...8]))
+    }
+
+    func testAnEllipsesGeometryDoesNotDependOnItsFillOrStrokeWidth() {
+        // The fill is the renderer's business (it paints the outline only when the style has a fill
+        // colour); the amplitude does not scale with the stroke width.
+        let plain = makeEllipse(CGRect(x: 20, y: 30, width: 200, height: 60))
+        var styled = plain
+        styled.style.fillColor = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)
+        styled.style.strokeWidth = 12
+
+        XCTAssertEqual(rough(plain, displayScale: 2), rough(styled, displayScale: 2))
+    }
+
+    func testAVerySmallEllipseStaysRecognisable() {
+        // The amplitude is capped at 25% of the smaller radius: on a 10 px circle the radial jitter
+        // is at most 5 × 0.25 × 0.7 = 0.875 px, where the uncapped 4 px amplitude could push a point
+        // 2.8 px — more than half the radius. Every point stays a ring around the centre.
+        let rect = CGRect(x: 50, y: 100, width: 10, height: 10)
+        let center = CGPoint(x: 55, y: 105)
+
+        let geometry = rough(makeEllipse(rect), displayScale: 2)
+
+        XCTAssertEqual(geometry.strokes.count, 2)
+        for stroke in geometry.strokes {
+            for p in onCurvePoints(of: stroke) {
+                let radius = hypot(p.x - center.x, p.y - center.y)
+                XCTAssertGreaterThanOrEqual(radius, 5 - 0.875 - 1e-9)
+                XCTAssertLessThanOrEqual(radius, 5 + 0.875 + 1e-9)
+            }
+        }
+        // …and nothing, control points included, strays more than 2 px outside the bounding box.
+        for p in allPoints(geometry) + points(of: geometry.fill ?? []) {
+            XCTAssertTrue(rect.insetBy(dx: -2, dy: -2).contains(p), "\(p) strays from the small Ellipse")
+        }
+    }
+
+    func testAnEllipsesWobbleDoublesBetweenDisplayScaleOneAndTwo() {
+        // A large Ellipse (the radius cap is far away): each point's radial offset from the ideal
+        // ellipse doubles exactly with the display scale. So the point half as far again from the
+        // scale-2 one as the scale-1 one — `2 × atOne − atTwo` — is the unjittered point, on the
+        // ideal ellipse itself.
+        let rect = CGRect(x: 0, y: 100, width: 400, height: 300)
+        let center = CGPoint(x: rect.midX, y: rect.midY)
+        let ellipse = makeEllipse(rect)
+
+        let atOne = rough(ellipse, displayScale: 1).strokes.flatMap { onCurvePoints(of: $0) }
+        let atTwo = rough(ellipse, displayScale: 2).strokes.flatMap { onCurvePoints(of: $0) }
+
+        XCTAssertEqual(atOne.count, 24)
+        XCTAssertEqual(atTwo.count, 24)
+        XCTAssertTrue(zip(atOne, atTwo).contains { hypot($1.x - $0.x, $1.y - $0.y) > 0.05 },
+                      "the Ellipse should visibly wobble")
+        for (one, two) in zip(atOne, atTwo) {
+            let ideal = CGPoint(x: 2 * one.x - two.x, y: 2 * one.y - two.y)
+            let x = (ideal.x - center.x) / 200, y = (ideal.y - center.y) / 150
+            XCTAssertEqual(x * x + y * y, 1, accuracy: 1e-9)
+        }
+    }
+
+    func testTheCrispInputReturnsTheEllipsesExactIdealGeometry() {
+        // The ideal Ellipse is exactly the outline CoreGraphics builds for an ellipse in the stored
+        // bounding rect — four quarter arcs, closed, painted with butt caps and miter joins as the
+        // crisp Ellipse always was — and the same arcs as the fill outline.
+        let rects = [CGRect(x: 20, y: 30, width: 200, height: 60),
+                     CGRect(x: 20.1, y: 30.7, width: 200.2, height: 60.2),
+                     CGRect(x: 10.3, y: 7.7, width: 33.1, height: 5.9),
+                     CGRect(x: 1234.56, y: 0.001, width: 0.7, height: 987.654),
+                     CGRect(x: 50, y: 40, width: 0, height: 0)]
+            + (0..<200).map { step in // a sweep of awkward fractions
+                let t = CGFloat(step)
+                return CGRect(x: t * 7.31 + 0.1, y: t * 3.77 + 0.7, width: t * 1.913 + 0.3, height: t * 0.617)
+            }
+
+        for rect in rects {
+            let crisp = RoughStroke.geometry(for: makeEllipse(rect), displayScale: 2, rendering: .crisp)
+
+            var reference: RoughStroke.Subpath = []
+            CGPath(ellipseIn: rect, transform: nil).applyWithBlock { element in
+                let points = element.pointee.points
+                switch element.pointee.type {
+                case .moveToPoint: reference.append(.move(to: points[0]))
+                case .addLineToPoint: reference.append(.line(to: points[0]))
+                case .addCurveToPoint:
+                    reference.append(.cubic(control1: points[0], control2: points[1], to: points[2]))
+                case .closeSubpath: reference.append(.close)
+                default: XCTFail("an ellipse is cubic arcs")
+                }
+            }
+            XCTAssertEqual(reference.count, 6)
+            XCTAssertEqual(crisp, RoughStroke.Geometry(fill: Array(reference.dropLast()),
+                                                       strokes: [reference], line: .sharp), "\(rect)")
+        }
+    }
+
+    func testTheInscribedEllipseIsFourQuarterArcsThroughTheMiddlesOfItsSides() {
+        let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
+
+        let outline = RoughStroke.inscribedEllipse(in: rect)
+
+        XCTAssertEqual(onCurvePoints(of: outline), [
+            CGPoint(x: 220, y: 60), CGPoint(x: 120, y: 90), CGPoint(x: 20, y: 60),
+            CGPoint(x: 120, y: 30), CGPoint(x: 220, y: 60),
+        ])
+        XCTAssertNil(RoughStroke.box(of: outline)) // never mistaken for the crisp Rectangle's box
+    }
+
+    func testEveryEllipseConsumesTheSameNumberOfDrawsWhateverItsSize() {
+        // Observable consequence: after a tiny Ellipse and after a huge one the generator is in the
+        // same place — two passes of `drawsPerEllipsePass` draws — so resizing never re-rolls.
+        var afterSmall = RoughStroke.Random(seed: 90)
+        var afterLarge = RoughStroke.Random(seed: 90)
+        var counted = RoughStroke.Random(seed: 90)
+        _ = RoughStroke.overlappingTurns(inscribedIn: CGRect(x: 0, y: 0, width: 1, height: 0),
+                                         amplitude: 4, random: &afterSmall)
+        _ = RoughStroke.overlappingTurns(inscribedIn: CGRect(x: 5, y: 5, width: 900, height: 700),
+                                         amplitude: 4, random: &afterLarge)
+        for _ in 0..<(2 * RoughStroke.drawsPerEllipsePass) { _ = counted.next() }
+
+        XCTAssertEqual(RoughStroke.drawsPerEllipsePass, 25)
+        let next = afterSmall.next()
+        XCTAssertEqual(next, afterLarge.next())
+        XCTAssertEqual(next, counted.next())
+    }
+
+    // MARK: - Catmull-Rom
+
+    func testACatmullRomCurvePassesThroughEveryPointInOrder() {
+        let points = [CGPoint(x: 0, y: 0), CGPoint(x: 10, y: 5), CGPoint(x: 20, y: -5), CGPoint(x: 30, y: 0)]
+
+        let open = RoughStroke.catmullRom(through: points, closed: false)
+        let closed = RoughStroke.catmullRom(through: points, closed: true)
+
+        XCTAssertEqual(onCurvePoints(of: open), points)
+        XCTAssertEqual(open.count, 4) // a move and one cubic per span
+        XCTAssertEqual(onCurvePoints(of: closed), points + [points[0]]) // back on its start
+        XCTAssertEqual(closed.count, 5)
+        // The tangent at an inner point is a sixth of the chord between its neighbours; at an open
+        // end it is a sixth of the first span.
+        XCTAssertEqual(open[1], .cubic(control1: CGPoint(x: 10.0 / 6, y: 5.0 / 6),
+                                       control2: CGPoint(x: 10 - 20.0 / 6, y: 5 + 5.0 / 6),
+                                       to: points[1]))
+    }
+
+    func testACatmullRomCurveThroughEvenlySpacedCollinearPointsIsStraight() {
+        let collinear = (0...4).map { CGPoint(x: CGFloat($0) * 12, y: 7) }
+
+        for p in points(of: RoughStroke.catmullRom(through: collinear, closed: false)) {
+            XCTAssertEqual(p.y, 7)
+        }
+    }
+
+    func testACatmullRomCurveOverFewerThanTwoPointsHasNoSpans() {
+        XCTAssertTrue(RoughStroke.catmullRom(through: [], closed: false).isEmpty)
+        XCTAssertTrue(RoughStroke.catmullRom(through: [CGPoint(x: 1, y: 1)], closed: true).isEmpty)
     }
 
     // MARK: - Amplitude
@@ -874,6 +1252,10 @@ final class RoughStrokeTests: XCTestCase {
         Annotation(id: id ?? fixedID, shape: .rectangle(rect), style: .default)
     }
 
+    private func makeEllipse(_ rect: CGRect, id: Annotation.ID? = nil) -> Annotation {
+        Annotation(id: id ?? fixedID, shape: .ellipse(rect), style: .default)
+    }
+
     private func rough(_ annotation: Annotation, displayScale: CGFloat) -> RoughStroke.Geometry {
         RoughStroke.geometry(for: annotation, displayScale: displayScale, rendering: .rough)
             ?? RoughStroke.Geometry(fill: nil, strokes: [])
@@ -891,6 +1273,16 @@ final class RoughStrokeTests: XCTestCase {
             case .move(let to), .line(let to): return [to]
             case .cubic(let control1, let control2, let to): return [control1, control2, to]
             case .close: return []
+            }
+        }
+    }
+
+    /// Only the points one subpath runs through — its start and each segment's end, no control points.
+    private func onCurvePoints(of subpath: RoughStroke.Subpath) -> [CGPoint] {
+        subpath.compactMap { segment -> CGPoint? in
+            switch segment {
+            case .move(let to), .line(let to), .cubic(_, _, let to): return to
+            case .close: return nil
             }
         }
     }

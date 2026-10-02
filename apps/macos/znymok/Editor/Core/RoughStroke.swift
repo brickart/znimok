@@ -35,6 +35,20 @@ enum RoughStroke {
         /// Close the current contour back to its `.move`, so its last corner is joined rather
         /// than capped (the crisp Rectangle's and the crisp Ellipse's outlines).
         case close
+
+        /// The same step with every point passed through `transform` — how the generator offsets
+        /// a shape's local wobble to its place and how the canvas scales image pixels to canvas
+        /// points.
+        func mapped(_ transform: (CGPoint) -> CGPoint) -> Segment {
+            switch self {
+            case .move(let to): return .move(to: transform(to))
+            case .line(let to): return .line(to: transform(to))
+            case .cubic(let control1, let control2, let to):
+                return .cubic(control1: transform(control1), control2: transform(control2),
+                              to: transform(to))
+            case .close: return .close
+            }
+        }
     }
 
     /// A run of segments starting with a `.move`, painted in one operation. A further `.move`
@@ -44,14 +58,19 @@ enum RoughStroke {
     /// What to paint for one annotation, in image-pixel space: an optional closed fill outline
     /// (painted first, implicitly closed by the renderer) and the stroke subpaths on top. Every
     /// stroke subpath is stroked separately — so two of them overlap as two coats of paint — with
-    /// the caps and joins `line` names.
+    /// the caps and joins `lineStyle` names.
     struct Geometry: Equatable {
         /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow).
         var fill: Subpath?
+        /// The axis-aligned box `fill` describes, when it is exactly one — only the crisp
+        /// Rectangle's. Both renderers fill it as a plain rect, exactly as the crisp **Rectangle
+        /// Fill** was painted before Hand-Drawn Style: a general path fill antialiases fractional
+        /// edges differently. `nil` for every other outline, including every rough one.
+        var fillBox: CGRect? = nil
         /// The strokes, one subpath per pass (and per edge, for multi-edge shapes).
         var strokes: [Subpath]
         /// How the strokes' ends and corners are painted. Everything rough is `.round`.
-        var line: LineStyle = .round
+        var lineStyle: LineStyle = .round
     }
 
     /// The caps and joins a geometry's strokes are painted with, in both renderers.
@@ -61,20 +80,6 @@ enum RoughStroke {
         /// Butt caps and miter joins — the square corners of the crisp Rectangle and the closed
         /// outline of the crisp Ellipse, exactly as they were painted before Hand-Drawn Style.
         case sharp
-    }
-
-    /// The axis-aligned box a fill outline describes, when it is exactly one: a `.move` and three
-    /// `.line`s around a rectangle's corners (the crisp Rectangle's outline). Both renderers fill
-    /// such an outline as a plain rect, exactly as the crisp **Rectangle Fill** has always been
-    /// painted — a general path fill antialiases fractional edges differently. `nil` for any other
-    /// outline, including every rough one.
-    static func box(of outline: Subpath) -> CGRect? {
-        guard outline.count == 4,
-              case .move(let a) = outline[0], case .line(let b) = outline[1],
-              case .line(let c) = outline[2], case .line(let d) = outline[3],
-              a.y == b.y, b.x == c.x, c.y == d.y, d.x == a.x else { return nil }
-        return CGRect(x: min(a.x, b.x), y: min(a.y, d.y),
-                      width: abs(b.x - a.x), height: abs(d.y - a.y))
     }
 
     // MARK: - The look (prototype variant B, issue #76)
@@ -91,6 +96,11 @@ enum RoughStroke {
     /// Random draws consumed per edge — fixed, whatever the edge's length, so resizing a shape
     /// deforms it smoothly and never re-rolls it.
     static let drawsPerEdge = 12
+    /// Where an edge's two control points sit along it, as fractions of its length: each at its
+    /// base fraction plus a random 0 to `controlSpread`.
+    static let firstControlBase: CGFloat = 0.25
+    static let secondControlBase: CGFloat = 0.60
+    static let controlSpread: CGFloat = 0.15
     /// A Rectangle edge runs past each of its corners by a random 0 to this multiple of the edge's
     /// effective amplitude, so the corners overshoot like two pen strokes crossing.
     static let cornerOvershoot: CGFloat = 1.2
@@ -111,10 +121,18 @@ enum RoughStroke {
     static let drawsPerEllipsePass = 1 + (ellipsePoints + ellipseOverlap) * 2
 
     /// The roughness amplitude in image pixels for a capture at `displayScale`: 2 px × the display
-    /// scale, so the wobble looks as strong on a retina capture as on a 1x one (the same density
-    /// rule as `RedactionEffect.cellSize`). It does not depend on the stroke width.
+    /// scale, so the wobble looks as strong on a retina capture as on a 1x one. It does not depend
+    /// on the stroke width.
     static func amplitude(displayScale: CGFloat) -> CGFloat {
-        baseAmplitude * max(displayScale, 1)
+        baseAmplitude * displayScale
+    }
+
+    /// The effective amplitude of one pass of an edge `edgeLength` long — the spec's
+    /// `eff = min(amp, length · 0.12) · k`: the amplitude, capped at `lengthCap` × the length (so
+    /// it goes to zero with the edge), times the pass factor.
+    static func effectiveAmplitude(_ amplitude: CGFloat, edgeLength: CGFloat,
+                                   passFactor: CGFloat) -> CGFloat {
+        min(amplitude, edgeLength * lengthCap) * passFactor
     }
 
     // MARK: - Generator
@@ -131,82 +149,92 @@ enum RoughStroke {
     /// geometry, the stroke width (the arrowhead size depends on it), the capture's display scale
     /// and the rough-or-crisp input.
     ///
-    /// Returns `nil` for shapes that do not render through the generator: every rough shape — the
-    /// **Line**, the **Arrow**, the Rectangle and the **Ellipse** — does; Text, the Number Marker
-    /// and Redaction never do.
+    /// Returns `nil` for shapes that do not render through the generator: the **Line**, the
+    /// **Arrow**, the Rectangle and the **Ellipse** do; Text, the Number Marker and Redaction
+    /// never do.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
+        switch rendering {
+        case .crisp:
+            return crispGeometry(of: shape, strokeWidth: strokeWidth)
+        case .rough:
+            var random = Random(seed: seed(for: id))
+            return roughGeometry(of: shape, strokeWidth: strokeWidth,
+                                 amplitude: amplitude(displayScale: displayScale), random: &random)
+        }
+    }
+
+    /// The exact ideal geometry, painted exactly as each shape was before Hand-Drawn Style.
+    private static func crispGeometry(of shape: Annotation.Shape, strokeWidth: CGFloat) -> Geometry? {
         switch shape {
         case .line(let start, let end):
-            switch rendering {
-            case .crisp:
-                return Geometry(fill: nil, strokes: [[.move(to: start), .line(to: end)]])
-            case .rough:
-                var random = Random(seed: seed(for: id))
-                return Geometry(fill: nil,
-                                strokes: passes(through: [start, end],
-                                                amplitude: amplitude(displayScale: displayScale),
-                                                random: &random))
-            }
+            return Geometry(fill: nil, strokes: [[.move(to: start), .line(to: end)]])
         case .arrow(let start, let end):
-            // The open "V" head comes from the existing arrowhead geometry, in image pixels at the
-            // stored stroke width — so the head's size follows the stroke width exactly as before.
-            let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth)
-            let (left, right) = AnnotationGeometry.arrowheadWings(from: start, to: end,
-                                                                 length: head.length, width: head.width)
-            switch rendering {
-            case .crisp:
-                // Shaft and V in ONE stroke, as the crisp Arrow has always been painted: stroked
-                // together they are a single coverage (no doubled antialiasing or alpha where the
-                // V crosses the shaft's end), and the V keeps one round join at the tip.
-                return Geometry(fill: nil, strokes: [
-                    [.move(to: start), .line(to: end),
-                     .move(to: left), .line(to: end), .line(to: right)],
-                ])
-            case .rough:
-                var random = Random(seed: seed(for: id))
-                let amplitude = amplitude(displayScale: displayScale)
-                // The shaft first, exactly like a Line (same draws, same order)…
-                let shaft = passes(through: [start, end], amplitude: amplitude, random: &random)
-                // …then the head: per pass, the left wing and the right wing.
-                return Geometry(fill: nil,
-                                strokes: shaft + arrowhead(wings: [left, right], tip: end, origin: start,
-                                                           amplitude: amplitude, random: &random))
-            }
+            // Shaft and V in ONE stroke, as the crisp Arrow has always been painted: stroked
+            // together they are a single coverage (no doubled antialiasing or alpha where the V
+            // crosses the shaft's end), and the V keeps one round join at the tip.
+            let (left, right) = arrowheadWings(from: start, to: end, strokeWidth: strokeWidth)
+            return Geometry(fill: nil, strokes: [
+                [.move(to: start), .line(to: end),
+                 .move(to: left), .line(to: end), .line(to: right)],
+            ])
         case .rectangle(let rect):
-            // Clockwise on screen from the top-left corner (image space is y-down).
-            let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
-                           CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
-            switch rendering {
-            case .crisp:
-                // The ideal rectangle: one closed, miter-joined outline — square corners, exactly
-                // as the crisp Rectangle has always been painted — and the same outline as the
-                // **Rectangle Fill**.
-                let outline: Subpath = [.move(to: corners[0]), .line(to: corners[1]),
-                                        .line(to: corners[2]), .line(to: corners[3])]
-                return Geometry(fill: outline, strokes: [outline + [.close]], line: .sharp)
-            case .rough:
-                var random = Random(seed: seed(for: id))
-                return overshootingEdges(around: corners, origin: corners[0],
-                                         amplitude: amplitude(displayScale: displayScale),
-                                         random: &random)
-            }
+            // The ideal rectangle: one closed, miter-joined outline — square corners, exactly as
+            // the crisp Rectangle has always been painted — and the same outline as the
+            // **Rectangle Fill**, which is filled as the plain box it is.
+            let corners = cornerPoints(of: rect)
+            let outline: Subpath = [.move(to: corners[0]), .line(to: corners[1]),
+                                    .line(to: corners[2]), .line(to: corners[3])]
+            return Geometry(fill: outline, fillBox: rect, strokes: [outline + [.close]],
+                            lineStyle: .sharp)
         case .ellipse(let rect):
-            switch rendering {
-            case .crisp:
-                // The ideal ellipse: one closed outline of four quarter arcs, and the same outline
-                // as its fill — exactly as the crisp Ellipse has always been painted.
-                let outline = inscribedEllipse(in: rect)
-                return Geometry(fill: outline, strokes: [outline + [.close]], line: .sharp)
-            case .rough:
-                var random = Random(seed: seed(for: id))
-                return overlappingTurns(inscribedIn: rect,
-                                        amplitude: amplitude(displayScale: displayScale),
-                                        random: &random)
-            }
+            // The ideal ellipse: one closed outline of four quarter arcs, and the same outline as
+            // its fill — exactly as the crisp Ellipse has always been painted.
+            let outline = inscribedEllipse(in: rect)
+            return Geometry(fill: outline, strokes: [outline + [.close]], lineStyle: .sharp)
         case .text, .number, .redaction:
             return nil
         }
+    }
+
+    /// Hand-Drawn Style: every shape's draws come from the one `random`, seeded from its identity.
+    private static func roughGeometry(of shape: Annotation.Shape, strokeWidth: CGFloat,
+                                      amplitude: CGFloat, random: inout Random) -> Geometry? {
+        switch shape {
+        case .line(let start, let end):
+            return Geometry(fill: nil,
+                            strokes: passes(through: [start, end], amplitude: amplitude, random: &random))
+        case .arrow(let start, let end):
+            // The shaft first, exactly like a Line (same draws, same order)…
+            let shaft = passes(through: [start, end], amplitude: amplitude, random: &random)
+            // …then the head: per pass, the left wing and the right wing.
+            let (left, right) = arrowheadWings(from: start, to: end, strokeWidth: strokeWidth)
+            return Geometry(fill: nil,
+                            strokes: shaft + arrowhead(wings: [left, right], tip: end, origin: start,
+                                                       amplitude: amplitude, random: &random))
+        case .rectangle(let rect):
+            return roughRectangle(rect, amplitude: amplitude, random: &random)
+        case .ellipse(let rect):
+            return roughEllipse(inscribedIn: rect, amplitude: amplitude, random: &random)
+        case .text, .number, .redaction:
+            return nil
+        }
+    }
+
+    /// The wing points of an Arrow's open "V" head, from the existing arrowhead geometry, in image
+    /// pixels at the stored stroke width — so the head's size follows the stroke width exactly as
+    /// it did before Hand-Drawn Style.
+    private static func arrowheadWings(from start: CGPoint, to end: CGPoint,
+                                       strokeWidth: CGFloat) -> (CGPoint, CGPoint) {
+        let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth)
+        return AnnotationGeometry.arrowheadWings(from: start, to: end,
+                                                 length: head.length, width: head.width)
+    }
+
+    /// A Rectangle's corners, clockwise on screen from the top-left (image space is y-down).
+    private static func cornerPoints(of rect: CGRect) -> [CGPoint] {
+        [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+         CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
     }
 
     /// The rough **Ellipse**: on every pass, `ellipsePoints` points around the ellipse inscribed in
@@ -224,22 +252,13 @@ enum RoughStroke {
     /// point. The second pass calms the radial jitter only. The wobble is computed around the
     /// centre and then offset, so translating an Ellipse yields the identical path, offset. Every
     /// pass consumes `drawsPerEllipsePass` draws.
-    static func overlappingTurns(inscribedIn rect: CGRect, amplitude: CGFloat,
-                                 random: inout Random) -> Geometry {
+    static func roughEllipse(inscribedIn rect: CGRect, amplitude: CGFloat,
+                             random: inout Random) -> Geometry {
         let center = CGPoint(x: rect.midX, y: rect.midY)
         let rx = rect.width / 2, ry = rect.height / 2
-        let eff = min(amplitude, min(rx, ry) * radiusCap)
-        func world(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + center.x, y: p.y + center.y) }
-        func world(_ subpath: Subpath) -> Subpath {
-            subpath.map { segment in
-                switch segment {
-                case .move(let to): return .move(to: world(to))
-                case .line(let to): return .line(to: world(to))
-                case .cubic(let control1, let control2, let to):
-                    return .cubic(control1: world(control1), control2: world(control2), to: world(to))
-                case .close: return .close
-                }
-            }
+        let effective = min(amplitude, min(rx, ry) * radiusCap)
+        func placed(_ subpath: Subpath) -> Subpath {
+            subpath.map { segment in segment.mapped { offset($0, by: center) } }
         }
 
         var strokes: [Subpath] = []
@@ -250,12 +269,12 @@ enum RoughStroke {
             for index in 0..<(ellipsePoints + ellipseOverlap) {
                 let angle = phase + 2 * .pi * CGFloat(index) / CGFloat(ellipsePoints)
                     + (random.nextUnit() * 2 - 1) * angularJitter
-                let jitter = (random.nextUnit() * 2 - 1) * eff * factor * radialJitter
+                let jitter = (random.nextUnit() * 2 - 1) * effective * factor * radialJitter
                 points.append(CGPoint(x: (rx + jitter) * cos(angle), y: (ry + jitter) * sin(angle)))
             }
-            strokes.append(world(catmullRom(through: points, closed: false)))
+            strokes.append(placed(catmullRom(through: points, closed: false)))
             if pass == 0 {
-                outline = world(catmullRom(through: Array(points.prefix(ellipsePoints)), closed: true))
+                outline = placed(catmullRom(through: Array(points.prefix(ellipsePoints)), closed: true))
             }
         }
         return Geometry(fill: outline, strokes: strokes)
@@ -288,46 +307,92 @@ enum RoughStroke {
         ]
     }
 
-    /// The rough closed polygon (the Rectangle): on every pass, each side is its own independent
-    /// rough edge, one stroke subpath per edge in pass order. Corners overshoot — each edge end is
-    /// extended along the edge by a random 0 to `cornerOvershoot` × the edge's effective amplitude
-    /// — and the ends are jittered rather than pinned to the corner, so the strokes cross at the
-    /// corners like pen strokes.
+    /// The rough **Rectangle**: on every pass, each side is its own independent rough edge, one
+    /// stroke subpath per edge in pass order (top, right, bottom, left). Corners overshoot — each
+    /// edge end is extended along the edge by a random 0 to `cornerOvershoot` × the edge's
+    /// effective amplitude — and the ends are jittered rather than pinned to the corner, so the
+    /// strokes cross at the corners like pen strokes.
     ///
-    /// The fill outline is the first pass: its edges in order, each one's end joined to the next
-    /// one's start by a straight line (the renderer closes the last back to the first). The
-    /// **Rectangle Fill** therefore follows the rough outline the strokes paint on top of it.
+    /// The effective amplitude is the spec's `min(amp, length · 0.12) · k`, taken from the side's
+    /// true (un-extended) length: it sizes the overshoot as well as the wobble, so the second
+    /// pass's overshoot is calmer too, a very small Rectangle's wobble and overshoot shrink with
+    /// it, and a zero-size one (the first drag frame) collapses to its point.
     ///
-    /// Per edge the draws are the two overshoots, then the edge's own `drawsPerEdge`. The amplitude
-    /// cap applies per edge, so a very small Rectangle's wobble and overshoot shrink with it, and a
-    /// zero-size one (the first drag frame) collapses to its point.
-    static func overshootingEdges(around corners: [CGPoint], origin: CGPoint, amplitude: CGFloat,
-                                  random: inout Random) -> Geometry {
+    /// Per edge the draws are the two overshoots, then the edge's own `drawsPerEdge`. The wobble is
+    /// computed relative to the top-left corner and then offset. The **Rectangle Fill** outline is
+    /// `fillOutline(following:along:)` over the first pass.
+    static func roughRectangle(_ rect: CGRect, amplitude: CGFloat, random: inout Random) -> Geometry {
+        let corners = cornerPoints(of: rect)
         var strokes: [Subpath] = []
-        var outline: Subpath = []
+        var firstPass: [Edge] = []
+        var sides: [CGPoint] = []
         for (pass, factor) in passFactors.enumerated() {
             for index in corners.indices {
                 let a = corners[index], b = corners[(index + 1) % corners.count]
                 let before = random.nextUnit(), after = random.nextUnit()
-                let dx = b.x - a.x, dy = b.y - a.y
-                let length = (dx * dx + dy * dy).squareRoot()
-                let u = length > 0 ? CGPoint(x: dx / length, y: dy / length) : .zero
-                // The overshoot is not calmed on the second pass: both passes reach equally far.
-                let reach = min(amplitude, length * lengthCap) * cornerOvershoot
-                let rough = edge(from: CGPoint(x: a.x - u.x * before * reach, y: a.y - u.y * before * reach),
-                                 to: CGPoint(x: b.x + u.x * after * reach, y: b.y + u.y * after * reach),
-                                 origin: origin, amplitude: amplitude,
-                                 anchorStart: false, anchorEnd: false, passFactor: factor,
-                                 random: &random)
+                let side = direction(from: a, to: b)
+                let effective = effectiveAmplitude(amplitude, edgeLength: side.length, passFactor: factor)
+                let reach = effective * cornerOvershoot
+                let rough = edge(from: CGPoint(x: a.x - side.unit.x * before * reach,
+                                               y: a.y - side.unit.y * before * reach),
+                                 to: CGPoint(x: b.x + side.unit.x * after * reach,
+                                             y: b.y + side.unit.y * after * reach),
+                                 origin: corners[0], effectiveAmplitude: effective,
+                                 anchorStart: false, anchorEnd: false, random: &random)
                 strokes.append(rough.subpath)
                 if pass == 0 {
-                    outline.append(outline.isEmpty ? .move(to: rough.start) : .line(to: rough.start))
-                    outline.append(.cubic(control1: rough.control1, control2: rough.control2,
-                                          to: rough.end))
+                    firstPass.append(rough)
+                    sides.append(side.unit)
                 }
             }
         }
-        return Geometry(fill: outline.isEmpty ? nil : outline, strokes: strokes)
+        return Geometry(fill: fillOutline(following: firstPass, along: sides), strokes: strokes)
+    }
+
+    /// Fixed-point rounds used to find where two consecutive edges meet, and bisection steps per
+    /// round — fixed counts, so the result is a continuous function of the geometry.
+    static let meetingRounds = 6
+    static let bisectionSteps = 50
+
+    /// The closed fill outline that follows a polygon's rough `edges` (its first pass, in order;
+    /// `directions` are the unit directions of the sides they roughen): each edge's own curve,
+    /// *cut where it meets its neighbours*, the pieces joined in order (the renderer closes the
+    /// last back to the first). The overshoot tails past a corner are left out, so no sliver of
+    /// fill pokes out between two crossing strokes, and what remains lies exactly under the
+    /// strokes the first pass paints.
+    ///
+    /// Two consecutive edges meet where the ending one, measured along its own side, is level
+    /// with the starting one and vice versa — for edges that cross (the usual overshooting
+    /// corner) that is their crossing point, and the joining `.line` has no length. Where the
+    /// jitter leaves an end short of its neighbour the strokes do not touch: the short end is
+    /// kept whole, the neighbour is cut level with it, and the `.line` bridges the gap.
+    ///
+    /// No random draws are consumed, and the cut varies continuously with the geometry, so the
+    /// outline deforms smoothly under a resize like the strokes it follows.
+    static func fillOutline(following edges: [Edge], along directions: [CGPoint]) -> Subpath {
+        let count = edges.count
+        var starts = [CGFloat](repeating: 0, count: count)
+        var ends = [CGFloat](repeating: 1, count: count)
+        for index in 0..<count {
+            let next = (index + 1) % count
+            // Each edge is cut in its own half, so a start cut never passes an end cut.
+            var end: CGFloat = 1, start: CGFloat = 0
+            for _ in 0..<meetingRounds {
+                end = edges[index].parameter(levelWith: edges[next].point(at: start),
+                                             along: directions[index], in: 0.5...1)
+                start = edges[next].parameter(levelWith: edges[index].point(at: end),
+                                              along: directions[next], in: 0...0.5)
+            }
+            ends[index] = end
+            starts[next] = start
+        }
+        var outline: Subpath = []
+        for index in 0..<count {
+            let piece = edges[index].piece(from: starts[index], to: ends[index])
+            outline.append(outline.isEmpty ? .move(to: piece.start) : .line(to: piece.start))
+            outline.append(.cubic(control1: piece.control1, control2: piece.control2, to: piece.end))
+        }
+        return outline
     }
 
     /// The rough open "V" arrowhead: on every pass, each wing is one rough edge from its wing point
@@ -409,6 +474,46 @@ enum RoughStroke {
 
         /// The edge as a stand-alone subpath.
         var subpath: Subpath { [.move(to: start), .cubic(control1: control1, control2: control2, to: end)] }
+
+        /// The point of the curve at parameter `t` in `0...1`.
+        func point(at t: CGFloat) -> CGPoint { blossom(t, t, t) }
+
+        /// The part of the curve between the parameters `from` and `to`, as an edge of its own —
+        /// exactly the same curve, cut. `piece(from: 0, to: 1)` is the edge itself.
+        func piece(from: CGFloat, to: CGFloat) -> Edge {
+            Edge(start: blossom(from, from, from), control1: blossom(from, from, to),
+                 control2: blossom(from, to, to), end: blossom(to, to, to))
+        }
+
+        /// The parameter within `range` at which the curve is level with `target` measured along
+        /// the unit `direction` of the side it roughens (the curve only ever advances along its
+        /// side). Clamped to the range's ends when the curve is never level with it there — and a
+        /// zero-length edge, which has no direction, returns the range's start.
+        func parameter(levelWith target: CGPoint, along direction: CGPoint,
+                       in range: ClosedRange<CGFloat>) -> CGFloat {
+            func ahead(_ t: CGFloat) -> CGFloat {
+                let p = point(at: t)
+                return (p.x - target.x) * direction.x + (p.y - target.y) * direction.y
+            }
+            var low = range.lowerBound, high = range.upperBound
+            guard ahead(low) < 0 else { return low }
+            guard ahead(high) > 0 else { return high }
+            for _ in 0..<bisectionSteps {
+                let middle = (low + high) / 2
+                if ahead(middle) < 0 { low = middle } else { high = middle }
+            }
+            return (low + high) / 2
+        }
+
+        /// De Casteljau's construction with a separate parameter per level (the cubic's blossom):
+        /// equal parameters give a point on the curve, mixed ones the control points of a piece.
+        private func blossom(_ a: CGFloat, _ b: CGFloat, _ c: CGFloat) -> CGPoint {
+            func mix(_ p: CGPoint, _ q: CGPoint, _ t: CGFloat) -> CGPoint {
+                CGPoint(x: p.x * (1 - t) + q.x * t, y: p.y * (1 - t) + q.y * t)
+            }
+            let p01 = mix(start, control1, a), p12 = mix(control1, control2, a), p23 = mix(control2, end, a)
+            return mix(mix(p01, p12, b), mix(p12, p23, b), c)
+        }
     }
 
     /// Roughen the edge `a`→`b`. An anchored end lands exactly on its point; an unanchored end is
@@ -423,34 +528,69 @@ enum RoughStroke {
     static func edge(from a: CGPoint, to b: CGPoint, origin: CGPoint, amplitude: CGFloat,
                      anchorStart: Bool, anchorEnd: Bool, passFactor: CGFloat,
                      random: inout Random) -> Edge {
-        var r: [CGFloat] = []
-        r.reserveCapacity(drawsPerEdge)
-        for _ in 0..<drawsPerEdge { r.append(random.nextUnit()) }
-        func s(_ index: Int) -> CGFloat { r[index] * 2 - 1 }
+        let length = direction(from: relative(a, to: origin), to: relative(b, to: origin)).length
+        return edge(from: a, to: b, origin: origin,
+                    effectiveAmplitude: effectiveAmplitude(amplitude, edgeLength: length,
+                                                           passFactor: passFactor),
+                    anchorStart: anchorStart, anchorEnd: anchorEnd, random: &random)
+    }
+
+    /// The spec's `edge(a, b, amp, anchorA, anchorB, k)` with its `eff` already worked out by the
+    /// caller — the Rectangle takes it from a side's true length and then hands in the *extended*
+    /// (overshooting) ends. The names below map to the pseudocode in issue #76: `draws` is `r`,
+    /// `signed` is `s`, `effectiveAmplitude` is `eff`, `along`/`across` are `u`/`n`.
+    static func edge(from a: CGPoint, to b: CGPoint, origin: CGPoint, effectiveAmplitude: CGFloat,
+                     anchorStart: Bool, anchorEnd: Bool, random: inout Random) -> Edge {
+        // Always `drawsPerEdge` (12) draws, as in the spec. The formula reads draws 0–4 and 8–11;
+        // draws 5–7 are consumed but deliberately unused, so the draw count per edge stays the
+        // spec's fixed 12 and the look of every existing identity is not re-rolled.
+        var draws: [CGFloat] = []
+        draws.reserveCapacity(drawsPerEdge)
+        for _ in 0..<drawsPerEdge { draws.append(random.nextUnit()) }
+        func signed(_ index: Int) -> CGFloat { draws[index] * 2 - 1 }
 
         // Work in the shape's local frame so the result is translation-invariant.
-        let la = CGPoint(x: a.x - origin.x, y: a.y - origin.y)
-        let lb = CGPoint(x: b.x - origin.x, y: b.y - origin.y)
-        let dx = lb.x - la.x, dy = lb.y - la.y
+        let localStart = relative(a, to: origin), localEnd = relative(b, to: origin)
+        let (along, length) = direction(from: localStart, to: localEnd)
+        let across = CGPoint(x: -along.y, y: along.x)
+
+        let t1 = firstControlBase + draws[0] * controlSpread
+        let t2 = secondControlBase + draws[1] * controlSpread
+        let bend = bow * effectiveAmplitude * signed(2)
+        let offset1 = bend + signed(3) * effectiveAmplitude
+        let offset2 = bend + signed(4) * effectiveAmplitude
+
+        let control1 = offset(CGPoint(x: localStart.x + along.x * length * t1 + across.x * offset1,
+                                      y: localStart.y + along.y * length * t1 + across.y * offset1),
+                              by: origin)
+        let control2 = offset(CGPoint(x: localStart.x + along.x * length * t2 + across.x * offset2,
+                                      y: localStart.y + along.y * length * t2 + across.y * offset2),
+                              by: origin)
+        let start = anchorStart ? a : offset(CGPoint(x: localStart.x + signed(8) * effectiveAmplitude,
+                                                     y: localStart.y + signed(9) * effectiveAmplitude),
+                                             by: origin)
+        let end = anchorEnd ? b : offset(CGPoint(x: localEnd.x + signed(10) * effectiveAmplitude,
+                                                 y: localEnd.y + signed(11) * effectiveAmplitude),
+                                         by: origin)
+        return Edge(start: start, control1: control1, control2: control2, end: end)
+    }
+
+    /// The unit vector from `a` towards `b` and the distance between them; `.zero` when they
+    /// coincide, so a zero-length edge has no direction and nothing divides by zero.
+    static func direction(from a: CGPoint, to b: CGPoint) -> (unit: CGPoint, length: CGFloat) {
+        let dx = b.x - a.x, dy = b.y - a.y
         let length = (dx * dx + dy * dy).squareRoot()
-        let eff = min(amplitude, length * lengthCap) * passFactor
-        let u = length > 0 ? CGPoint(x: dx / length, y: dy / length) : .zero
-        let n = CGPoint(x: -u.y, y: u.x)
+        return (length > 0 ? CGPoint(x: dx / length, y: dy / length) : .zero, length)
+    }
 
-        let t1 = 0.25 + r[0] * 0.15
-        let t2 = 0.60 + r[1] * 0.15
-        let bend = bow * eff * s(2)
-        let off1 = bend + s(3) * eff
-        let off2 = bend + s(4) * eff
+    /// `point` in the local frame whose origin is `origin`.
+    private static func relative(_ point: CGPoint, to origin: CGPoint) -> CGPoint {
+        CGPoint(x: point.x - origin.x, y: point.y - origin.y)
+    }
 
-        func world(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x + origin.x, y: p.y + origin.y) }
-        let c1 = world(CGPoint(x: la.x + u.x * length * t1 + n.x * off1,
-                               y: la.y + u.y * length * t1 + n.y * off1))
-        let c2 = world(CGPoint(x: la.x + u.x * length * t2 + n.x * off2,
-                               y: la.y + u.y * length * t2 + n.y * off2))
-        let p0 = anchorStart ? a : world(CGPoint(x: la.x + s(8) * eff, y: la.y + s(9) * eff))
-        let p3 = anchorEnd ? b : world(CGPoint(x: lb.x + s(10) * eff, y: lb.y + s(11) * eff))
-        return Edge(start: p0, control1: c1, control2: c2, end: p3)
+    /// A local-frame `point` put back in place: offset by its frame's `origin`.
+    private static func offset(_ point: CGPoint, by origin: CGPoint) -> CGPoint {
+        CGPoint(x: point.x + origin.x, y: point.y + origin.y)
     }
 
     // MARK: - Seed and PRNG

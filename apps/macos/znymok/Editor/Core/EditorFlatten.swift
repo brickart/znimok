@@ -107,27 +107,27 @@ enum EditorFlatten {
         return renders
     }
 
+    /// Draw one annotation by its kind. A Line, an Arrow, a Rectangle or an Ellipse draws the
+    /// rough-stroke generator's image-pixel value 1:1 (ADR 0012), rough or crisp — the crisp value
+    /// is the ideal geometry, painted as it was before Hand-Drawn Style.
     private static func draw(_ annotation: Annotation, in context: CGContext,
                              redactions: [RedactionEffect.Variant: RedactionEffect.Rendered],
                              numbers: [Annotation.ID: Int],
                              displayScale: CGFloat, rendering: RoughStroke.Rendering) {
-        if case .redaction(let rect) = annotation.shape {
+        switch annotation.shape {
+        case .redaction(let rect):
             drawRedaction(rect, in: context, rendered: redactions[annotation.style.redactionVariant])
-            return
-        }
-        if case .number(let center) = annotation.shape {
+        case .number(let center):
             drawNumberBadge(center: center, style: annotation.style,
                             digit: numbers[annotation.id] ?? 1, in: context)
-            return
+        case .text(let box, let string):
+            drawText(string, in: box, style: annotation.style, context: context)
+        case .line, .arrow, .rectangle, .ellipse:
+            if let geometry = RoughStroke.geometry(for: annotation, displayScale: displayScale,
+                                                   rendering: rendering) {
+                draw(geometry, style: annotation.style, in: context)
+            }
         }
-        // Shapes that render through the rough-stroke generator (ADR 0012) draw its image-pixel
-        // value 1:1; the rest keep their own drawing below.
-        if let geometry = RoughStroke.geometry(for: annotation, displayScale: displayScale,
-                                               rendering: rendering) {
-            draw(geometry, style: annotation.style, in: context)
-            return
-        }
-        draw(annotation, in: context)
     }
 
     /// Paint a `RoughStroke.Geometry`: the closed fill outline first (when the style has a fill),
@@ -141,7 +141,7 @@ enum EditorFlatten {
         defer { context.restoreGState() }
         if let outline = geometry.fill, let fill = style.fillColor {
             context.setFillColor(fill.cgColor)
-            if let box = RoughStroke.box(of: outline) {
+            if let box = geometry.fillBox {
                 // The crisp Rectangle Fill: a plain rect fill, as it has always been painted.
                 context.fill(box)
             } else {
@@ -153,7 +153,7 @@ enum EditorFlatten {
         }
         context.setStrokeColor(style.strokeColor.cgColor)
         context.setLineWidth(style.strokeWidth)
-        switch geometry.line {
+        switch geometry.lineStyle {
         case .round:
             context.setLineCap(.round)
             context.setLineJoin(.round)
@@ -236,25 +236,6 @@ enum EditorFlatten {
             guard !clipped.isEmpty else { return }
             context.setFillColor(CGColor(gray: 0, alpha: 1))
             context.fill(clipped)
-        }
-    }
-
-    private static func draw(_ annotation: Annotation, in context: CGContext) {
-        switch annotation.shape {
-        case .line, .arrow, .rectangle, .ellipse:
-            // A Line, an Arrow, a Rectangle or an Ellipse never reaches here — it draws from its
-            // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
-            // the straight segment, plus the open "V" head for an Arrow, round-capped and
-            // round-joined; the closed miter-joined outline for a Rectangle or an Ellipse).
-            break
-        case .text(let box, let string):
-            drawText(string, in: box, style: annotation.style, context: context)
-        case .redaction:
-            // Redactions never reach the stroke path — `drawRedaction` handles them above.
-            break
-        case .number:
-            // Number Markers never reach the stroke path — `drawNumberBadge` handles them above.
-            break
         }
     }
 

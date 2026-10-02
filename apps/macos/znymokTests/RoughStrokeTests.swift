@@ -429,7 +429,9 @@ final class RoughStrokeTests: XCTestCase {
 
     func testAFixedIdentityGivesARectangleWithNoPerProcessRandomness() {
         // Literal values for the eight edge strokes (pass 1 top, right, bottom, left, then pass 2),
-        // cross-checked with an independent reimplementation of the formula.
+        // recomputed by an independent reimplementation of the formula in issue #76: the effective
+        // amplitude `min(amp, length · 0.12) · k` comes from each side's true length and also sizes
+        // the corner overshoot, so the second pass overshoots 0.6 as far.
         let rectangle = makeRectangle(CGRect(x: 20, y: 30, width: 200, height: 60))
 
         let points = allPoints(rough(rectangle, displayScale: 2))
@@ -445,28 +447,28 @@ final class RoughStrokeTests: XCTestCase {
             CGPoint(x: 222.53310326013371, y: 95.76901994454175),
             CGPoint(x: 226.60799999380257, y: 90.19889620435787),
             CGPoint(x: 154.52719661006526, y: 86.19136373489505),
-            CGPoint(x: 84.73930737673547, y: 86.94557919402038),
+            CGPoint(x: 84.73930737673547, y: 86.9455791940204),
             CGPoint(x: 12.910791469713567, y: 90.7778756780839),
-            CGPoint(x: 21.724042728504866, y: 91.12202155678372),
+            CGPoint(x: 21.724042728504866, y: 91.12202155678371),
             CGPoint(x: 27.612027933267036, y: 70.74634900919098),
             CGPoint(x: 23.26174111789674, y: 47.22487259735039),
             CGPoint(x: 23.81269793773708, y: 30.257219886071198),
-            CGPoint(x: 16.714766472830846, y: 29.108386433055628),
-            CGPoint(x: 84.30894625646064, y: 29.03068926350394),
-            CGPoint(x: 168.38945210816533, y: 27.58926953812427),
-            CGPoint(x: 224.04472253112658, y: 28.042290442436766),
-            CGPoint(x: 220.93464437596475, y: 27.734849792690262),
-            CGPoint(x: 220.57637652070008, y: 42.524831960968456),
-            CGPoint(x: 223.2759485757043, y: 72.98033880108264),
-            CGPoint(x: 218.32655613410432, y: 91.85308748183579),
-            CGPoint(x: 220.85918549803424, y: 88.97481103133633),
-            CGPoint(x: 164.14668803766475, y: 88.97347038657577),
-            CGPoint(x: 97.04016494490197, y: 90.73505414329428),
-            CGPoint(x: 15.770592961974351, y: 90.70334158562923),
-            CGPoint(x: 19.58564943596842, y: 90.8468907327691),
-            CGPoint(x: 17.513988985863246, y: 66.69984136063381),
-            CGPoint(x: 18.321577020789697, y: 46.45829192267894),
-            CGPoint(x: 22.390897526742148, y: 28.814255855683392),
+            CGPoint(x: 17.303982369014353, y: 29.108386433055628),
+            CGPoint(x: 84.32631871307143, y: 29.03068926350394),
+            CGPoint(x: 167.67591191538443, y: 27.58926953812427),
+            CGPoint(x: 222.85671289907148, y: 28.042290442436766),
+            CGPoint(x: 220.93464437596475, y: 29.419118362561875),
+            CGPoint(x: 220.57637652070008, y: 43.537361987996505),
+            CGPoint(x: 223.2759485757043, y: 72.77042948374742),
+            CGPoint(x: 218.32655613410432, y: 90.86042378444837),
+            CGPoint(x: 220.1458874362768, y: 88.97481103133633),
+            CGPoint(x: 163.97086483717746, y: 88.97347038657577),
+            CGPoint(x: 97.4901263331186, y: 90.73505414329428),
+            CGPoint(x: 16.96686128621966, y: 90.70334158562922),
+            CGPoint(x: 19.58564943596842, y: 90.82396990269213),
+            CGPoint(x: 17.513988985863246, y: 66.90546284274922),
+            CGPoint(x: 18.321577020789697, y: 46.86196791797277),
+            CGPoint(x: 22.390897526742148, y: 29.39312891583968),
         ]
         XCTAssertEqual(points.count, expected.count)
         for (actual, wanted) in zip(points, expected) {
@@ -587,15 +589,39 @@ final class RoughStrokeTests: XCTestCase {
         }
     }
 
+    func testASmallRectanglesAmplitudeCapComesFromItsTrueSideLengths() {
+        // Where the 12% cap applies (a 20 × 10 px Rectangle: 2.4 px and 1.2 px, not 4 px) it is
+        // taken from the side's own length, not from the edge extended by its overshoot. Literal
+        // values for the top edge on both passes, from the same independent reimplementation.
+        let strokes = rough(makeRectangle(CGRect(x: 50, y: 100, width: 20, height: 10)), displayScale: 2).strokes
+
+        XCTAssertEqual(strokes.count, 8)
+        guard strokes.count == 8 else { return }
+        let expected: [CGPoint] = [
+            CGPoint(x: 50.40022710875431, y: 100.39699026587762),
+            CGPoint(x: 57.184475902236436, y: 100.3101414201077),
+            CGPoint(x: 63.37356514934236, y: 102.4051631913941),
+            CGPoint(x: 70.03877055544885, y: 98.88609629010922),
+            CGPoint(x: 48.38238942140862, y: 99.46503185983337),
+            CGPoint(x: 56.419602528849076, y: 99.41841355810236),
+            CGPoint(x: 65.30274633612413, y: 98.55356172287456),
+            CGPoint(x: 71.71402773944288, y: 98.82537426546206),
+        ]
+        for (actual, wanted) in zip(points(of: strokes[0]) + points(of: strokes[4]), expected) {
+            XCTAssertEqual(actual.x, wanted.x, accuracy: 1e-6)
+            XCTAssertEqual(actual.y, wanted.y, accuracy: 1e-6)
+        }
+    }
+
     func testRectangleCornersOvershootAndAreNotPinned() {
-        // Every edge end is pushed outwards along its edge by 0 to 1.2 × the amplitude and then
-        // jittered by up to the amplitude (times the pass factor) — so no end sits on its corner,
-        // none falls short of it by more than the jitter, and none runs away from it.
+        // Every edge end is pushed outwards along its edge by 0 to 1.2 × the effective amplitude
+        // (the amplitude times the pass factor) and then jittered by up to the effective amplitude
+        // — so no end sits on its corner, none falls short of it by more than the jitter, and none
+        // runs away from it. The second pass is calmer in both: it reaches 0.6 as far.
         let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
         let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
                        CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
         let amplitude = RoughStroke.amplitude(displayScale: 2)
-        let reach = amplitude * RoughStroke.cornerOvershoot
 
         let strokes = rough(makeRectangle(rect), displayScale: 2).strokes
 
@@ -609,6 +635,7 @@ final class RoughStrokeTests: XCTestCase {
             let length = hypot(b.x - a.x, b.y - a.y)
             let u = CGPoint(x: (b.x - a.x) / length, y: (b.y - a.y) / length)
             let jitter = amplitude * RoughStroke.passFactors[index / 4]
+            let reach = jitter * RoughStroke.cornerOvershoot
             // Signed distance past the corner, along the edge's own direction, and sideways drift.
             let before = (a.x - start.x) * u.x + (a.y - start.y) * u.y
             let after = (end.x - b.x) * u.x + (end.y - b.y) * u.y
@@ -628,24 +655,94 @@ final class RoughStrokeTests: XCTestCase {
         XCTAssertGreaterThan(overshoots, 8, "most of the 16 edge ends should run past their corner")
     }
 
+    func testTheSecondPassOvershootsACornerSixTenthsAsFarAsTheFirst() {
+        // Over many identities the furthest any second-pass end runs past its corner stays within
+        // 0.6 × (1.2 + 1) × the amplitude — the first pass's bound times the pass factor — while
+        // first-pass ends do run further than that.
+        let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
+        let amplitude = RoughStroke.amplitude(displayScale: 2)
+        let bound = amplitude * (RoughStroke.cornerOvershoot + 1)
+        var furthest: [CGFloat] = [0, 0]
+
+        for index in 0..<200 {
+            let id = Annotation.ID(UUID(uuidString: String(format: "%08X-0405-4607-8809-0A0B0C0D0E0F", index))!)
+            let strokes = rough(makeRectangle(rect, id: id), displayScale: 2).strokes
+            guard strokes.count == 8, case .cubic(_, _, let firstEnd)? = strokes[0].last,
+                  case .cubic(_, _, let secondEnd)? = strokes[4].last else {
+                return XCTFail("a Rectangle has eight strokes of one cubic each")
+            }
+            furthest[0] = max(furthest[0], firstEnd.x - rect.maxX) // the top edge's end, past the corner
+            furthest[1] = max(furthest[1], secondEnd.x - rect.maxX)
+        }
+
+        XCTAssertLessThanOrEqual(furthest[0], bound)
+        XCTAssertGreaterThan(furthest[0], bound * 0.6)
+        XCTAssertLessThanOrEqual(furthest[1], bound * 0.6 + 1e-9)
+        XCTAssertGreaterThan(furthest[1], bound * 0.6 * 0.6)
+    }
+
     func testARectangleReturnsAClosedFillOutlineFollowingItsFirstPass() {
-        // The outline runs along the four first-pass edges in order — the very curves the strokes
-        // paint on top — joined corner to corner by straight lines; the renderer closes it.
+        // The outline runs along the four first-pass edges in order — each a piece of the very
+        // curve the stroke paints on top — joined corner to corner; the renderer closes it.
         let geometry = rough(makeRectangle(CGRect(x: 20, y: 30, width: 200, height: 60)), displayScale: 2)
 
-        guard let outline = geometry.fill, geometry.strokes.count == 8 else {
-            return XCTFail("a Rectangle has a fill outline and eight strokes")
+        guard let outline = geometry.fill, geometry.strokes.count == 8, outline.count == 8 else {
+            return XCTFail("a Rectangle has a fill outline of four pieces and eight strokes")
         }
-        var expected: RoughStroke.Subpath = []
-        for edge in geometry.strokes.prefix(4) {
-            guard case .move(let start)? = edge.first, let curve = edge.last else {
-                return XCTFail("an edge is a move and one cubic curve")
+        XCTAssertNil(geometry.fillBox)
+        XCTAssertEqual(geometry.lineStyle, .round)
+        var cursor = CGPoint.zero
+        for (index, stroke) in geometry.strokes.prefix(4).enumerated() {
+            guard let edge = edge(of: stroke) else { return XCTFail("an edge is a move and one cubic curve") }
+            switch (index, outline[index * 2]) {
+            case (0, .move(let to)), (1..., .line(let to)): cursor = to
+            default: return XCTFail("the pieces are joined by straight lines")
             }
-            expected.append(expected.isEmpty ? .move(to: start) : .line(to: start))
-            expected.append(curve)
+            guard case .cubic(let control1, let control2, let to) = outline[index * 2 + 1] else {
+                return XCTFail("each piece is one cubic curve")
+            }
+            let piece = RoughStroke.Edge(start: cursor, control1: control1, control2: control2, end: to)
+            // Every point of the piece lies on the stroke's own curve, well inside its two ends.
+            for step in 0...20 {
+                let p = piece.point(at: CGFloat(step) / 20)
+                let nearest = (0...4000).map { sample -> CGFloat in
+                    let q = edge.point(at: CGFloat(sample) / 4000)
+                    return hypot(p.x - q.x, p.y - q.y)
+                }.min() ?? .infinity
+                XCTAssertLessThan(nearest, 0.05, "piece \(index) leaves its stroke")
+            }
+            XCTAssertGreaterThan(hypot(to.x - cursor.x, to.y - cursor.y), 40) // most of the side
         }
-        XCTAssertEqual(outline, expected)
-        XCTAssertEqual(geometry.line, .round)
+    }
+
+    func testARectanglesFillOutlineLeavesOutTheOvershootTailsPastEachCorner() {
+        // Where two first-pass strokes cross at a corner the outline turns from one onto the
+        // other at their crossing: the joining line has no length, and the tails beyond it are not
+        // part of the outline. Where they do not touch, the line bridges the gap between them.
+        var crossings = 0, gaps = 0
+        for index in 0..<50 {
+            let id = Annotation.ID(UUID(uuidString: String(format: "%08X-0405-4607-8809-0A0B0C0D0E0F", index))!)
+            let geometry = rough(makeRectangle(CGRect(x: 20, y: 30, width: 200, height: 60), id: id),
+                                 displayScale: 2)
+            guard let outline = geometry.fill, outline.count == 8 else { return XCTFail("four pieces") }
+            let edges = geometry.strokes.prefix(4).compactMap(edge(of:))
+            let ends = onCurvePoints(of: outline) // start 0, end 0, start 1, end 1, …
+            let sides = [CGPoint(x: 1, y: 0), CGPoint(x: 0, y: 1), CGPoint(x: -1, y: 0), CGPoint(x: 0, y: -1)]
+            for corner in 0..<4 {
+                let end = ends[corner * 2 + 1], start = ends[(corner * 2 + 2) % 8]
+                let join = hypot(start.x - end.x, start.y - end.y)
+                if join < 1e-6 { crossings += 1 } else { gaps += 1 }
+                // A gap is at most the two ends' jitter wide: each falls short by up to 4 px.
+                XCTAssertLessThanOrEqual(join, 4 * 2 * 2.0.squareRoot())
+                // The piece ending here stops before its stroke's own (overshooting) end unless
+                // that end is the short one, and never runs past it.
+                XCTAssertLessThanOrEqual(end.x * sides[corner].x + end.y * sides[corner].y,
+                                         edges[corner].end.x * sides[corner].x
+                                            + edges[corner].end.y * sides[corner].y + 1e-9)
+            }
+        }
+        XCTAssertGreaterThan(crossings, 60, "most corners are two strokes crossing")
+        XCTAssertGreaterThan(gaps, 0, "some corners are left open by the jitter")
     }
 
     func testARectanglesGeometryDoesNotDependOnItsFillOrStrokeWidth() {
@@ -710,22 +807,22 @@ final class RoughStrokeTests: XCTestCase {
 
         let crisp = RoughStroke.geometry(for: makeRectangle(rect), displayScale: 2, rendering: .crisp)
 
-        XCTAssertEqual(crisp, RoughStroke.Geometry(fill: corners, strokes: [corners + [.close]],
-                                                   line: .sharp))
+        XCTAssertEqual(crisp, RoughStroke.Geometry(fill: corners, fillBox: rect, strokes: [corners + [.close]],
+                                                   lineStyle: .sharp))
     }
 
-    func testOnlyAnAxisAlignedFourCornerOutlineIsABox() {
-        // The crisp Rectangle's fill outline is recognised as its box (so the renderers can fill it
-        // as a plain rect); a rough outline, or any other polygon, is not.
-        let rect = CGRect(x: 20.25, y: 30.5, width: 200, height: 60)
-        let rectangle = makeRectangle(rect)
-        let crisp = RoughStroke.geometry(for: rectangle, displayScale: 2, rendering: .crisp)
+    func testOnlyTheCrispRectanglesFillIsCarriedAsABox() {
+        // The crisp Rectangle's value says its fill is exactly its box (so both renderers fill it
+        // as a plain rect, as before Hand-Drawn Style); no rough outline and no Ellipse does.
+        let rect = CGRect(x: 20.25, y: 30.5, width: 200.1, height: 60.3)
 
-        XCTAssertEqual(crisp?.fill.flatMap(RoughStroke.box(of:)), rect)
-        XCTAssertNil(rough(rectangle, displayScale: 2).fill.flatMap(RoughStroke.box(of:)))
-        XCTAssertNil(RoughStroke.box(of: [.move(to: CGPoint(x: 0, y: 0)), .line(to: CGPoint(x: 10, y: 1)),
-                                          .line(to: CGPoint(x: 10, y: 10)), .line(to: CGPoint(x: 0, y: 10))]))
-        XCTAssertNil(RoughStroke.box(of: [.move(to: .zero), .line(to: CGPoint(x: 10, y: 0))]))
+        XCTAssertEqual(RoughStroke.geometry(for: makeRectangle(rect), displayScale: 2,
+                                            rendering: .crisp)?.fillBox, rect)
+        XCTAssertNil(rough(makeRectangle(rect), displayScale: 2).fillBox)
+        XCTAssertNil(rough(makeEllipse(rect), displayScale: 2).fillBox)
+        let crispEllipse = RoughStroke.geometry(for: makeEllipse(rect), displayScale: 2, rendering: .crisp)
+        XCTAssertNotNil(crispEllipse?.fill)
+        XCTAssertNil(crispEllipse?.fillBox)
     }
 
     // MARK: - The Ellipse (#90)
@@ -889,7 +986,7 @@ final class RoughStrokeTests: XCTestCase {
         let geometry = rough(makeEllipse(rect), displayScale: 2)
 
         XCTAssertEqual(geometry.strokes.count, 2) // the double pass
-        XCTAssertEqual(geometry.line, .round)
+        XCTAssertEqual(geometry.lineStyle, .round)
         XCTAssertNotEqual(geometry.strokes.first, geometry.strokes.last) // independent draws per pass
         for stroke in geometry.strokes {
             XCTAssertEqual(stroke.count, 1 + RoughStroke.ellipsePoints + RoughStroke.ellipseOverlap - 1)
@@ -1049,7 +1146,7 @@ final class RoughStrokeTests: XCTestCase {
             }
             XCTAssertEqual(reference.count, 6)
             XCTAssertEqual(crisp, RoughStroke.Geometry(fill: Array(reference.dropLast()),
-                                                       strokes: [reference], line: .sharp), "\(rect)")
+                                                       strokes: [reference], lineStyle: .sharp), "\(rect)")
         }
     }
 
@@ -1062,7 +1159,6 @@ final class RoughStrokeTests: XCTestCase {
             CGPoint(x: 220, y: 60), CGPoint(x: 120, y: 90), CGPoint(x: 20, y: 60),
             CGPoint(x: 120, y: 30), CGPoint(x: 220, y: 60),
         ])
-        XCTAssertNil(RoughStroke.box(of: outline)) // never mistaken for the crisp Rectangle's box
     }
 
     func testEveryEllipseConsumesTheSameNumberOfDrawsWhateverItsSize() {
@@ -1071,10 +1167,10 @@ final class RoughStrokeTests: XCTestCase {
         var afterSmall = RoughStroke.Random(seed: 90)
         var afterLarge = RoughStroke.Random(seed: 90)
         var counted = RoughStroke.Random(seed: 90)
-        _ = RoughStroke.overlappingTurns(inscribedIn: CGRect(x: 0, y: 0, width: 1, height: 0),
-                                         amplitude: 4, random: &afterSmall)
-        _ = RoughStroke.overlappingTurns(inscribedIn: CGRect(x: 5, y: 5, width: 900, height: 700),
-                                         amplitude: 4, random: &afterLarge)
+        _ = RoughStroke.roughEllipse(inscribedIn: CGRect(x: 0, y: 0, width: 1, height: 0),
+                                     amplitude: 4, random: &afterSmall)
+        _ = RoughStroke.roughEllipse(inscribedIn: CGRect(x: 5, y: 5, width: 900, height: 700),
+                                     amplitude: 4, random: &afterLarge)
         for _ in 0..<(2 * RoughStroke.drawsPerEllipsePass) { _ = counted.next() }
 
         XCTAssertEqual(RoughStroke.drawsPerEllipsePass, 25)
@@ -1120,7 +1216,8 @@ final class RoughStrokeTests: XCTestCase {
     func testAmplitudeIsTwoImagePixelsTimesTheDisplayScale() {
         XCTAssertEqual(RoughStroke.amplitude(displayScale: 1), 2)
         XCTAssertEqual(RoughStroke.amplitude(displayScale: 2), 4)
-        XCTAssertEqual(RoughStroke.amplitude(displayScale: 0), 2) // a bogus scale never kills the wobble
+        XCTAssertEqual(RoughStroke.amplitude(displayScale: 3), 6)
+        XCTAssertEqual(RoughStroke.amplitude(displayScale: 0.5), 1) // the rule has no floor
     }
 
     func testAmplitudeDoublesBetweenDisplayScaleOneAndTwo() {
@@ -1223,6 +1320,79 @@ final class RoughStrokeTests: XCTestCase {
                                       .cubic(control1: edge.control1, control2: edge.control2, to: b)])
     }
 
+    func testTheEffectiveAmplitudeIsCappedByTheEdgeLengthAndCalmedByThePassFactor() {
+        // The spec's `eff = min(amp, length · 0.12) · k`.
+        XCTAssertEqual(RoughStroke.effectiveAmplitude(4, edgeLength: 200, passFactor: 1), 4)
+        XCTAssertEqual(RoughStroke.effectiveAmplitude(4, edgeLength: 200, passFactor: 0.6), 2.4, accuracy: 1e-12)
+        XCTAssertEqual(RoughStroke.effectiveAmplitude(4, edgeLength: 10, passFactor: 1), 1.2, accuracy: 1e-12)
+        XCTAssertEqual(RoughStroke.effectiveAmplitude(4, edgeLength: 10, passFactor: 0.6), 0.72, accuracy: 1e-12)
+        XCTAssertEqual(RoughStroke.effectiveAmplitude(4, edgeLength: 0, passFactor: 1), 0)
+    }
+
+    func testAnEdgeGivenItsEffectiveAmplitudeIsTheSameEdge() {
+        // The two entry points agree: working the effective amplitude out from the edge's own
+        // length, or being handed it.
+        let a = CGPoint(x: 10, y: 10), b = CGPoint(x: 40, y: 50) // 50 px long
+        var one = RoughStroke.Random(seed: 87), other = RoughStroke.Random(seed: 87)
+
+        let worked = RoughStroke.edge(from: a, to: b, origin: a, amplitude: 4, anchorStart: false,
+                                      anchorEnd: false, passFactor: 0.6, random: &one)
+        let handed = RoughStroke.edge(from: a, to: b, origin: a, effectiveAmplitude: 2.4,
+                                      anchorStart: false, anchorEnd: false, random: &other)
+
+        XCTAssertEqual(worked.start.x, handed.start.x, accuracy: 1e-12)
+        XCTAssertEqual(worked.control1.y, handed.control1.y, accuracy: 1e-12)
+        XCTAssertEqual(worked.control2.x, handed.control2.x, accuracy: 1e-12)
+        XCTAssertEqual(worked.end.y, handed.end.y, accuracy: 1e-12)
+        XCTAssertEqual(one.next(), other.next())
+    }
+
+    func testAPieceOfAnEdgeIsTheSameCurveCut() {
+        let edge = RoughStroke.Edge(start: CGPoint(x: 0, y: 0), control1: CGPoint(x: 30, y: 12),
+                                    control2: CGPoint(x: 70, y: -9), end: CGPoint(x: 100, y: 3))
+
+        XCTAssertEqual(edge.piece(from: 0, to: 1), edge)
+        XCTAssertEqual(edge.point(at: 0), edge.start)
+        XCTAssertEqual(edge.point(at: 1), edge.end)
+        let piece = edge.piece(from: 0.2, to: 0.9)
+        for step in 0...10 {
+            let t = CGFloat(step) / 10
+            let onPiece = piece.point(at: t), onEdge = edge.point(at: 0.2 + 0.7 * t)
+            XCTAssertEqual(onPiece.x, onEdge.x, accuracy: 1e-9)
+            XCTAssertEqual(onPiece.y, onEdge.y, accuracy: 1e-9)
+        }
+    }
+
+    func testAnEdgesLevelParameterIsWhereItPassesAPointAlongItsSide() {
+        let edge = RoughStroke.Edge(start: CGPoint(x: 0, y: 0), control1: CGPoint(x: 30, y: 12),
+                                    control2: CGPoint(x: 70, y: -9), end: CGPoint(x: 100, y: 3))
+        let side = CGPoint(x: 1, y: 0)
+
+        let level = edge.parameter(levelWith: CGPoint(x: 80, y: 500), along: side, in: 0.5...1)
+
+        XCTAssertEqual(edge.point(at: level).x, 80, accuracy: 1e-9)
+        // Clamped where the curve is never level with the point inside the range…
+        XCTAssertEqual(edge.parameter(levelWith: CGPoint(x: 140, y: 0), along: side, in: 0.5...1), 1)
+        XCTAssertEqual(edge.parameter(levelWith: CGPoint(x: 10, y: 0), along: side, in: 0.5...1), 0.5)
+        // …and a zero-length edge has no direction.
+        XCTAssertEqual(edge.parameter(levelWith: CGPoint(x: 80, y: 0), along: .zero, in: 0...0.5), 0)
+    }
+
+    func testMappingASegmentTransformsEveryPointAndKeepsItsKind() {
+        func shifted(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * 2, y: p.y + 1) }
+        let subpath: RoughStroke.Subpath = [
+            .move(to: CGPoint(x: 1, y: 2)), .line(to: CGPoint(x: 3, y: 4)),
+            .cubic(control1: CGPoint(x: 5, y: 6), control2: CGPoint(x: 7, y: 8), to: CGPoint(x: 9, y: 10)),
+            .close,
+        ]
+
+        XCTAssertEqual(subpath.map { $0.mapped(shifted) }, [
+            .move(to: CGPoint(x: 2, y: 3)), .line(to: CGPoint(x: 6, y: 5)),
+            .cubic(control1: CGPoint(x: 10, y: 7), control2: CGPoint(x: 14, y: 9), to: CGPoint(x: 18, y: 11)),
+            .close,
+        ])
+    }
+
     func testEveryEdgeConsumesTheSameNumberOfDrawsWhateverItsLength() {
         // Observable consequence: after a short edge and after a long edge the generator is in the
         // same place, so a following edge is unaffected by the first one's length.
@@ -1259,6 +1429,13 @@ final class RoughStrokeTests: XCTestCase {
     private func rough(_ annotation: Annotation, displayScale: CGFloat) -> RoughStroke.Geometry {
         RoughStroke.geometry(for: annotation, displayScale: displayScale, rendering: .rough)
             ?? RoughStroke.Geometry(fill: nil, strokes: [])
+    }
+
+    /// A stroke subpath that is a move and one cubic, as the rough edge it paints.
+    private func edge(of stroke: RoughStroke.Subpath) -> RoughStroke.Edge? {
+        guard stroke.count == 2, case .move(let start) = stroke[0],
+              case .cubic(let control1, let control2, let end) = stroke[1] else { return nil }
+        return RoughStroke.Edge(start: start, control1: control1, control2: control2, end: end)
     }
 
     /// Every point of every stroke subpath, in order (end points and control points).

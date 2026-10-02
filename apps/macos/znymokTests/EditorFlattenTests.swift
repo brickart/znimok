@@ -708,6 +708,67 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(Double(painted(rough)), Double(painted(crisp)), accuracy: Double(painted(crisp)) * 0.1)
     }
 
+    func testARoughRectanglesFillNeverPokesOutOfItsStrokes() {
+        // "No slivers of fill poke out of the stroke": over many identities, every stroke width
+        // and both display scales, no fill pixel that the strokes leave bare lies on the outer
+        // side of a first-pass edge — in particular not in the corner between two overshooting
+        // edge ends, which an Ultra-thin stroke is far too narrow to cover.
+        let rect = CGRect(x: 40, y: 30, width: 120, height: 60)
+        let interior = rect.insetBy(dx: 14, dy: 14)
+        let width = 200, height = 120
+        var failures: [String] = []
+        var bare = 0
+
+        for scale: CGFloat in [1, 2] {
+            let captured = makeCapturedImage(width: width, height: height, scale: scale)
+            let plain = pixels(of: EditorFlatten.flatten(captured))
+            for index in 0..<24 {
+                let id = Annotation.ID(UUID(uuidString: String(format: "%08X-0405-4607-8809-0A0B0C0D0E0F",
+                                                               index * 7919 + 1))!)
+                var outlined = Annotation(id: id, shape: .rectangle(rect), style: .default)
+                guard let strokes = RoughStroke.geometry(for: outlined, displayScale: scale,
+                                                         rendering: .rough)?.strokes,
+                      strokes.count == 8 else { return XCTFail("a Rectangle has eight strokes") }
+                let edges = firstPassEdges(Array(strokes.prefix(4)), around: rect)
+                for strokeWidth: CGFloat in [1, 2, 4, 8, 12] {
+                    outlined.style.strokeWidth = strokeWidth
+                    var fillOnly = outlined
+                    fillOnly.style.fillColor = green
+                    fillOnly.style.strokeColor = RGBAColor(red: 0, green: 0, blue: 0, alpha: 0)
+
+                    let fill = pixels(of: EditorFlatten.flatten(captured, annotations: [fillOnly]))
+                    let stroke = pixels(of: EditorFlatten.flatten(captured, annotations: [outlined]))
+
+                    var slivers = 0
+                    for y in 0..<height {
+                        for x in 0..<width {
+                            let offset = (y * width + x) * 4
+                            guard differs(fill, plain, at: offset), !differs(stroke, plain, at: offset)
+                            else { continue }
+                            let centre = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)
+                            // Bare fill is fine inside the outline (that is the fill, and no edge
+                            // wanders 14 px inwards); count the pixels more than 1.5 px outside
+                            // an edge.
+                            guard !interior.contains(centre) else { continue }
+                            if edges.contains(where: { $0.distanceOutside(centre) > 1.5 }) {
+                                slivers += 1
+                            } else {
+                                bare += 1
+                            }
+                        }
+                    }
+                    if slivers > 0 {
+                        failures.append("\(id.raw) scale \(scale) width \(strokeWidth): \(slivers) px")
+                    }
+                }
+            }
+        }
+
+        XCTAssertTrue(failures.isEmpty,
+                      "fill pokes out of the strokes in \(failures.count) of 240 cases: \(failures)")
+        XCTAssertGreaterThan(bare, 0) // the check did look at bare fill near the edges
+    }
+
     func testARoughRectangleExportStaysWithinItsAmplitudeOfTheIdealBox() {
         // Roughness is paint near the ideal geometry: on a retina capture an edge wobbles at most
         // 4 px × (bow 1.5 + jitter 1) = 10 px sideways and overshoots a corner by at most
@@ -1052,6 +1113,39 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertEqual(pixels(of: rough), pixels(of: crisp))
     }
 
+    func testARedactionExportsExactlyAsItDidBeforeHandDrawnStyle() {
+        // "Redaction output is pixel-identical to before": the whole export is byte-identical to
+        // the Redaction drawing that predates Hand-Drawn Style, reproduced below with plain
+        // CoreGraphics calls and never passing through the rough-stroke generator or the
+        // rough-or-crisp input — for both effects, every strength, both display scales, on whole
+        // and fractional pixels and straddling the image edge.
+        let rects = [CGRect(x: 8, y: 8, width: 40, height: 40),
+                     CGRect(x: 10.3, y: 5.6, width: 50.5, height: 30.2),
+                     CGRect(x: 100, y: 40, width: 60, height: 60)]
+
+        for scale: CGFloat in [1, 2] {
+            let captured = makeStripedCapturedImage(width: 128, height: 64, scale: scale)
+            let plain = pixels(of: captured.cgImage)
+            for mode in [RedactionEffect.Mode.pixelate, .blur] {
+                for strength in [RedactionEffect.Strength.light, .medium, .strong] {
+                    for rect in rects {
+                        let hidden = redaction(rect, mode: mode, strength: strength)
+
+                        let legacy = pixels(of: legacyRedactionExport(captured, hidden))
+
+                        XCTAssertNotEqual(legacy, plain) // the baseline did redact something
+                        for rendering in [RoughStroke.Rendering.rough, .crisp] {
+                            let exported = EditorFlatten.flatten(captured, annotations: [hidden],
+                                                                 rendering: rendering)
+                            XCTAssertEqual(pixels(of: exported), legacy,
+                                           "\(mode) \(strength) \(rect) at \(scale)x, \(rendering)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testARoughLineDoesNotDisturbARedactionAwayFromIt() {
         // The redacted region is byte-identical with and without a rough Line elsewhere in the image.
         let captured = makeStripedCapturedImage(width: 128, height: 64, scale: 1)
@@ -1102,6 +1196,58 @@ final class EditorFlattenTests: XCTestCase {
         style.fillColor = fill
         return Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
                           shape: .rectangle(rect), style: style)
+    }
+
+    /// One first-pass Rectangle edge stroke, sampled along its side: for a point within the
+    /// stroke's own span along that side, how far it lies on the outer side of the stroke.
+    private struct SampledEdge {
+        /// The side's start corner, its direction, and its outward normal (image space is y-down
+        /// and the corners run clockwise on screen).
+        let corner: CGPoint, along: CGPoint, outward: CGPoint
+        /// (position along the side, offset outwards) of the stroke's centre line, in order.
+        let samples: [(along: CGFloat, outward: CGFloat)]
+
+        /// How far `point` lies outside the stroke's centre line; negative inside it, and
+        /// `-infinity` beyond the stroke's ends (where this stroke says nothing).
+        func distanceOutside(_ point: CGPoint) -> CGFloat {
+            let dx = point.x - corner.x, dy = point.y - corner.y
+            let a = dx * along.x + dy * along.y, o = dx * outward.x + dy * outward.y
+            guard let first = samples.first, let last = samples.last,
+                  first.along <= a, a <= last.along else { return -.infinity }
+            // The stroke only ever advances along its side, so bisect for the samples either side.
+            var low = 0, high = samples.count - 1
+            while high - low > 1 {
+                let middle = (low + high) / 2
+                if samples[middle].along <= a { low = middle } else { high = middle }
+            }
+            let before = samples[low], after = samples[high]
+            guard after.along > before.along else { return o - before.outward }
+            let t = (a - before.along) / (after.along - before.along)
+            return o - (before.outward + (after.outward - before.outward) * t)
+        }
+    }
+
+    /// The four first-pass edge strokes of a rough Rectangle (each a move and one cubic), sampled
+    /// against the sides of `rect` in the generator's order: top, right, bottom, left.
+    private func firstPassEdges(_ strokes: [RoughStroke.Subpath], around rect: CGRect) -> [SampledEdge] {
+        let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                       CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
+        return strokes.enumerated().compactMap { index, stroke in
+            guard stroke.count == 2, case .move(let p0) = stroke[0],
+                  case .cubic(let p1, let p2, let p3) = stroke[1] else { return nil }
+            let a = corners[index], b = corners[(index + 1) % 4]
+            let length = hypot(b.x - a.x, b.y - a.y)
+            let along = CGPoint(x: (b.x - a.x) / length, y: (b.y - a.y) / length)
+            let outward = CGPoint(x: along.y, y: -along.x)
+            let samples = (0...400).map { step -> (along: CGFloat, outward: CGFloat) in
+                let t = CGFloat(step) / 400, m = 1 - t
+                let w0 = m * m * m, w1 = 3 * m * m * t, w2 = 3 * m * t * t, w3 = t * t * t
+                let dx = w0 * p0.x + w1 * p1.x + w2 * p2.x + w3 * p3.x - a.x
+                let dy = w0 * p0.y + w1 * p1.y + w2 * p2.y + w3 * p3.y - a.y
+                return (dx * along.x + dy * along.y, dx * outward.x + dy * outward.y)
+            }
+            return SampledEdge(corner: a, along: along, outward: outward, samples: samples)
+        }
     }
 
     /// An Ellipse with the same fixed identity, optionally with a fill.
@@ -1160,6 +1306,24 @@ final class EditorFlattenTests: XCTestCase {
         context.move(to: start); context.addLine(to: end)
         context.move(to: left); context.addLine(to: end); context.addLine(to: right)
         context.strokePath()
+        return context.makeImage()!
+    }
+
+    /// The Redaction export as it was drawn before Hand-Drawn Style, reproduced with plain
+    /// CoreGraphics calls: the effect's full-screenshot render of the original capture, cropped to
+    /// the redaction and drawn upright (mirrored around its rect) with no interpolation.
+    private func legacyRedactionExport(_ captured: CapturedImage, _ annotation: Annotation) -> CGImage {
+        let context = legacyContext(captured, style: annotation.style)
+        let rendered = RedactionEffect.Source(image: captured.cgImage)?
+            .rendered(for: annotation.style.redactionVariant, displayScale: captured.metrics.scale)
+        if case .redaction(let rect) = annotation.shape, let (drawRect, patch) = rendered?.patch(for: rect) {
+            context.saveGState()
+            context.interpolationQuality = .none
+            context.translateBy(x: 0, y: drawRect.minY + drawRect.maxY)
+            context.scaleBy(x: 1, y: -1)
+            context.draw(patch, in: drawRect)
+            context.restoreGState()
+        }
         return context.makeImage()!
     }
 
@@ -1230,6 +1394,12 @@ final class EditorFlattenTests: XCTestCase {
                                file: file, line: line)
             }
         }
+    }
+
+    /// Whether the RGBA pixel starting at byte `offset` differs between two pixel buffers.
+    private func differs(_ a: [UInt8], _ b: [UInt8], at offset: Int) -> Bool {
+        a[offset] != b[offset] || a[offset + 1] != b[offset + 1]
+            || a[offset + 2] != b[offset + 2] || a[offset + 3] != b[offset + 3]
     }
 
     /// The count of bytes where two equally-sized pixel buffers disagree.

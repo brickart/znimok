@@ -168,22 +168,18 @@ private struct AnnotationLayer: View {
 
     private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
-        // Shapes that render through the rough-stroke generator (ADR 0012) draw the same Core value
-        // the export flattens: generated in image pixels at the capture's display scale, and only
-        // *scaled* here through the canvas transform — never generated at canvas scale.
-        if let geometry = RoughStroke.geometry(for: annotation,
-                                               displayScale: model.captured.metrics.scale,
-                                               rendering: model.strokeRendering) {
-            draw(geometry, style: annotation.style, in: &context)
-            return
-        }
         switch annotation.shape {
         case .line, .arrow, .rectangle, .ellipse:
-            // A Line, an Arrow, a Rectangle or an Ellipse never reaches here — it draws from its
-            // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
-            // the straight segment, plus the open "V" head for an Arrow, round-capped and
-            // round-joined; the closed miter-joined outline for a Rectangle or an Ellipse).
-            break
+            // These render through the rough-stroke generator (ADR 0012), rough or crisp: the same
+            // Core value the export flattens, generated in image pixels at the capture's display
+            // scale and only *scaled* here through the canvas transform — never generated at
+            // canvas scale. The crisp value is the ideal geometry, painted as it was before
+            // Hand-Drawn Style.
+            if let geometry = RoughStroke.geometry(for: annotation,
+                                                   displayScale: model.captured.metrics.scale,
+                                                   rendering: model.strokeRendering) {
+                draw(geometry, style: annotation.style, in: &context)
+            }
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
@@ -232,7 +228,7 @@ private struct AnnotationLayer: View {
     private func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
                       in context: inout GraphicsContext) {
         if let outline = geometry.fill, let fill = style.fillColor {
-            if let box = RoughStroke.box(of: outline) {
+            if let box = geometry.fillBox {
                 // The crisp Rectangle Fill: a plain rect fill, as it has always been painted.
                 context.fill(Path(canvasRect(box)), with: .color(fill.color))
             } else {
@@ -243,7 +239,7 @@ private struct AnnotationLayer: View {
         }
         let lineWidth = style.strokeWidth * transform.scale
         let stroke: StrokeStyle
-        switch geometry.line {
+        switch geometry.lineStyle {
         case .round: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
         case .sharp: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .miter)
         }
@@ -256,17 +252,12 @@ private struct AnnotationLayer: View {
     private func canvasPath(_ subpath: RoughStroke.Subpath) -> Path {
         var path = Path()
         for segment in subpath {
-            switch segment {
-            case .move(let to):
-                path.move(to: transform.canvasPoint(fromImagePixel: to))
-            case .line(let to):
-                path.addLine(to: transform.canvasPoint(fromImagePixel: to))
+            switch segment.mapped(transform.canvasPoint(fromImagePixel:)) {
+            case .move(let to): path.move(to: to)
+            case .line(let to): path.addLine(to: to)
             case .cubic(let control1, let control2, let to):
-                path.addCurve(to: transform.canvasPoint(fromImagePixel: to),
-                              control1: transform.canvasPoint(fromImagePixel: control1),
-                              control2: transform.canvasPoint(fromImagePixel: control2))
-            case .close:
-                path.closeSubpath()
+                path.addCurve(to: to, control1: control1, control2: control2)
+            case .close: path.closeSubpath()
             }
         }
         return path

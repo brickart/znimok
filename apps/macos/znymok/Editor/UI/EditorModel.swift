@@ -22,6 +22,11 @@ final class EditorModel: ObservableObject {
 
     private let export: EditorExportService
 
+    /// The single rough-or-crisp input both renderers take (ADR 0012): the canvas preview and the
+    /// export flatten read this one value, so they can never disagree. Hard-wired to **Hand-Drawn
+    /// Style**; the **Clean Style** preference will drive it.
+    let strokeRendering: RoughStroke.Rendering = .rough
+
     /// Wired by the window controller to the real window's traffic-light actions.
     var onClose: () -> Void = {}
     var onMiniaturize: () -> Void = {}
@@ -232,7 +237,8 @@ final class EditorModel: ObservableObject {
     func copyImage() {
         export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations,
                                                       crop: editor.cropRect,
-                                                      redactions: readyRedactionPreviews))
+                                                      redactions: readyRedactionPreviews,
+                                                      rendering: strokeRendering))
         flash("Copied")
     }
 
@@ -242,7 +248,8 @@ final class EditorModel: ObservableObject {
         let suggestedName = ExportFilename.png(for: Date())
         let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
                                           crop: editor.cropRect,
-                                          redactions: readyRedactionPreviews)
+                                          redactions: readyRedactionPreviews,
+                                          rendering: strokeRendering)
         export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }
             self?.flash("Saved")

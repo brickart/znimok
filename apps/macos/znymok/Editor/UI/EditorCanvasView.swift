@@ -169,6 +169,15 @@ private struct AnnotationLayer: View {
     private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
         let lineWidth = annotation.style.strokeWidth * transform.scale
+        // Shapes that render through the rough-stroke generator (ADR 0012) draw the same Core value
+        // the export flattens: generated in image pixels at the capture's display scale, and only
+        // *scaled* here through the canvas transform — never generated at canvas scale.
+        if let geometry = RoughStroke.geometry(for: annotation,
+                                               displayScale: model.captured.metrics.scale,
+                                               rendering: model.strokeRendering) {
+            draw(geometry, style: annotation.style, in: &context)
+            return
+        }
         switch annotation.shape {
         case .rectangle(let rect):
             // Rectangle Fill first, stroke on top — mirroring the flatten order so the canvas
@@ -188,12 +197,10 @@ private struct AnnotationLayer: View {
             context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
                            with: .color(color),
                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-        case .line(let start, let end):
-            var path = Path()
-            path.move(to: transform.canvasPoint(fromImagePixel: start))
-            path.addLine(to: transform.canvasPoint(fromImagePixel: end))
-            context.stroke(path, with: .color(color),
-                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+        case .line:
+            // A Line never reaches here — it draws from its `RoughStroke.Geometry` above, rough or
+            // crisp (the crisp value is the ideal headless segment, round-capped).
+            break
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
@@ -233,6 +240,41 @@ private struct AnnotationLayer: View {
                 }
             }
         }
+    }
+
+    /// Paint a `RoughStroke.Geometry` in canvas points: the closed fill outline first (when the style
+    /// has a fill), then every stroke subpath on top, each stroked separately with round caps and
+    /// round joins — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
+    private func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
+                      in context: inout GraphicsContext) {
+        if let outline = geometry.fill, let fill = style.fillColor {
+            var path = canvasPath(outline)
+            path.closeSubpath()
+            context.fill(path, with: .color(fill.color))
+        }
+        let stroke = StrokeStyle(lineWidth: style.strokeWidth * transform.scale,
+                                 lineCap: .round, lineJoin: .round)
+        for subpath in geometry.strokes {
+            context.stroke(canvasPath(subpath), with: .color(style.strokeColor.color), style: stroke)
+        }
+    }
+
+    /// An image-pixel subpath mapped point by point through the canvas transform.
+    private func canvasPath(_ subpath: RoughStroke.Subpath) -> Path {
+        var path = Path()
+        for segment in subpath {
+            switch segment {
+            case .move(let to):
+                path.move(to: transform.canvasPoint(fromImagePixel: to))
+            case .line(let to):
+                path.addLine(to: transform.canvasPoint(fromImagePixel: to))
+            case .cubic(let control1, let control2, let to):
+                path.addCurve(to: transform.canvasPoint(fromImagePixel: to),
+                              control1: transform.canvasPoint(fromImagePixel: control1),
+                              control2: transform.canvasPoint(fromImagePixel: control2))
+            }
+        }
+        return path
     }
 
     /// The shaft plus open "V" head of an arrow, in canvas points. Head size scales with the stroke so

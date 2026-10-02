@@ -246,22 +246,11 @@ enum EditorFlatten {
             }
             context.addEllipse(in: rect)
             context.strokePath()
-        case .line:
-            // A Line never reaches here — it draws from its `RoughStroke.Geometry` above, rough or
-            // crisp (the crisp value is the ideal headless segment, round-capped).
+        case .line, .arrow:
+            // A Line or an Arrow never reaches here — it draws from its `RoughStroke.Geometry`
+            // above, rough or crisp (the crisp value is the ideal geometry: the straight segment,
+            // plus the open "V" head for an Arrow, round-capped and round-joined).
             break
-        case .arrow(let start, let end):
-            // Shaft plus an open "V" head, rounded so the join reads cleanly — the same geometry the
-            // live canvas draws (`EditorCanvasView`), here at the capture's full resolution.
-            let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: annotation.style.strokeWidth)
-            let (left, right) = AnnotationGeometry.arrowheadWings(from: start, to: end,
-                                                                 length: head.length, width: head.width)
-            context.setLineCap(.round)
-            context.setLineJoin(.round)
-            context.beginPath()
-            context.move(to: start); context.addLine(to: end)
-            context.move(to: left); context.addLine(to: end); context.addLine(to: right)
-            context.strokePath()
         case .text(let box, let string):
             drawText(string, in: box, style: annotation.style, context: context)
         case .redaction:

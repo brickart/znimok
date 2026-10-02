@@ -34,14 +34,16 @@ enum RoughStroke {
         case cubic(control1: CGPoint, control2: CGPoint, to: CGPoint)
     }
 
-    /// A run of segments starting with a `.move`.
+    /// A run of segments starting with a `.move`, painted in one operation. A further `.move`
+    /// starts another contour of the same stroke (the crisp Arrow's shaft and "V" head).
     typealias Subpath = [Segment]
 
     /// What to paint for one annotation, in image-pixel space: an optional closed fill outline
     /// (painted first, implicitly closed by the renderer) and the stroke subpaths on top. Every
-    /// stroke subpath is stroked separately, with round caps and round joins.
+    /// stroke subpath is stroked separately — so two of them overlap as two coats of paint — with
+    /// round caps and round joins.
     struct Geometry: Equatable {
-        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line).
+        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow).
         var fill: Subpath?
         /// The strokes, one subpath per pass (and per edge, for multi-edge shapes).
         var strokes: [Subpath]
@@ -83,8 +85,8 @@ enum RoughStroke {
     /// geometry, the stroke width (the arrowhead size depends on it), the capture's display scale
     /// and the rough-or-crisp input.
     ///
-    /// Returns `nil` for shapes that do not render through the generator. As of #87 only the
-    /// **Line** does; Arrow, Rectangle and Ellipse join in #88–#90 by adding their case here.
+    /// Returns `nil` for shapes that do not render through the generator. As of #88 the **Line**
+    /// and the **Arrow** do; Rectangle and Ellipse join in #89–#90 by adding their case here.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
         switch shape {
@@ -99,9 +101,54 @@ enum RoughStroke {
                                                 amplitude: amplitude(displayScale: displayScale),
                                                 random: &random))
             }
-        case .arrow, .rectangle, .ellipse, .text, .number, .redaction:
+        case .arrow(let start, let end):
+            // The open "V" head comes from the existing arrowhead geometry, in image pixels at the
+            // stored stroke width — so the head's size follows the stroke width exactly as before.
+            let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth)
+            let (left, right) = AnnotationGeometry.arrowheadWings(from: start, to: end,
+                                                                 length: head.length, width: head.width)
+            switch rendering {
+            case .crisp:
+                // Shaft and V in ONE stroke, as the crisp Arrow has always been painted: stroked
+                // together they are a single coverage (no doubled antialiasing or alpha where the
+                // V crosses the shaft's end), and the V keeps one round join at the tip.
+                return Geometry(fill: nil, strokes: [
+                    [.move(to: start), .line(to: end),
+                     .move(to: left), .line(to: end), .line(to: right)],
+                ])
+            case .rough:
+                var random = Random(seed: seed(for: id))
+                let amplitude = amplitude(displayScale: displayScale)
+                // The shaft first, exactly like a Line (same draws, same order)…
+                let shaft = passes(through: [start, end], amplitude: amplitude, random: &random)
+                // …then the head: per pass, the left wing and the right wing.
+                return Geometry(fill: nil,
+                                strokes: shaft + arrowhead(wings: [left, right], tip: end, origin: start,
+                                                           amplitude: amplitude, random: &random))
+            }
+        case .rectangle, .ellipse, .text, .number, .redaction:
             return nil
         }
+    }
+
+    /// The rough open "V" arrowhead: on every pass, each wing is one rough edge from its wing point
+    /// to the `tip`. The tip end is anchored, so every stroke of the head lands **exactly** on the
+    /// stored end point and the Arrow never points at the wrong thing; only the wing ends drift.
+    /// Each wing is its own stroke subpath, in pass order (pass 1 wings, then pass 2 wings).
+    ///
+    /// A zero-length Arrow has no direction, so its wings coincide with the tip and the head
+    /// collapses to that point.
+    static func arrowhead(wings: [CGPoint], tip: CGPoint, origin: CGPoint, amplitude: CGFloat,
+                          random: inout Random) -> [Subpath] {
+        var strokes: [Subpath] = []
+        for factor in passFactors {
+            for wing in wings {
+                strokes.append(edge(from: wing, to: tip, origin: origin, amplitude: amplitude,
+                                    anchorStart: false, anchorEnd: true, passFactor: factor,
+                                    random: &random).subpath)
+            }
+        }
+        return strokes
     }
 
     // MARK: - Building blocks (shared by every shape, and by Freehand later)

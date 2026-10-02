@@ -562,6 +562,84 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: atOne), pixels(of: atTwo))
     }
 
+    func testARoughArrowExportDiffersFromTheCrispExport() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let arrow = roughArrow(from: CGPoint(x: 20, y: 30), to: CGPoint(x: 220, y: 90))
+
+        let rough = EditorFlatten.flatten(captured, annotations: [arrow], rendering: .rough)
+        let crisp = EditorFlatten.flatten(captured, annotations: [arrow], rendering: .crisp)
+
+        XCTAssertNotEqual(pixels(of: rough), pixels(of: crisp))
+        // Hand-Drawn Style is what export produces unless told otherwise.
+        XCTAssertEqual(pixels(of: EditorFlatten.flatten(captured, annotations: [arrow])), pixels(of: rough))
+    }
+
+    func testARoughArrowheadExportDiffersFromTheCrispArrowhead() {
+        // Not only the shaft: in a band above the shaft that only a wing of the "V" head crosses,
+        // the rough export differs from the crisp one.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        var arrow = roughArrow(from: CGPoint(x: 20, y: 60), to: CGPoint(x: 200, y: 60))
+        arrow.style.strokeWidth = 8
+        let band = CGRect(x: 160, y: 30, width: 40, height: 14) // shaft spans y 56...64, wobble included
+
+        let plain = EditorFlatten.flatten(captured).cropping(to: band)!
+        let rough = EditorFlatten.flatten(captured, annotations: [arrow], rendering: .rough).cropping(to: band)!
+        let crisp = EditorFlatten.flatten(captured, annotations: [arrow], rendering: .crisp).cropping(to: band)!
+
+        XCTAssertNotEqual(pixels(of: crisp), pixels(of: plain)) // a wing is there
+        XCTAssertNotEqual(pixels(of: rough), pixels(of: plain))
+        XCTAssertNotEqual(pixels(of: rough), pixels(of: crisp))
+    }
+
+    func testFlatteningARoughArrowTwiceGivesIdenticalImages() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let arrow = roughArrow(from: CGPoint(x: 20, y: 30), to: CGPoint(x: 220, y: 90))
+
+        let first = EditorFlatten.flatten(captured, annotations: [arrow])
+        let second = EditorFlatten.flatten(captured, annotations: [arrow])
+
+        XCTAssertEqual(pixels(of: first), pixels(of: second))
+    }
+
+    func testACrispArrowExportsItsIdealShaftAndHead() {
+        // The crisp drawing stays alive behind the rough-or-crisp input: a horizontal 4 px Arrow
+        // paints exactly its shaft's band, plus the "V" head behind the tip.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let arrow = roughArrow(from: CGPoint(x: 20, y: 60), to: CGPoint(x: 220, y: 60))
+
+        let plain = pixels(of: EditorFlatten.flatten(captured))
+        let crisp = pixels(of: EditorFlatten.flatten(captured, annotations: [arrow], rendering: .crisp))
+
+        func painted(x: Int, y: Int) -> Bool {
+            let offset = (y * 240 + x) * 4
+            return crisp[offset..<offset + 4] != plain[offset..<offset + 4]
+        }
+        for x in 20..<200 { // the shaft, clear of the head (14 px long at stroke width 4)
+            XCTAssertTrue(painted(x: x, y: 59))
+            XCTAssertTrue(painted(x: x, y: 60))
+            XCTAssertFalse(painted(x: x, y: 56))
+            XCTAssertFalse(painted(x: x, y: 63))
+        }
+        // The wing ends sit at (206, 52) and (206, 68).
+        XCTAssertTrue(painted(x: 206, y: 52))
+        XCTAssertTrue(painted(x: 206, y: 67))
+        XCTAssertFalse(painted(x: 196, y: 52))
+    }
+
+    func testARoughArrowDoesNotDisturbARedactionAwayFromIt() {
+        // The redacted region is byte-identical with and without a rough Arrow elsewhere in the image.
+        let captured = makeStripedCapturedImage(width: 128, height: 64, scale: 1)
+        let hidden = redaction(CGRect(x: 0, y: 0, width: 32, height: 32))
+        let arrow = roughArrow(from: CGPoint(x: 60, y: 50), to: CGPoint(x: 120, y: 50))
+
+        let alone = EditorFlatten.flatten(captured, annotations: [hidden])
+        let together = EditorFlatten.flatten(captured, annotations: [hidden, arrow])
+
+        let region = CGRect(x: 0, y: 0, width: 32, height: 32)
+        XCTAssertEqual(pixels(of: alone.cropping(to: region)!), pixels(of: together.cropping(to: region)!))
+        XCTAssertNotEqual(pixels(of: alone), pixels(of: together)) // the Arrow did land
+    }
+
     func testRedactionOutputIsUnchangedByTheRoughOrCrispInput() {
         let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 2)
         let hidden = redaction(CGRect(x: 8, y: 8, width: 40, height: 40))
@@ -606,6 +684,12 @@ final class EditorFlattenTests: XCTestCase {
     private func roughLine(from start: CGPoint, to end: CGPoint) -> Annotation {
         Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
                    shape: .line(start: start, end: end), style: .default)
+    }
+
+    /// An Arrow with the same fixed identity.
+    private func roughArrow(from start: CGPoint, to end: CGPoint) -> Annotation {
+        Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
+                   shape: .arrow(start: start, end: end), style: .default)
     }
 
     private func redaction(_ rect: CGRect,

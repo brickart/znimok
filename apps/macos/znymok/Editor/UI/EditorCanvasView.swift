@@ -193,13 +193,10 @@ private struct AnnotationLayer: View {
                 context.fill(path, with: .color(fill.color))
             }
             context.stroke(path, with: .color(color), lineWidth: lineWidth)
-        case .arrow(let start, let end):
-            context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
-                           with: .color(color),
-                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-        case .line:
-            // A Line never reaches here — it draws from its `RoughStroke.Geometry` above, rough or
-            // crisp (the crisp value is the ideal headless segment, round-capped).
+        case .line, .arrow:
+            // A Line or an Arrow never reaches here — it draws from its `RoughStroke.Geometry`
+            // above, rough or crisp (the crisp value is the ideal geometry: the straight segment,
+            // plus the open "V" head for an Arrow, round-capped and round-joined).
             break
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
@@ -274,20 +271,6 @@ private struct AnnotationLayer: View {
                               control2: transform.canvasPoint(fromImagePixel: control2))
             }
         }
-        return path
-    }
-
-    /// The shaft plus open "V" head of an arrow, in canvas points. Head size scales with the stroke so
-    /// it reads at any zoom, mirroring the export path (`EditorFlatten`).
-    private func arrowPath(from start: CGPoint, to end: CGPoint, strokeWidth: CGFloat) -> Path {
-        let a = transform.canvasPoint(fromImagePixel: start)
-        let b = transform.canvasPoint(fromImagePixel: end)
-        let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth * transform.scale)
-        let (left, right) = AnnotationGeometry.arrowheadWings(from: a, to: b,
-                                                              length: head.length, width: head.width)
-        var path = Path()
-        path.move(to: a); path.addLine(to: b)
-        path.move(to: left); path.addLine(to: b); path.addLine(to: right)
         return path
     }
 

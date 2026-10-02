@@ -24,6 +24,8 @@ The core vision:
 
 > A fast native macOS screenshot editor inspired by Shottr, enhanced with local AI tools for hiding secrets and turning screenshots into concise LLM-ready context.
 
+The annotations themselves are **hand-drawn** — rough strokes and a handwritten font, Excalidraw-style — because a screenshot that looks sketched by a person reads as an explanation rather than a document. This is a deliberate visual identity, shared with the marketing site, and it is reversible per user: a Clean Style preference exists for people pasting into customer-facing tickets. "Playful" is what people *notice*; AI is what the product *says*. See `docs/roadmap.md` for sequencing.
+
 Znymok is not limited to still captures. The vision includes screen video recording — MP4 and GIF with trimming, microphone and system audio, and webcam overlay — so the same fast capture-and-share workflow applies to moving content. Video ships as a complete recording-and-editing experience once the screenshot toolset has reached depth (crop, capture modes, OCR); see `docs/roadmap.md` for sequencing.
 
 ---
@@ -43,6 +45,10 @@ Possible positioning statements:
 > A privacy-first screenshot editor for people who work with AI.
 
 > Capture, annotate, sanitize, and describe screenshots before sending them anywhere.
+
+> Excalidraw for screenshots — hand-drawn annotations, local AI, nothing uploaded.
+
+Note that "Excalidraw for screenshots" is a claim about *behavior* — rough strokes and editable annotation objects — not about sharing Excalidraw's font. Znymok uses Playpen Sans; see `docs/roadmap.md`.
 
 The product should not position itself as a general-purpose design editor.
 
@@ -137,3 +143,4 @@ Hotkey
 → optionally auto-hide secrets
 → optionally describe screenshot locally
 → copy or save
+```

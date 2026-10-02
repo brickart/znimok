@@ -131,8 +131,9 @@ enum EditorFlatten {
     }
 
     /// Paint a `RoughStroke.Geometry`: the closed fill outline first (when the style has a fill),
-    /// then every stroke subpath on top, each stroked separately with round caps and round joins —
-    /// the same order and stroke style the canvas uses. The graphics state is saved and restored so
+    /// then every stroke subpath on top, each stroked separately with the geometry's caps and joins
+    /// (round for everything rough; butt and miter for the crisp Rectangle's square corners) — the
+    /// same order and stroke style the canvas uses. The graphics state is saved and restored so
     /// the cap/join never leak into the shapes drawn after it.
     private static func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
                              in context: CGContext) {
@@ -140,15 +141,26 @@ enum EditorFlatten {
         defer { context.restoreGState() }
         if let outline = geometry.fill, let fill = style.fillColor {
             context.setFillColor(fill.cgColor)
-            context.beginPath()
-            add(outline, to: context)
-            context.closePath()
-            context.fillPath()
+            if let box = RoughStroke.box(of: outline) {
+                // The crisp Rectangle Fill: a plain rect fill, as it has always been painted.
+                context.fill(box)
+            } else {
+                context.beginPath()
+                add(outline, to: context)
+                context.closePath()
+                context.fillPath()
+            }
         }
         context.setStrokeColor(style.strokeColor.cgColor)
         context.setLineWidth(style.strokeWidth)
-        context.setLineCap(.round)
-        context.setLineJoin(.round)
+        switch geometry.line {
+        case .round:
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+        case .sharp:
+            context.setLineCap(.butt)
+            context.setLineJoin(.miter)
+        }
         for subpath in geometry.strokes {
             context.beginPath()
             add(subpath, to: context)
@@ -163,6 +175,7 @@ enum EditorFlatten {
             case .line(let to): context.addLine(to: to)
             case .cubic(let control1, let control2, let to):
                 context.addCurve(to: to, control1: control1, control2: control2)
+            case .close: context.closePath()
             }
         }
     }
@@ -230,15 +243,9 @@ enum EditorFlatten {
         context.setStrokeColor(annotation.style.strokeColor.cgColor)
         context.setLineWidth(annotation.style.strokeWidth)
         switch annotation.shape {
-        case .rectangle(let rect):
-            if let fill = annotation.style.fillColor {
-                context.setFillColor(fill.cgColor)
-                context.fill(rect)
-            }
-            context.stroke(rect)
         case .ellipse(let rect):
             // The inscribed ellipse of the bounding rect — Rectangle Fill first, stroke on top,
-            // mirroring the rectangle path so the canvas preview matches the export.
+            // so the canvas preview matches the export.
             if let fill = annotation.style.fillColor {
                 context.setFillColor(fill.cgColor)
                 context.addEllipse(in: rect)
@@ -246,10 +253,11 @@ enum EditorFlatten {
             }
             context.addEllipse(in: rect)
             context.strokePath()
-        case .line, .arrow:
-            // A Line or an Arrow never reaches here — it draws from its `RoughStroke.Geometry`
-            // above, rough or crisp (the crisp value is the ideal geometry: the straight segment,
-            // plus the open "V" head for an Arrow, round-capped and round-joined).
+        case .line, .arrow, .rectangle:
+            // A Line, an Arrow or a Rectangle never reaches here — it draws from its
+            // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
+            // the straight segment, plus the open "V" head for an Arrow, round-capped and
+            // round-joined; the closed miter-joined outline for a Rectangle).
             break
         case .text(let box, let string):
             drawText(string, in: box, style: annotation.style, context: context)

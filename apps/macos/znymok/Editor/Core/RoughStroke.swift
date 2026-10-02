@@ -32,6 +32,9 @@ enum RoughStroke {
         case move(to: CGPoint)
         case line(to: CGPoint)
         case cubic(control1: CGPoint, control2: CGPoint, to: CGPoint)
+        /// Close the current contour back to its `.move`, so its last corner is joined rather
+        /// than capped (the crisp Rectangle's outline).
+        case close
     }
 
     /// A run of segments starting with a `.move`, painted in one operation. A further `.move`
@@ -41,12 +44,37 @@ enum RoughStroke {
     /// What to paint for one annotation, in image-pixel space: an optional closed fill outline
     /// (painted first, implicitly closed by the renderer) and the stroke subpaths on top. Every
     /// stroke subpath is stroked separately — so two of them overlap as two coats of paint — with
-    /// round caps and round joins.
+    /// the caps and joins `line` names.
     struct Geometry: Equatable {
         /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow).
         var fill: Subpath?
         /// The strokes, one subpath per pass (and per edge, for multi-edge shapes).
         var strokes: [Subpath]
+        /// How the strokes' ends and corners are painted. Everything rough is `.round`.
+        var line: LineStyle = .round
+    }
+
+    /// The caps and joins a geometry's strokes are painted with, in both renderers.
+    enum LineStyle: Equatable {
+        /// Round caps and round joins — every rough stroke, and the crisp Line and Arrow.
+        case round
+        /// Butt caps and miter joins — the square corners of the crisp Rectangle, exactly as it
+        /// was painted before Hand-Drawn Style.
+        case sharp
+    }
+
+    /// The axis-aligned box a fill outline describes, when it is exactly one: a `.move` and three
+    /// `.line`s around a rectangle's corners (the crisp Rectangle's outline). Both renderers fill
+    /// such an outline as a plain rect, exactly as the crisp **Rectangle Fill** has always been
+    /// painted — a general path fill antialiases fractional edges differently. `nil` for any other
+    /// outline, including every rough one.
+    static func box(of outline: Subpath) -> CGRect? {
+        guard outline.count == 4,
+              case .move(let a) = outline[0], case .line(let b) = outline[1],
+              case .line(let c) = outline[2], case .line(let d) = outline[3],
+              a.y == b.y, b.x == c.x, c.y == d.y, d.x == a.x else { return nil }
+        return CGRect(x: min(a.x, b.x), y: min(a.y, d.y),
+                      width: abs(b.x - a.x), height: abs(d.y - a.y))
     }
 
     // MARK: - The look (prototype variant B, issue #76)
@@ -63,6 +91,9 @@ enum RoughStroke {
     /// Random draws consumed per edge — fixed, whatever the edge's length, so resizing a shape
     /// deforms it smoothly and never re-rolls it.
     static let drawsPerEdge = 12
+    /// A Rectangle edge runs past each of its corners by a random 0 to this multiple of the edge's
+    /// effective amplitude, so the corners overshoot like two pen strokes crossing.
+    static let cornerOvershoot: CGFloat = 1.2
 
     /// The roughness amplitude in image pixels for a capture at `displayScale`: 2 px × the display
     /// scale, so the wobble looks as strong on a retina capture as on a 1x one (the same density
@@ -85,8 +116,8 @@ enum RoughStroke {
     /// geometry, the stroke width (the arrowhead size depends on it), the capture's display scale
     /// and the rough-or-crisp input.
     ///
-    /// Returns `nil` for shapes that do not render through the generator. As of #88 the **Line**
-    /// and the **Arrow** do; Rectangle and Ellipse join in #89–#90 by adding their case here.
+    /// Returns `nil` for shapes that do not render through the generator. As of #89 the **Line**,
+    /// the **Arrow** and the Rectangle do; the Ellipse joins in #90 by adding its case here.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
         switch shape {
@@ -126,9 +157,69 @@ enum RoughStroke {
                                 strokes: shaft + arrowhead(wings: [left, right], tip: end, origin: start,
                                                            amplitude: amplitude, random: &random))
             }
-        case .rectangle, .ellipse, .text, .number, .redaction:
+        case .rectangle(let rect):
+            // Clockwise on screen from the top-left corner (image space is y-down).
+            let corners = [CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+                           CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY)]
+            switch rendering {
+            case .crisp:
+                // The ideal rectangle: one closed, miter-joined outline — square corners, exactly
+                // as the crisp Rectangle has always been painted — and the same outline as the
+                // **Rectangle Fill**.
+                let outline: Subpath = [.move(to: corners[0]), .line(to: corners[1]),
+                                        .line(to: corners[2]), .line(to: corners[3])]
+                return Geometry(fill: outline, strokes: [outline + [.close]], line: .sharp)
+            case .rough:
+                var random = Random(seed: seed(for: id))
+                return overshootingEdges(around: corners, origin: corners[0],
+                                         amplitude: amplitude(displayScale: displayScale),
+                                         random: &random)
+            }
+        case .ellipse, .text, .number, .redaction:
             return nil
         }
+    }
+
+    /// The rough closed polygon (the Rectangle): on every pass, each side is its own independent
+    /// rough edge, one stroke subpath per edge in pass order. Corners overshoot — each edge end is
+    /// extended along the edge by a random 0 to `cornerOvershoot` × the edge's effective amplitude
+    /// — and the ends are jittered rather than pinned to the corner, so the strokes cross at the
+    /// corners like pen strokes.
+    ///
+    /// The fill outline is the first pass: its edges in order, each one's end joined to the next
+    /// one's start by a straight line (the renderer closes the last back to the first). The
+    /// **Rectangle Fill** therefore follows the rough outline the strokes paint on top of it.
+    ///
+    /// Per edge the draws are the two overshoots, then the edge's own `drawsPerEdge`. The amplitude
+    /// cap applies per edge, so a very small Rectangle's wobble and overshoot shrink with it, and a
+    /// zero-size one (the first drag frame) collapses to its point.
+    static func overshootingEdges(around corners: [CGPoint], origin: CGPoint, amplitude: CGFloat,
+                                  random: inout Random) -> Geometry {
+        var strokes: [Subpath] = []
+        var outline: Subpath = []
+        for (pass, factor) in passFactors.enumerated() {
+            for index in corners.indices {
+                let a = corners[index], b = corners[(index + 1) % corners.count]
+                let before = random.nextUnit(), after = random.nextUnit()
+                let dx = b.x - a.x, dy = b.y - a.y
+                let length = (dx * dx + dy * dy).squareRoot()
+                let u = length > 0 ? CGPoint(x: dx / length, y: dy / length) : .zero
+                // The overshoot is not calmed on the second pass: both passes reach equally far.
+                let reach = min(amplitude, length * lengthCap) * cornerOvershoot
+                let rough = edge(from: CGPoint(x: a.x - u.x * before * reach, y: a.y - u.y * before * reach),
+                                 to: CGPoint(x: b.x + u.x * after * reach, y: b.y + u.y * after * reach),
+                                 origin: origin, amplitude: amplitude,
+                                 anchorStart: false, anchorEnd: false, passFactor: factor,
+                                 random: &random)
+                strokes.append(rough.subpath)
+                if pass == 0 {
+                    outline.append(outline.isEmpty ? .move(to: rough.start) : .line(to: rough.start))
+                    outline.append(.cubic(control1: rough.control1, control2: rough.control2,
+                                          to: rough.end))
+                }
+            }
+        }
+        return Geometry(fill: outline.isEmpty ? nil : outline, strokes: strokes)
     }
 
     /// The rough open "V" arrowhead: on every pass, each wing is one rough edge from its wing point

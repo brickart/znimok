@@ -179,24 +179,18 @@ private struct AnnotationLayer: View {
             return
         }
         switch annotation.shape {
-        case .rectangle(let rect):
-            // Rectangle Fill first, stroke on top — mirroring the flatten order so the canvas
-            // preview matches the export.
-            if let fill = annotation.style.fillColor {
-                context.fill(Path(canvasRect(rect)), with: .color(fill.color))
-            }
-            context.stroke(Path(canvasRect(rect)), with: .color(color), lineWidth: lineWidth)
         case .ellipse(let rect):
-            // Fill first, stroke on top — mirroring the rectangle and the flatten order.
+            // Fill first, stroke on top — mirroring the flatten order.
             let path = Path(ellipseIn: canvasRect(rect))
             if let fill = annotation.style.fillColor {
                 context.fill(path, with: .color(fill.color))
             }
             context.stroke(path, with: .color(color), lineWidth: lineWidth)
-        case .line, .arrow:
-            // A Line or an Arrow never reaches here — it draws from its `RoughStroke.Geometry`
-            // above, rough or crisp (the crisp value is the ideal geometry: the straight segment,
-            // plus the open "V" head for an Arrow, round-capped and round-joined).
+        case .line, .arrow, .rectangle:
+            // A Line, an Arrow or a Rectangle never reaches here — it draws from its
+            // `RoughStroke.Geometry` above, rough or crisp (the crisp value is the ideal geometry:
+            // the straight segment, plus the open "V" head for an Arrow, round-capped and
+            // round-joined; the closed miter-joined outline for a Rectangle).
             break
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
@@ -240,17 +234,27 @@ private struct AnnotationLayer: View {
     }
 
     /// Paint a `RoughStroke.Geometry` in canvas points: the closed fill outline first (when the style
-    /// has a fill), then every stroke subpath on top, each stroked separately with round caps and
-    /// round joins — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
+    /// has a fill), then every stroke subpath on top, each stroked separately with the geometry's
+    /// caps and joins (round for everything rough; butt and miter for the crisp Rectangle's square
+    /// corners) — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
     private func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
                       in context: inout GraphicsContext) {
         if let outline = geometry.fill, let fill = style.fillColor {
-            var path = canvasPath(outline)
-            path.closeSubpath()
-            context.fill(path, with: .color(fill.color))
+            if let box = RoughStroke.box(of: outline) {
+                // The crisp Rectangle Fill: a plain rect fill, as it has always been painted.
+                context.fill(Path(canvasRect(box)), with: .color(fill.color))
+            } else {
+                var path = canvasPath(outline)
+                path.closeSubpath()
+                context.fill(path, with: .color(fill.color))
+            }
         }
-        let stroke = StrokeStyle(lineWidth: style.strokeWidth * transform.scale,
-                                 lineCap: .round, lineJoin: .round)
+        let lineWidth = style.strokeWidth * transform.scale
+        let stroke: StrokeStyle
+        switch geometry.line {
+        case .round: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+        case .sharp: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .miter)
+        }
         for subpath in geometry.strokes {
             context.stroke(canvasPath(subpath), with: .color(style.strokeColor.color), style: stroke)
         }
@@ -269,6 +273,8 @@ private struct AnnotationLayer: View {
                 path.addCurve(to: transform.canvasPoint(fromImagePixel: to),
                               control1: transform.canvasPoint(fromImagePixel: control1),
                               control2: transform.canvasPoint(fromImagePixel: control2))
+            case .close:
+                path.closeSubpath()
             }
         }
         return path

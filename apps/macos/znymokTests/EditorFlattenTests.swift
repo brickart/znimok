@@ -215,7 +215,8 @@ final class EditorFlattenTests: XCTestCase {
                                    shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
                                    style: Annotation.Style(strokeColor: blue, strokeWidth: 4, fontSize: 32))
 
-        let output = EditorFlatten.flatten(captured, annotations: [rectangle])
+        // Crisp, so the stroke sits exactly on the ideal edge whatever the annotation's identity.
+        let output = EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .crisp)
 
         // A pixel in the middle of the left edge's stroke (width 4 centered on x=20) is blue.
         assertPixel(pixel(of: output, x: 20, y: 40), isApproximately: [0, 0, 255, 255])
@@ -258,8 +259,9 @@ final class EditorFlattenTests: XCTestCase {
                                 shape: .rectangle(CGRect(x: 20, y: 20, width: 80, height: 40)),
                                 style: .default) // width 4
 
-        let wideOutput = EditorFlatten.flatten(captured, annotations: [wide])
-        let mediumOutput = EditorFlatten.flatten(captured, annotations: [medium])
+        // Crisp, so the strokes sit exactly on the ideal edge whatever the annotations' identities.
+        let wideOutput = EditorFlatten.flatten(captured, annotations: [wide], rendering: .crisp)
+        let mediumOutput = EditorFlatten.flatten(captured, annotations: [medium], rendering: .crisp)
 
         // 5px inside the left edge: within a 12-wide stroke centered on x=20, outside a 4-wide one.
         assertPixel(pixel(of: wideOutput, x: 25, y: 40),
@@ -640,6 +642,172 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: alone), pixels(of: together)) // the Arrow did land
     }
 
+    // MARK: Rough Rectangle (#89)
+
+    func testARoughRectangleExportDiffersFromTheCrispExportWithAndWithoutFill() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let outlined = roughRectangle(CGRect(x: 20, y: 30, width: 200, height: 60))
+        let filled = roughRectangle(CGRect(x: 20, y: 30, width: 200, height: 60), fill: green)
+
+        for rectangle in [outlined, filled] {
+            let rough = EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .rough)
+            let crisp = EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .crisp)
+
+            XCTAssertNotEqual(pixels(of: rough), pixels(of: crisp))
+            // Hand-Drawn Style is what export produces unless told otherwise.
+            XCTAssertEqual(pixels(of: EditorFlatten.flatten(captured, annotations: [rectangle])),
+                           pixels(of: rough))
+        }
+    }
+
+    func testFlatteningARoughRectangleTwiceGivesIdenticalImages() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let rectangle = roughRectangle(CGRect(x: 20, y: 30, width: 200, height: 60), fill: green)
+
+        let first = EditorFlatten.flatten(captured, annotations: [rectangle])
+        let second = EditorFlatten.flatten(captured, annotations: [rectangle])
+
+        XCTAssertEqual(pixels(of: first), pixels(of: second))
+    }
+
+    func testARoughRectangleIsFilledOnlyWhenRectangleFillIsOn() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let rect = CGRect(x: 20, y: 30, width: 200, height: 60)
+
+        let plain = EditorFlatten.flatten(captured)
+        let outlined = EditorFlatten.flatten(captured, annotations: [roughRectangle(rect)])
+        let filled = EditorFlatten.flatten(captured, annotations: [roughRectangle(rect, fill: green)])
+
+        // Fill on: the whole interior, clear of the wobbling strokes, is the fill colour.
+        for (x, y) in [(120, 60), (40, 44), (200, 44), (40, 76), (200, 76)] {
+            assertPixel(pixel(of: filled, x: x, y: y), isApproximately: [0, 255, 0, 255])
+            // Fill off: the capture shows through untouched.
+            XCTAssertEqual(pixel(of: outlined, x: x, y: y), pixel(of: plain, x: x, y: y))
+        }
+    }
+
+    func testARoughRectanglesFillFollowsItsRoughOutlineNotTheIdealBox() {
+        // The fill is the closed outline of the first pass, so it differs from the ideal box the
+        // crisp fill paints — compared with a hair-thin, fully transparent stroke so only the fill
+        // is on the bitmap.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        var rectangle = roughRectangle(CGRect(x: 20, y: 30, width: 200, height: 60), fill: green)
+        rectangle.style.strokeColor = RGBAColor(red: 0, green: 0, blue: 0, alpha: 0)
+
+        let plain = pixels(of: EditorFlatten.flatten(captured))
+        let rough = pixels(of: EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .rough))
+        let crisp = pixels(of: EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .crisp))
+
+        XCTAssertNotEqual(rough, crisp)
+        // …while staying a fill of roughly the same box: the two cover about the same area.
+        func painted(_ image: [UInt8]) -> Int {
+            stride(from: 0, to: image.count, by: 4).filter { image[$0..<$0 + 4] != plain[$0..<$0 + 4] }.count
+        }
+        XCTAssertEqual(Double(painted(rough)), Double(painted(crisp)), accuracy: Double(painted(crisp)) * 0.1)
+    }
+
+    func testARoughRectangleExportStaysWithinItsAmplitudeOfTheIdealBox() {
+        // Roughness is paint near the ideal geometry: on a retina capture an edge wobbles at most
+        // 4 px × (bow 1.5 + jitter 1) = 10 px sideways and overshoots a corner by at most
+        // 4 px × (1.2 + jitter 1) = 8.8 px, plus half the 4 px stroke.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let rectangle = roughRectangle(CGRect(x: 40, y: 30, width: 160, height: 60))
+
+        let plain = pixels(of: EditorFlatten.flatten(captured))
+        let rough = pixels(of: EditorFlatten.flatten(captured, annotations: [rectangle]))
+
+        var painted = 0
+        for y in 0..<120 {
+            for x in 0..<240 {
+                let offset = (y * 240 + x) * 4
+                guard rough[offset..<offset + 4] != plain[offset..<offset + 4] else { continue }
+                painted += 1
+                XCTAssertTrue((27...213).contains(x) && (17...103).contains(y), "stray paint at (\(x), \(y))")
+                // The interior stays clear: no fill, and no edge wanders 13 px inwards.
+                XCTAssertFalse((54...186).contains(x) && (44...76).contains(y), "paint inside at (\(x), \(y))")
+            }
+        }
+        XCTAssertGreaterThan(painted, 1_700) // at least the ideal outline's worth of ink landed
+    }
+
+    func testACrispRectangleExportsExactlyAsItDidBeforeHandDrawnStyle() {
+        // The crisp drawing stays alive behind the rough-or-crisp input: byte-identical to the
+        // Rectangle export that predates Hand-Drawn Style (a plain rect fill, then a plain
+        // miter-joined rect stroke), with and without fill, at every stroke width, on whole and
+        // fractional pixels, opaque and translucent, down to a degenerate and a zero-size rect.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let rects = [CGRect(x: 20, y: 30, width: 200, height: 60),
+                     CGRect(x: 20.3, y: 30.7, width: 180.4, height: 50.2),
+                     CGRect(x: 50, y: 40, width: 3, height: 2),
+                     CGRect(x: 50, y: 40, width: 40, height: 0),
+                     CGRect(x: 50, y: 40, width: 0, height: 0)]
+        let translucentRed = RGBAColor(red: 1, green: 0, blue: 0, alpha: 0.5)
+        let translucentGreen = RGBAColor(red: 0, green: 1, blue: 0, alpha: 0.5)
+
+        for rect in rects {
+            for strokeWidth: CGFloat in [1, 2, 4, 8, 12] {
+                for (stroke, fill) in [(Annotation.Style.default.strokeColor, nil), (translucentRed, nil),
+                                       (Annotation.Style.default.strokeColor, green),
+                                       (translucentRed, translucentGreen)] as [(RGBAColor, RGBAColor?)] {
+                    var rectangle = roughRectangle(rect, fill: fill)
+                    rectangle.style.strokeColor = stroke
+                    rectangle.style.strokeWidth = strokeWidth
+
+                    let crisp = EditorFlatten.flatten(captured, annotations: [rectangle], rendering: .crisp)
+                    let legacy = legacyRectangleExport(captured, rect: rect, style: rectangle.style)
+
+                    XCTAssertEqual(pixels(of: crisp), pixels(of: legacy),
+                                   "\(rect), stroke width \(strokeWidth), fill \(String(describing: fill))")
+                }
+            }
+        }
+    }
+
+    func testACrispRectangleKeepsSquareCornersAfterARoundJoinedArrow() {
+        // The Arrow's round caps and joins never leak into a Rectangle drawn after it.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let rect = CGRect(x: 40, y: 30, width: 100, height: 50)
+        var rectangle = roughRectangle(rect)
+        rectangle.style.strokeWidth = 12
+        let arrow = roughArrow(from: CGPoint(x: 180, y: 20), to: CGPoint(x: 220, y: 100))
+        let withArrow = CapturedImage(
+            cgImage: EditorFlatten.flatten(captured, annotations: [arrow], rendering: .crisp),
+            metrics: captured.metrics)
+
+        let together = EditorFlatten.flatten(captured, annotations: [arrow, rectangle], rendering: .crisp)
+        let legacy = legacyRectangleExport(withArrow, rect: rect, style: rectangle.style)
+
+        XCTAssertEqual(pixels(of: together), pixels(of: legacy))
+        // The outer corner of a 12 px miter join is painted; a round join would leave it bare.
+        XCTAssertNotEqual(pixel(of: together, x: 34, y: 24), pixel(of: captured.cgImage, x: 34, y: 24))
+    }
+
+    func testARoughRectangleDoesNotDisturbARedactionAwayFromIt() {
+        // The redacted region is byte-identical with and without a rough Rectangle elsewhere.
+        let captured = makeStripedCapturedImage(width: 128, height: 64, scale: 1)
+        let hidden = redaction(CGRect(x: 0, y: 0, width: 32, height: 32))
+        let rectangle = roughRectangle(CGRect(x: 60, y: 20, width: 50, height: 30), fill: green)
+
+        let alone = EditorFlatten.flatten(captured, annotations: [hidden])
+        let together = EditorFlatten.flatten(captured, annotations: [hidden, rectangle])
+
+        let region = CGRect(x: 0, y: 0, width: 32, height: 32)
+        XCTAssertEqual(pixels(of: alone.cropping(to: region)!), pixels(of: together.cropping(to: region)!))
+        XCTAssertNotEqual(pixels(of: alone), pixels(of: together)) // the Rectangle did land
+    }
+
+    func testAnEllipseStillExportsCrispUnderTheRoughInput() {
+        // The Ellipse is not rough yet (#90): the rough-or-crisp input does not change it.
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
+        let oval = Annotation(id: Annotation.ID(), shape: .ellipse(CGRect(x: 20, y: 20, width: 80, height: 40)),
+                              style: .default)
+
+        let rough = EditorFlatten.flatten(captured, annotations: [oval], rendering: .rough)
+        let crisp = EditorFlatten.flatten(captured, annotations: [oval], rendering: .crisp)
+
+        XCTAssertEqual(pixels(of: rough), pixels(of: crisp))
+    }
+
     func testRedactionOutputIsUnchangedByTheRoughOrCrispInput() {
         let captured = makeStripedCapturedImage(width: 64, height: 64, scale: 2)
         let hidden = redaction(CGRect(x: 8, y: 8, width: 40, height: 40))
@@ -690,6 +858,40 @@ final class EditorFlattenTests: XCTestCase {
     private func roughArrow(from start: CGPoint, to end: CGPoint) -> Annotation {
         Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
                    shape: .arrow(start: start, end: end), style: .default)
+    }
+
+    private let green = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)
+
+    /// A Rectangle with the same fixed identity, optionally with a Rectangle Fill.
+    private func roughRectangle(_ rect: CGRect, fill: RGBAColor? = nil) -> Annotation {
+        var style = Annotation.Style.default
+        style.fillColor = fill
+        return Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
+                          shape: .rectangle(rect), style: style)
+    }
+
+    /// The Rectangle export as it was drawn before Hand-Drawn Style, reproduced with plain
+    /// CoreGraphics calls: the capture, then (in y-down image space) `fill(rect)` when the style has
+    /// a fill and `stroke(rect)` in the context's default butt-cap, miter-join state.
+    private func legacyRectangleExport(_ captured: CapturedImage, rect: CGRect,
+                                       style: Annotation.Style) -> CGImage {
+        let image = captured.cgImage
+        let context = CGContext(
+            data: nil, width: image.width, height: image.height,
+            bitsPerComponent: 8, bytesPerRow: 0,
+            space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context.translateBy(x: 0, y: CGFloat(image.height))
+        context.scaleBy(x: 1, y: -1)
+        context.setStrokeColor(style.strokeColor.cgColor)
+        context.setLineWidth(style.strokeWidth)
+        if let fill = style.fillColor {
+            context.setFillColor(fill.cgColor)
+            context.fill(rect)
+        }
+        context.stroke(rect)
+        return context.makeImage()!
     }
 
     private func redaction(_ rect: CGRect,

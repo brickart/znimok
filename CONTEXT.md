@@ -106,6 +106,7 @@ _Avoid_: Persistent default styles, one-object-only styles, undo rewinding tool 
 
 **Default Annotation Style**:
 MVP annotations default to a high-visibility orange-red color, a readable medium stroke, simple rectangle fill support, readable medium text, and medium-to-strong pixelation for redaction. Stroke width uses a small set of discrete choices from ultra-thin to wide, and text size uses simple choices such as small, medium, and large instead of numeric inputs.
+Superseded in part by **Hand-Drawn Style**: the orange-red, discrete widths and discrete text sizes all stand, but strokes render rough and text renders in Playpen Sans unless **Clean Style** is on.
 _Avoid_: Numeric stroke input, numeric text size input, low-contrast defaults
 
 **Rectangle Fill**:
@@ -118,7 +119,8 @@ _Avoid_: Multiple editor windows, discard-on-hotkey
 
 **MVP Export**:
 The MVP export actions are Copy Image and Save PNG. Copy Image is the primary export path, always copies the full edited screenshot result with annotations and redactions flattened, and leaves the editor open with subtle confirmation instead of closing the window. Save PNG also leaves the editor open with subtle success feedback; exported output includes only the screenshot bounds and never includes the editor checkerboard, padding, or chrome.
-_Avoid_: Share sheet, export formats, drag-out export, screenshot library, original-copy export
+Extended by **Auto-Save** and drag-out (Layer 6.5); drag-out is no longer excluded.
+_Avoid_: Share sheet, export formats, screenshot library, original-copy export
 
 **Menu Bar Utility**:
 Znymok MVP lives primarily as a macOS menu bar utility with global screenshot access and no persistent main app window. Dock presence is only desired while an editor window is open, if macOS behavior supports that cleanly.
@@ -130,11 +132,13 @@ _Avoid_: Settings-heavy menu, export preferences, AI settings, "Preferences…" 
 
 **Settings Window**:
 The tiny native settings window (user-facing label "Settings", opened from the Menu Bar Menu). Its MVP form held only a global shortcut recorder, launch-at-login if easy, and an About block (app name + version). The Friends Release adds, in the same window: a "Check for Updates…" action and a "Report a Bug…" action in the About block, plus a "Send crash reports" opt-out toggle. It stays a small, focused window, not a dashboard — appearance, default styles, export folders, AI settings, history settings, and advanced capture options remain out. (Formerly "MVP Preferences".)
-_Avoid_: Settings dashboard, advanced preferences, multi-pane settings
+Layer 6.5 adds exactly two more: the **Clean Style** toggle and the **Auto-Save** folder. Appearance, default styles, AI settings, history settings and advanced capture options remain out.
+_Avoid_: Settings dashboard, advanced preferences, multi-pane settings, per-tool style preferences
 
 **Screenshot Shortcut**:
 The global capture hotkey. The MVP default is Cmd+Shift+1; it is configurable through the Shortcut Recorder in Settings and persists across launches. A change takes effect immediately (no relaunch, no Apply button). The shortcut is always set to a valid combo — it can be reset to the default but never cleared or disabled (the menu's Take Screenshot is the always-available fallback). Final public defaults can be revisited before distribution if conflicts appear.
-_Avoid_: Hard-coded shortcut, blank/disabled shortcut
+Layer 6 grows this to three shortcuts — **Cmd+Shift+1** area, **Cmd+Shift+2** full screen, **Cmd+Shift+R** repeat — each independently rebindable under the same rules. At public launch the defaults move to **Cmd+Shift+3/4/5** to displace Apple's screenshot tool; this is deliberately *not* earlier, because those are macOS symbolic hot keys handled above the `CGEventTap` layer `ShortcutsLive` uses, so they only fire once the user disables the system bindings — which requires the onboarding step that explains it.
+_Avoid_: Hard-coded shortcut, blank/disabled shortcut, shipping Cmd+Shift+3/4/5 defaults without the onboarding swap
 
 **Shortcut Recorder**:
 The Settings control for changing the Screenshot Shortcut. Clicking it captures the next key press. A valid shortcut requires a qualifying modifier (Cmd, Control, or Option); Shift alone does not qualify but Shift alongside another modifier does, and bare keys are rejected with an inline hint. Reserved macOS combos (the system screenshot and Spaces shortcuts) are **not** blocked — they are accepted with a non-blocking warning explaining that macOS also uses the combo, plus a one-click deep link to the system Keyboard Shortcuts pane where the user can turn the system one off (Znymok cannot toggle it programmatically). Escape cancels a recording in progress and keeps the previous shortcut. Function keys and arbitrary other-app conflict detection are out of MVP.
@@ -169,8 +173,8 @@ Developer-only controls required for MVP development and acceptance, used to ins
 _Avoid_: User settings, public debug UI
 
 **Save PNG**:
-The secondary MVP export path that opens the native macOS Save panel with a timestamped default PNG filename such as "Znymok 2026-05-27 14.32.08.png". Auto-save folders and export preferences are post-MVP.
-_Avoid_: Auto-save, export preferences
+The secondary MVP export path that opens the native macOS Save panel with a timestamped default PNG filename such as "Znymok 2026-05-27 14.32.08.png". Superseded by **Auto-Save** in Layer 6.5: the panel moves to Cmd+Shift+S and plain Cmd+S saves silently. Export preferences (filename templates, JPEG, 1x/2x) stay out permanently.
+_Avoid_: Filename templates, JPEG export, 1x/2x toggle, export preference panel
 
 **Crop**:
 The non-destructive editor framing tool (Layer 5, "Editor Depth"). Crop stores a single crop rectangle over the untouched full screenshot rather than cutting pixels: the full image stays resident (so Manual Redaction still samples the true original, ADR 0008), and the crop only bounds what the canvas shows and what Copy/Save export. Annotations keep their original image-pixel coordinates and are merely clipped to the frame for display and export — nothing is culled, so widening the frame later reveals hidden content again. Crop is a tool with one re-openable dimmed frame (resize handles plus a draggable interior, margins dimmed like the Capture Overlay); Enter or switching tools commits, Escape reverts the in-progress frame, and a Reset returns the frame to the full image. The header modifier slot shows a live `W × H px` readout. There is one crop rect at a time, it is fully undoable on the shared Edit History timeline, and committing or undoing a crop re-fits the viewport. While the Crop tool is active the canvas reveals the full image so the frame can be dragged back out; every other tool shows only the cropped region, which is also the only thing Basic Zoom fits and pans.
@@ -187,6 +191,26 @@ _Avoid_: On-curve-only hit testing, separate ellipse fill system
 **Number Marker**:
 A Layer 5 callout badge: a filled circle containing a sequential digit, placed by a single click (never a drag) at a point. Numbers are **derived from creation order** and always read 1…N with no gaps — deleting a marker auto-renumbers the rest, and there is no manual number editing or reordering in this layer. Size is a discrete Small/Medium/Large choice with no drag-resize; the modifier slot shows a fill color swatch and the size, the digit color is derived for contrast, and there is no stroke. Selecting the tool previews a ghost badge at the cursor showing the next number to be placed. Defaults to the orange-red Default Annotation Style with a white digit at medium size.
 _Avoid_: Manual numbering, gap numbering, drag-to-size badge, stroke-only/outline badge
+
+**Hand-Drawn Style**:
+The product's visual identity, decided 2026-10-02: annotations render as though sketched by hand — Excalidraw-style — because a sketched screenshot reads as an *explanation* rather than a document. Rough strokes apply to Arrow, Line, Rectangle, Ellipse and Freehand; text renders in **Playpen Sans**. Roughness is deterministic, seeded from the `Annotation.ID` so a shape looks identical across every redraw, zoom change and undo/redo — never re-rolled at draw time. Amplitude is defined in **image pixels**, like redaction strength (ADR 0007, ADR 0008), so the canvas preview and the flattened export match exactly. Deliberately *excluded*: Redaction (a pixelate filter has no stroke), the Crop frame, selection outlines and resize handles — a wobbly handle reads as a bug, not as charm. Editor chrome stays native AppKit; the playful signal lives in the exported image, which is the only part the audience sees.
+_Avoid_: Jittering on redraw, roughness in canvas points, rough selection handles, hand-drawn editor chrome, calling it a theme
+
+**Playpen Sans**:
+The handwritten font for text annotations and the marketing site, replacing both the system font in the editor and Gochi Hand on the web so product and marketing speak in one hand. OFL-1.1 (TypeTogether), bundled in the app and served via Google Fonts on the web. Chosen over Excalifont on measured grounds: a 0.537em x-height against 0.390em (38% more legible at the 11–15px annotations are actually read at), 160 Cyrillic glyphs against 114 with full Ukrainian `і ї є ґ`, a `wght` 100–800 axis where Excalifont has a single weight, and a `calt`-driven seven-alternates-per-character shuffler that Core Text applies by default — contextual rather than `rand`, so letterforms vary between repeats without re-rolling on redraw. The inline text field renders in the real font while typing, so a committed annotation never reflows.
+_Avoid_: Excalifont, Gochi Hand in new work, system font for annotations, non-WYSIWYG text editing, marketing the dyslexia/accessibility claims (exploratory, not established)
+
+**Clean Style**:
+The single app-level preference that turns **Hand-Drawn Style** off, rendering crisp strokes and a clean font for users pasting into customer-facing tickets. It is one global toggle, defaulting to hand-drawn — deliberately *not* a per-annotation modifier, because mixed rough and crisp shapes in one screenshot read as a mistake rather than a choice, and because the Contextual Modifiers slot stays tight.
+_Avoid_: Per-annotation style switch, per-tool clean/rough choice, a theme picker, defaulting to clean
+
+**Freehand**:
+A stroke annotation drawn by dragging: the sampled points are smoothed with Catmull-Rom interpolation **before** roughness is applied, so hand tremor and stylistic jitter never compound into mush. Points are stored in image-pixel space (ADR 0007) like every other annotation. It is an Editable Annotation with bounding-box resize that scales every point; there is no point-level editing. Freehand does **not** bring back the eraser — select + delete removes a whole stroke and undo covers the redraw case, whereas partial-stroke erasing is an entire interaction model.
+_Avoid_: Eraser, partial-stroke erasing, point-level editing, raw unsmoothed points, highlighter
+
+**Auto-Save**:
+The Layer 6.5 primary save path: **Cmd+S** writes a timestamped PNG straight to a configured folder with no dialog, and **Cmd+Shift+S** opens the native Save panel for a one-off location. Both leave the editor open with subtle feedback, like Copy Image. The folder is one of only two settings Layer 6.5 adds; there is no setting that changes what Cmd+S does, because that is the first step toward the settings dashboard this window exists to avoid.
+_Avoid_: A preference choosing Cmd+S behavior, filename templates, format choice, save-and-close
 
 ## Monorepo layout
 

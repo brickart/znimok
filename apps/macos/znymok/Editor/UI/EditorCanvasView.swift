@@ -168,32 +168,18 @@ private struct AnnotationLayer: View {
 
     private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
-        let lineWidth = annotation.style.strokeWidth * transform.scale
         switch annotation.shape {
-        case .rectangle(let rect):
-            // Rectangle Fill first, stroke on top — mirroring the flatten order so the canvas
-            // preview matches the export.
-            if let fill = annotation.style.fillColor {
-                context.fill(Path(canvasRect(rect)), with: .color(fill.color))
+        case .line, .arrow, .rectangle, .ellipse:
+            // These render through the rough-stroke generator (ADR 0012), rough or crisp: the same
+            // Core value the export flattens, generated in image pixels at the capture's display
+            // scale and only *scaled* here through the canvas transform — never generated at
+            // canvas scale. The crisp value is the ideal geometry, painted as it was before
+            // Hand-Drawn Style.
+            if let geometry = RoughStroke.geometry(for: annotation,
+                                                   displayScale: model.captured.metrics.scale,
+                                                   rendering: model.strokeRendering) {
+                draw(geometry, style: annotation.style, in: &context)
             }
-            context.stroke(Path(canvasRect(rect)), with: .color(color), lineWidth: lineWidth)
-        case .ellipse(let rect):
-            // Fill first, stroke on top — mirroring the rectangle and the flatten order.
-            let path = Path(ellipseIn: canvasRect(rect))
-            if let fill = annotation.style.fillColor {
-                context.fill(path, with: .color(fill.color))
-            }
-            context.stroke(path, with: .color(color), lineWidth: lineWidth)
-        case .arrow(let start, let end):
-            context.stroke(arrowPath(from: start, to: end, strokeWidth: annotation.style.strokeWidth),
-                           with: .color(color),
-                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round))
-        case .line(let start, let end):
-            var path = Path()
-            path.move(to: transform.canvasPoint(fromImagePixel: start))
-            path.addLine(to: transform.canvasPoint(fromImagePixel: end))
-            context.stroke(path, with: .color(color),
-                           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
@@ -235,17 +221,45 @@ private struct AnnotationLayer: View {
         }
     }
 
-    /// The shaft plus open "V" head of an arrow, in canvas points. Head size scales with the stroke so
-    /// it reads at any zoom, mirroring the export path (`EditorFlatten`).
-    private func arrowPath(from start: CGPoint, to end: CGPoint, strokeWidth: CGFloat) -> Path {
-        let a = transform.canvasPoint(fromImagePixel: start)
-        let b = transform.canvasPoint(fromImagePixel: end)
-        let head = AnnotationGeometry.arrowheadMetrics(strokeWidth: strokeWidth * transform.scale)
-        let (left, right) = AnnotationGeometry.arrowheadWings(from: a, to: b,
-                                                              length: head.length, width: head.width)
+    /// Paint a `RoughStroke.Geometry` in canvas points: the closed fill outline first (when the style
+    /// has a fill), then every stroke subpath on top, each stroked separately with the geometry's
+    /// caps and joins (round for everything rough; butt and miter for the crisp Rectangle and
+    /// Ellipse) — mirroring the export (`EditorFlatten`) so canvas and Copy/Save match.
+    private func draw(_ geometry: RoughStroke.Geometry, style: Annotation.Style,
+                      in context: inout GraphicsContext) {
+        if let outline = geometry.fill, let fill = style.fillColor {
+            if let box = geometry.fillBox {
+                // The crisp Rectangle Fill: a plain rect fill, as it has always been painted.
+                context.fill(Path(canvasRect(box)), with: .color(fill.color))
+            } else {
+                var path = canvasPath(outline)
+                path.closeSubpath()
+                context.fill(path, with: .color(fill.color))
+            }
+        }
+        let lineWidth = style.strokeWidth * transform.scale
+        let stroke: StrokeStyle
+        switch geometry.lineStyle {
+        case .round: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
+        case .sharp: stroke = StrokeStyle(lineWidth: lineWidth, lineCap: .butt, lineJoin: .miter)
+        }
+        for subpath in geometry.strokes {
+            context.stroke(canvasPath(subpath), with: .color(style.strokeColor.color), style: stroke)
+        }
+    }
+
+    /// An image-pixel subpath mapped point by point through the canvas transform.
+    private func canvasPath(_ subpath: RoughStroke.Subpath) -> Path {
         var path = Path()
-        path.move(to: a); path.addLine(to: b)
-        path.move(to: left); path.addLine(to: b); path.addLine(to: right)
+        for segment in subpath {
+            switch segment.mapped(transform.canvasPoint(fromImagePixel:)) {
+            case .move(let to): path.move(to: to)
+            case .line(let to): path.addLine(to: to)
+            case .cubic(let control1, let control2, let to):
+                path.addCurve(to: to, control1: control1, control2: control2)
+            case .close: path.closeSubpath()
+            }
+        }
         return path
     }
 

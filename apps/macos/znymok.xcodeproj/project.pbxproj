@@ -117,6 +117,15 @@
 		000000000000000000000931 /* BugReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000930 /* BugReport.swift */; };
 		000000000000000000000932 /* BugReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000930 /* BugReport.swift */; };
 		000000000000000000000934 /* BugReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000933 /* BugReportTests.swift */; };
+		000000000000000000000981 /* AnnotationFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000980 /* AnnotationFont.swift */; };
+		000000000000000000000982 /* AnnotationFont.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000980 /* AnnotationFont.swift */; };
+		000000000000000000000984 /* AnnotationFontTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000983 /* AnnotationFontTests.swift */; };
+		000000000000000000000986 /* PlaypenSans[wght].ttf in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000985 /* PlaypenSans[wght].ttf */; };
+		000000000000000000000987 /* PlaypenSans[wght].ttf in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000985 /* PlaypenSans[wght].ttf */; };
+		000000000000000000000989 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000988 /* OFL.txt */; };
+		000000000000000000000992 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
+		000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
+		000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000994 /* AnnotationTextPlacementTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -211,6 +220,12 @@
 		000000000000000000000951 /* AutoUpdateLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoUpdateLive.swift; sourceTree = "<group>"; };
 		000000000000000000000952 /* UpdateActivation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateActivation.swift; sourceTree = "<group>"; };
 		000000000000000000000953 /* UpdateActivationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateActivationTests.swift; sourceTree = "<group>"; };
+		000000000000000000000980 /* AnnotationFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationFont.swift; sourceTree = "<group>"; };
+		000000000000000000000983 /* AnnotationFontTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationFontTests.swift; sourceTree = "<group>"; };
+		000000000000000000000985 /* PlaypenSans[wght].ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlaypenSans[wght].ttf"; sourceTree = "<group>"; };
+		000000000000000000000988 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		000000000000000000000991 /* AnnotationTextPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacement.swift; sourceTree = "<group>"; };
+		000000000000000000000994 /* AnnotationTextPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacementTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -286,6 +301,8 @@
 				000000000000000000000535 /* EditorStateTests.swift */,
 				000000000000000000000701 /* RedactionEffectTests.swift */,
 				000000000000000000000971 /* RoughStrokeTests.swift */,
+				000000000000000000000983 /* AnnotationFontTests.swift */,
+				000000000000000000000994 /* AnnotationTextPlacementTests.swift */,
 				000000000000000000000722 /* EditorStyleTests.swift */,
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
@@ -448,6 +465,7 @@
 				000000000000000000000501 /* Core */,
 				000000000000000000000502 /* Live */,
 				000000000000000000000503 /* UI */,
+				000000000000000000000990 /* Fonts */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -468,6 +486,7 @@
 				000000000000000000000525 /* EditorState.swift */,
 				000000000000000000000700 /* RedactionEffect.swift */,
 				000000000000000000000970 /* RoughStroke.swift */,
+				000000000000000000000980 /* AnnotationFont.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -489,6 +508,7 @@
 				000000000000000000000519 /* EditorHeaderView.swift */,
 				000000000000000000000520 /* TemporaryEditorView.swift */,
 				000000000000000000000521 /* TemporaryEditorWindowController.swift */,
+				000000000000000000000991 /* AnnotationTextPlacement.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -510,6 +530,16 @@
 				000000000000000000000952 /* UpdateActivation.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		000000000000000000000990 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000985 /* PlaypenSans[wght].ttf */,
+				000000000000000000000988 /* OFL.txt */,
+			);
+			name = Fonts;
+			path = Resources/Fonts;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -601,6 +631,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000036 /* Assets.xcassets in Resources */,
+				000000000000000000000986 /* PlaypenSans[wght].ttf in Resources */,
+				000000000000000000000989 /* OFL.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -608,6 +640,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				000000000000000000000987 /* PlaypenSans[wght].ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -646,6 +679,7 @@
 				000000000000000000000546 /* EditorModel.swift in Sources */,
 				000000000000000000000547 /* EditorTheme.swift in Sources */,
 				000000000000000000000548 /* EditorCanvasView.swift in Sources */,
+				000000000000000000000992 /* AnnotationTextPlacement.swift in Sources */,
 				000000000000000000000549 /* EditorHeaderView.swift in Sources */,
 				000000000000000000000550 /* TemporaryEditorView.swift in Sources */,
 				000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */,
@@ -656,6 +690,7 @@
 				000000000000000000000573 /* EditorState.swift in Sources */,
 				000000000000000000000710 /* RedactionEffect.swift in Sources */,
 				000000000000000000000972 /* RoughStroke.swift in Sources */,
+				000000000000000000000981 /* AnnotationFont.swift in Sources */,
 				000000000000000000000820 /* AppVersion.swift in Sources */,
 				000000000000000000000821 /* LaunchAtLoginService.swift in Sources */,
 				000000000000000000000822 /* LaunchAtLoginLive.swift in Sources */,
@@ -717,6 +752,10 @@
 				000000000000000000000712 /* RedactionEffectTests.swift in Sources */,
 				000000000000000000000973 /* RoughStroke.swift in Sources */,
 				000000000000000000000974 /* RoughStrokeTests.swift in Sources */,
+				000000000000000000000982 /* AnnotationFont.swift in Sources */,
+				000000000000000000000984 /* AnnotationFontTests.swift in Sources */,
+				000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */,
+				000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */,
 				000000000000000000000830 /* AppVersion.swift in Sources */,
 				000000000000000000000831 /* ShortcutDisplay.swift in Sources */,
 				000000000000000000000832 /* AppVersionTests.swift in Sources */,

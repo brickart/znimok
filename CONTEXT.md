@@ -132,7 +132,7 @@ _Avoid_: Settings-heavy menu, export preferences, AI settings, "Preferences…" 
 
 **Settings Window**:
 The tiny native settings window (user-facing label "Settings", opened from the Menu Bar Menu). Its MVP form held only a global shortcut recorder, launch-at-login if easy, and an About block (app name + version). The Friends Release adds, in the same window: a "Check for Updates…" action and a "Report a Bug…" action in the About block, plus a "Send crash reports" opt-out toggle. It stays a small, focused window, not a dashboard — appearance, default styles, export folders, AI settings, history settings, and advanced capture options remain out. (Formerly "MVP Preferences".)
-Layer 6.5 adds exactly two more: the **Clean Style** toggle and the **Auto-Save** folder. Appearance, default styles, AI settings, history settings and advanced capture options remain out.
+Two more follow, and no others: the **Clean Style** toggle (Friends Release) and the **Auto-Save** folder (Layer 6.5). Appearance, default styles, AI settings, history settings and advanced capture options remain out.
 _Avoid_: Settings dashboard, advanced preferences, multi-pane settings, per-tool style preferences
 
 **Screenshot Shortcut**:
@@ -201,7 +201,7 @@ The handwritten font for text annotations and the marketing site, replacing both
 _Avoid_: Excalifont, Gochi Hand in new work, system font for annotations, non-WYSIWYG text editing, marketing the dyslexia/accessibility claims (exploratory, not established)
 
 **Clean Style**:
-The single app-level preference that turns **Hand-Drawn Style** off, rendering crisp strokes and a clean font for users pasting into customer-facing tickets. It is one global toggle, defaulting to hand-drawn — deliberately *not* a per-annotation modifier, because mixed rough and crisp shapes in one screenshot read as a mistake rather than a choice, and because the Contextual Modifiers slot stays tight.
+The single app-level preference that turns **Hand-Drawn Style** off, rendering crisp strokes and the system UI font (the text annotations' pre-**Playpen Sans** look) for users pasting into customer-facing tickets. It ships in the Friends Release. It is one global toggle, defaulting to hand-drawn — deliberately *not* a per-annotation modifier, because mixed rough and crisp shapes in one screenshot read as a mistake rather than a choice, and because the Contextual Modifiers slot stays tight.
 _Avoid_: Per-annotation style switch, per-tool clean/rough choice, a theme picker, defaulting to clean
 
 **Freehand**:
@@ -209,7 +209,7 @@ A stroke annotation drawn by dragging: the sampled points are smoothed with Catm
 _Avoid_: Eraser, partial-stroke erasing, point-level editing, raw unsmoothed points, highlighter
 
 **Auto-Save**:
-The Layer 6.5 primary save path: **Cmd+S** writes a timestamped PNG straight to a configured folder with no dialog, and **Cmd+Shift+S** opens the native Save panel for a one-off location. Both leave the editor open with subtle feedback, like Copy Image. The folder is one of only two settings Layer 6.5 adds; there is no setting that changes what Cmd+S does, because that is the first step toward the settings dashboard this window exists to avoid.
+The Layer 6.5 primary save path: **Cmd+S** writes a timestamped PNG straight to a configured folder (default `~/Desktop`) with no dialog, and **Cmd+Shift+S** opens the native Save panel for a one-off location. Both leave the editor open with subtle feedback, like Copy Image. The folder is one of only two settings Layer 6.5 adds; there is no setting that changes what Cmd+S does, because that is the first step toward the settings dashboard this window exists to avoid.
 _Avoid_: A preference choosing Cmd+S behavior, filename templates, format choice, save-and-close
 
 ## Monorepo layout

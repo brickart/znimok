@@ -187,7 +187,7 @@ private struct AnnotationLayer: View {
             let origin = transform.canvasPoint(fromImagePixel: box.origin)
             let resolved = context.resolve(
                 Text(string)
-                    .font(.system(size: annotation.style.fontSize * transform.scale, weight: .semibold))
+                    .font(Font(AnnotationFont.text(size: annotation.style.fontSize * transform.scale)))
                     .foregroundColor(color))
             context.draw(resolved, at: origin, anchor: .topLeading)
         case .number(let center):
@@ -405,7 +405,8 @@ private struct InlineTextEditor: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(onChange: onChange) }
 
     private func apply(pointSize: CGFloat, color: Color, to field: NSTextField) {
-        field.font = .systemFont(ofSize: max(pointSize, 1), weight: .semibold)
+        // Same face, weight and size as the committed label, so committing never reflows.
+        field.font = AnnotationFont.text(size: max(pointSize, 1)) as NSFont
         field.textColor = NSColor(color)
     }
 

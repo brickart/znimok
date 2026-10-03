@@ -143,10 +143,16 @@ private struct AnnotationLayer: View {
         if let id = model.editor.editingText,
            let annotation = model.editor.annotations.first(where: { $0.id == id }),
            case .text(let box, let string) = annotation.shape {
-            let origin = transform.canvasPoint(fromImagePixel: box.origin)
+            let pointSize = annotation.style.fontSize * transform.scale
+            // Pin the field editor's first baseline to the one the canvas and export draw at, so the
+            // glyphs don't jump when the field is swapped for the committed label.
+            let baseline = transform.canvasPoint(fromImagePixel: AnnotationFont.firstBaseline(
+                in: box, fontSize: annotation.style.fontSize))
+            let origin = AnnotationTextPlacement.fieldOrigin(
+                forFirstBaseline: baseline, font: AnnotationFont.text(size: max(pointSize, 1)) as NSFont)
             InlineTextEditor(
                 text: string,
-                pointSize: annotation.style.fontSize * transform.scale,
+                pointSize: pointSize,
                 color: annotation.style.strokeColor.color,
                 onChange: { newString, fittedPointSize in
                     let imageSize = CGSize(width: fittedPointSize.width / transform.scale,
@@ -184,12 +190,10 @@ private struct AnnotationLayer: View {
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
             guard model.editor.editingText != annotation.id else { return }
-            let origin = transform.canvasPoint(fromImagePixel: box.origin)
-            let resolved = context.resolve(
-                Text(string)
-                    .font(Font(AnnotationFont.text(size: annotation.style.fontSize * transform.scale)))
-                    .foregroundColor(color))
-            context.draw(resolved, at: origin, anchor: .topLeading)
+            let baseline = AnnotationFont.firstBaseline(in: box, fontSize: annotation.style.fontSize)
+            context.drawAnnotationText(string, color: color,
+                                       pointSize: annotation.style.fontSize * transform.scale,
+                                       firstBaseline: transform.canvasPoint(fromImagePixel: baseline))
         case .number(let center):
             // A filled badge with the derived digit centered in an auto-contrast color — the same look
             // the export flattens. No stroke (CONTEXT.md "Number Marker").
@@ -277,7 +281,7 @@ private struct AnnotationLayer: View {
 
         let resolved = context.resolve(
             Text(String(digit))
-                .font(.system(size: diameter * 0.58, weight: .semibold))
+                .font(Font(AnnotationFont.numberMarker(size: diameter * 0.58)))
                 .foregroundColor(fill.contrastingDigit.color.opacity(opacity)))
         context.draw(resolved, at: canvasCenter, anchor: .center)
     }
@@ -372,25 +376,17 @@ private struct InlineTextEditor: NSViewRepresentable {
     let color: Color
     let onChange: (String, CGSize) -> Void
 
-    func makeNSView(context: Context) -> NSTextField {
-        let field = FocusOnAppearTextField(string: text)
-        field.isBordered = false
-        field.drawsBackground = false
-        field.focusRingType = .none
-        field.usesSingleLineMode = true
-        field.cell?.wraps = false
-        field.cell?.isScrollable = true
-        field.lineBreakMode = .byClipping
+    func makeNSView(context: Context) -> AnnotationTextField {
+        let field = AnnotationTextField(text: text)
         field.delegate = context.coordinator
-        field.translatesAutoresizingMaskIntoConstraints = false
-        apply(pointSize: pointSize, color: color, to: field)
+        field.apply(pointSize: pointSize, color: NSColor(color))
         return field
     }
 
-    func updateNSView(_ field: NSTextField, context: Context) {
+    func updateNSView(_ field: AnnotationTextField, context: Context) {
         context.coordinator.onChange = onChange
         let sizeBefore = field.intrinsicContentSize
-        apply(pointSize: pointSize, color: color, to: field)
+        field.apply(pointSize: pointSize, color: NSColor(color))
         if field.stringValue != text { field.stringValue = text }
         // A Size pick mid-edit changes the metrics without a keystroke; re-report the fitted size
         // (next tick — this runs during view update) so the label's box never goes stale.
@@ -404,12 +400,6 @@ private struct InlineTextEditor: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(onChange: onChange) }
 
-    private func apply(pointSize: CGFloat, color: Color, to field: NSTextField) {
-        // Same face, weight and size as the committed label, so committing never reflows.
-        field.font = AnnotationFont.text(size: max(pointSize, 1)) as NSFont
-        field.textColor = NSColor(color)
-    }
-
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var onChange: (String, CGSize) -> Void
         init(onChange: @escaping (String, CGSize) -> Void) { self.onChange = onChange }
@@ -418,19 +408,6 @@ private struct InlineTextEditor: NSViewRepresentable {
             guard let field = notification.object as? NSTextField else { return }
             onChange(field.stringValue, field.intrinsicContentSize)
         }
-    }
-}
-
-/// An empty borderless label field is invisible until its caret blinks, so the caret *is* the
-/// placement feedback. Claiming first responder the instant the field joins the window — rather than
-/// hopping through `DispatchQueue.main.async`, whose block can stall until the placing click is
-/// released while the run loop is in event-tracking mode — makes the field appear on the same gesture
-/// that placed it.
-private final class FocusOnAppearTextField: NSTextField {
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        guard window != nil else { return }
-        window?.makeFirstResponder(self)
     }
 }
 

@@ -21,12 +21,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     init(launchAtLogin: LaunchAtLoginService,
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
+         cleanStyle: CleanStylePreference,
          shortcut: Shortcut,
          version: AppVersionInfo = AppVersionInfo(),
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
         let viewModel = SettingsViewModel(launchAtLogin: launchAtLogin,
                                           crashReporting: crashReporting,
                                           autoUpdate: autoUpdate,
+                                          cleanStyle: cleanStyle,
                                           shortcut: shortcut,
                                           version: version,
                                           onShortcutChange: onShortcutChange)

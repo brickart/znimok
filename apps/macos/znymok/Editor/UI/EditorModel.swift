@@ -22,10 +22,11 @@ final class EditorModel: ObservableObject {
 
     private let export: EditorExportService
 
-    /// The single rough-or-crisp input both renderers take (ADR 0012): the canvas preview and the
-    /// export flatten read this one value, so they can never disagree. Hard-wired to **Hand-Drawn
-    /// Style**; the **Clean Style** preference will drive it.
-    let strokeRendering: RoughStroke.Rendering = .rough
+    /// The single rough-or-crisp input both renderers take (ADR 0012): the canvas preview, the inline
+    /// text field and the export flatten read this one value — for the strokes and the text face
+    /// alike — so they can never disagree. Follows the **Clean Style** preference live, so flipping
+    /// the Settings toggle restyles an open editor at once.
+    @Published private(set) var rendering: RoughStroke.Rendering
 
     /// Wired by the window controller to the real window's traffic-light actions.
     var onClose: () -> Void = {}
@@ -35,9 +36,10 @@ final class EditorModel: ObservableObject {
     /// Checkerboard breathing room around the image at fit and at the pan limits.
     private static let canvasInset: CGFloat = 24
 
-    init(captured: CapturedImage, export: EditorExportService) {
+    init(captured: CapturedImage, export: EditorExportService, cleanStyle: CleanStylePreference) {
         self.captured = captured
         self.export = export
+        self.rendering = RoughStroke.Rendering(cleanStyle: cleanStyle.isOn)
         let pixelSize = CGSize(width: CGFloat(captured.cgImage.width),
                                height: CGFloat(captured.cgImage.height))
         self.editor = EditorState(imageSize: pixelSize)
@@ -46,6 +48,11 @@ final class EditorModel: ObservableObject {
             displayScale: captured.metrics.scale,
             canvasSize: .zero,
             inset: Self.canvasInset)
+        // Follow the toggle for as long as this editor lives (the subscription ends with `self`).
+        cleanStyle.$isOn
+            .map(RoughStroke.Rendering.init(cleanStyle:))
+            .removeDuplicates()
+            .assign(to: &$rendering)
     }
 
     // MARK: - Engine intents
@@ -238,7 +245,7 @@ final class EditorModel: ObservableObject {
         export.copyToPasteboard(EditorFlatten.flatten(captured, annotations: editor.annotations,
                                                       crop: editor.cropRect,
                                                       redactions: readyRedactionPreviews,
-                                                      rendering: strokeRendering))
+                                                      rendering: rendering))
         flash("Copied")
     }
 
@@ -249,7 +256,7 @@ final class EditorModel: ObservableObject {
         let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
                                           crop: editor.cropRect,
                                           redactions: readyRedactionPreviews,
-                                          rendering: strokeRendering)
+                                          rendering: rendering)
         export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }
             self?.flash("Saved")

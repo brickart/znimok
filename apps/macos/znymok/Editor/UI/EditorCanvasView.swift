@@ -147,13 +147,15 @@ private struct AnnotationLayer: View {
             // Pin the field editor's first baseline to the one the canvas and export draw at, so the
             // glyphs don't jump when the field is swapped for the committed label.
             let baseline = transform.canvasPoint(fromImagePixel: AnnotationFont.firstBaseline(
-                in: box, fontSize: annotation.style.fontSize))
+                in: box, fontSize: annotation.style.fontSize, rendering: model.rendering))
             let origin = AnnotationTextPlacement.fieldOrigin(
-                forFirstBaseline: baseline, font: AnnotationFont.text(size: max(pointSize, 1)) as NSFont)
+                forFirstBaseline: baseline,
+                font: AnnotationFont.text(size: max(pointSize, 1), rendering: model.rendering) as NSFont)
             InlineTextEditor(
                 text: string,
                 pointSize: pointSize,
                 color: annotation.style.strokeColor.color,
+                rendering: model.rendering,
                 onChange: { newString, fittedPointSize in
                     let imageSize = CGSize(width: fittedPointSize.width / transform.scale,
                                            height: fittedPointSize.height / transform.scale)
@@ -183,17 +185,19 @@ private struct AnnotationLayer: View {
             // Hand-Drawn Style.
             if let geometry = RoughStroke.geometry(for: annotation,
                                                    displayScale: model.captured.metrics.scale,
-                                                   rendering: model.strokeRendering) {
+                                                   rendering: model.rendering) {
                 draw(geometry, style: annotation.style, in: &context)
             }
         case .text(let box, let string):
             // While a label is being edited its live `NSTextField` is shown on top, so skip the static
             // draw for that one to avoid a doubled glyph.
             guard model.editor.editingText != annotation.id else { return }
-            let baseline = AnnotationFont.firstBaseline(in: box, fontSize: annotation.style.fontSize)
+            let baseline = AnnotationFont.firstBaseline(in: box, fontSize: annotation.style.fontSize,
+                                                        rendering: model.rendering)
             context.drawAnnotationText(string, color: color,
                                        pointSize: annotation.style.fontSize * transform.scale,
-                                       firstBaseline: transform.canvasPoint(fromImagePixel: baseline))
+                                       firstBaseline: transform.canvasPoint(fromImagePixel: baseline),
+                                       rendering: model.rendering)
         case .number(let center):
             // A filled badge with the derived digit centered in an auto-contrast color — the same look
             // the export flattens. No stroke (CONTEXT.md "Number Marker").
@@ -375,22 +379,24 @@ private struct InlineTextEditor: NSViewRepresentable {
     let text: String
     let pointSize: CGFloat
     let color: Color
+    let rendering: RoughStroke.Rendering
     let onChange: (String, CGSize) -> Void
 
     func makeNSView(context: Context) -> AnnotationTextField {
         let field = AnnotationTextField(text: text)
         field.delegate = context.coordinator
-        field.apply(pointSize: pointSize, color: NSColor(color))
+        field.apply(pointSize: pointSize, color: NSColor(color), rendering: rendering)
         return field
     }
 
     func updateNSView(_ field: AnnotationTextField, context: Context) {
         context.coordinator.onChange = onChange
         let sizeBefore = field.intrinsicContentSize
-        field.apply(pointSize: pointSize, color: NSColor(color))
+        field.apply(pointSize: pointSize, color: NSColor(color), rendering: rendering)
         if field.stringValue != text { field.stringValue = text }
-        // A Size pick mid-edit changes the metrics without a keystroke; re-report the fitted size
-        // (next tick — this runs during view update) so the label's box never goes stale.
+        // A Size pick or a Clean Style toggle mid-edit changes the metrics without a keystroke;
+        // re-report the fitted size (next tick — this runs during view update) so the label's box
+        // never goes stale.
         let sizeAfter = field.intrinsicContentSize
         if sizeAfter != sizeBefore, !field.stringValue.isEmpty {
             let string = field.stringValue

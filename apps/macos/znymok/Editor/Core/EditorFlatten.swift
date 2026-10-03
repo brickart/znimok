@@ -19,8 +19,9 @@ enum EditorFlatten {
     /// builds whatever variants the annotations use.
     ///
     /// `rendering` is the single rough-or-crisp input (ADR 0012): `.rough` is **Hand-Drawn Style**,
-    /// `.crisp` the ideal geometry kept alive for **Clean Style**. The strokes come from
-    /// `RoughStroke`, the same Core value the canvas preview draws, at the capture's display scale.
+    /// `.crisp` **Clean Style**'s ideal geometry. The strokes come from `RoughStroke`, the same Core
+    /// value the canvas preview draws, at the capture's display scale; Text labels take their face
+    /// from `AnnotationFont` for the same `rendering`.
     static func flatten(_ captured: CapturedImage, annotations: [Annotation] = [],
                         crop: CGRect? = nil,
                         redactions prebuilt: [RedactionEffect.Variant: RedactionEffect.Rendered] = [:],
@@ -121,7 +122,7 @@ enum EditorFlatten {
             drawNumberBadge(center: center, style: annotation.style,
                             digit: numbers[annotation.id] ?? 1, in: context)
         case .text(let box, let string):
-            drawText(string, in: box, style: annotation.style, context: context)
+            drawText(string, in: box, style: annotation.style, rendering: rendering, context: context)
         case .line, .arrow, .rectangle, .ellipse, .freehand:
             if let geometry = RoughStroke.geometry(for: annotation, displayScale: displayScale,
                                                    rendering: rendering) {
@@ -242,11 +243,11 @@ enum EditorFlatten {
     /// Draw a Text label upright at the capture's full resolution. The surrounding context is flipped
     /// into image space (y-down); CoreText glyphs are defined y-up, so a `(1, -1)` text matrix counters
     /// the flip and the first baseline sits at `AnnotationFont.firstBaseline` — the same point the live
-    /// canvas and the inline field are pinned to.
-    private static func drawText(_ string: String, in box: CGRect,
-                                 style: Annotation.Style, context: CGContext) {
+    /// canvas and the inline field are pinned to — in the face `rendering` selects.
+    private static func drawText(_ string: String, in box: CGRect, style: Annotation.Style,
+                                 rendering: RoughStroke.Rendering, context: CGContext) {
         guard !string.isEmpty else { return }
-        let font = AnnotationFont.text(size: style.fontSize)
+        let font = AnnotationFont.text(size: style.fontSize, rendering: rendering)
         let attributes = [
             kCTFontAttributeName: font,
             kCTForegroundColorAttributeName: style.strokeColor.cgColor
@@ -256,7 +257,8 @@ enum EditorFlatten {
 
         context.saveGState()
         context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-        context.textPosition = AnnotationFont.firstBaseline(in: box, fontSize: style.fontSize)
+        context.textPosition = AnnotationFont.firstBaseline(in: box, fontSize: style.fontSize,
+                                                            rendering: rendering)
         CTLineDraw(line, context)
         context.restoreGState()
     }

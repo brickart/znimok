@@ -1228,17 +1228,29 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertGreaterThan(painted, 600) // at least the stroke's worth of ink landed
     }
 
-    func testNumberMarkerAndTextExportIdenticallyUnderTheRoughOrCrispInput() {
+    /// A Number Marker's digit is the system face in both styles, so it exports identically.
+    func testNumberMarkerExportsIdenticallyUnderTheRoughOrCrispInput() {
         let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
         let badge = numberBadge(at: CGPoint(x: 40, y: 40))
+
+        let rough = EditorFlatten.flatten(captured, annotations: [badge], rendering: .rough)
+        let crisp = EditorFlatten.flatten(captured, annotations: [badge], rendering: .crisp)
+
+        XCTAssertEqual(pixels(of: rough), pixels(of: crisp))
+    }
+
+    /// Text follows the same input as the strokes (Clean Style switches both together): Playpen Sans
+    /// under `.rough`, the system face under `.crisp`, drawn at the same first baseline.
+    func testTextExportsInTheFaceTheRoughOrCrispInputSelects() {
+        let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
         let label = Annotation(id: Annotation.ID(),
                                shape: .text(CGRect(x: 80, y: 30, width: 100, height: 40), string: "Hi"),
                                style: .default)
 
-        let rough = EditorFlatten.flatten(captured, annotations: [badge, label], rendering: .rough)
-        let crisp = EditorFlatten.flatten(captured, annotations: [badge, label], rendering: .crisp)
+        let rough = EditorFlatten.flatten(captured, annotations: [label], rendering: .rough)
+        let crisp = EditorFlatten.flatten(captured, annotations: [label], rendering: .crisp)
 
-        XCTAssertEqual(pixels(of: rough), pixels(of: crisp))
+        XCTAssertNotEqual(pixels(of: rough), pixels(of: crisp))
     }
 
     // MARK: - Helpers

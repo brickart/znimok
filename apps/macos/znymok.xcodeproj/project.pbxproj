@@ -129,6 +129,9 @@
 		000000000000000000000997 /* Freehand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000996 /* Freehand.swift */; };
 		000000000000000000000998 /* Freehand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000996 /* Freehand.swift */; };
 		00000000000000000000099A /* FreehandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000999 /* FreehandTests.swift */; };
+		0000000000000000000009A1 /* CleanStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000009A0 /* CleanStyle.swift */; };
+		0000000000000000000009A2 /* CleanStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000009A0 /* CleanStyle.swift */; };
+		0000000000000000000009A4 /* CleanStyleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0000000000000000000009A3 /* CleanStyleTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -231,6 +234,8 @@
 		000000000000000000000994 /* AnnotationTextPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacementTests.swift; sourceTree = "<group>"; };
 		000000000000000000000996 /* Freehand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freehand.swift; sourceTree = "<group>"; };
 		000000000000000000000999 /* FreehandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreehandTests.swift; sourceTree = "<group>"; };
+		0000000000000000000009A0 /* CleanStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanStyle.swift; sourceTree = "<group>"; };
+		0000000000000000000009A3 /* CleanStyleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleanStyleTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -309,6 +314,7 @@
 				000000000000000000000983 /* AnnotationFontTests.swift */,
 				000000000000000000000994 /* AnnotationTextPlacementTests.swift */,
 				000000000000000000000999 /* FreehandTests.swift */,
+				0000000000000000000009A3 /* CleanStyleTests.swift */,
 				000000000000000000000722 /* EditorStyleTests.swift */,
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
@@ -402,6 +408,7 @@
 				000000000000000000000811 /* LaunchAtLoginService.swift */,
 				000000000000000000000910 /* CrashReportingService.swift */,
 				000000000000000000000911 /* CrashReportingStore.swift */,
+				0000000000000000000009A0 /* CleanStyle.swift */,
 				000000000000000000000950 /* AutoUpdateService.swift */,
 			);
 			path = Core;
@@ -710,6 +717,7 @@
 				000000000000000000000841 /* ShortcutValidation.swift in Sources */,
 				000000000000000000000920 /* CrashReportingService.swift in Sources */,
 				000000000000000000000921 /* CrashReportingStore.swift in Sources */,
+				0000000000000000000009A1 /* CleanStyle.swift in Sources */,
 				000000000000000000000922 /* CrashReportingLive.swift in Sources */,
 				000000000000000000000931 /* BugReport.swift in Sources */,
 				000000000000000000000960 /* AutoUpdateService.swift in Sources */,
@@ -777,6 +785,8 @@
 				000000000000000000000923 /* CrashReportingService.swift in Sources */,
 				000000000000000000000924 /* CrashReportingStore.swift in Sources */,
 				000000000000000000000925 /* CrashReportingTests.swift in Sources */,
+				0000000000000000000009A2 /* CleanStyle.swift in Sources */,
+				0000000000000000000009A4 /* CleanStyleTests.swift in Sources */,
 				000000000000000000000932 /* BugReport.swift in Sources */,
 				000000000000000000000934 /* BugReportTests.swift in Sources */,
 				000000000000000000000963 /* UpdateActivation.swift in Sources */,

@@ -20,6 +20,9 @@ final class AppCoordinator {
     private let shortcutStore: ShortcutStore
     private let crashReporting: CrashReportingService = CrashReportingLive()
     private let autoUpdate: AutoUpdateService = AutoUpdateLive()
+    /// The one live **Clean Style** preference: the Settings toggle writes it, every open editor
+    /// follows it.
+    private let cleanStyle = CleanStylePreference()
 
     /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
     /// used only when nothing is stored). When the Shortcut Recorder commits a change the coordinator
@@ -84,6 +87,7 @@ final class AppCoordinator {
                 launchAtLogin: LaunchAtLoginLive(),
                 crashReporting: crashReporting,
                 autoUpdate: autoUpdate,
+                cleanStyle: cleanStyle,
                 shortcut: currentShortcut,
                 onShortcutChange: { [weak self] shortcut in self?.applyShortcut(shortcut) }
             )
@@ -172,7 +176,8 @@ final class AppCoordinator {
     /// intact. Opening it flips the Dock icon on via the `Activation` rule.
     private func presentEditor(_ captured: CapturedImage) {
         editor?.close()
-        let controller = TemporaryEditorWindowController(captured: captured, export: export)
+        let controller = TemporaryEditorWindowController(captured: captured, export: export,
+                                                         cleanStyle: cleanStyle)
         controller.onWindowClose = { [weak self] in self?.editor = nil }
         editor = controller
         controller.present()

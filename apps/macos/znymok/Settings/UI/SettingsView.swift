@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Drives the Settings window from `Core` seams (ADR 0004). Holds the launch-at-login toggle
-/// state, the crash-reporting opt-out toggle, the read-only **Screenshot Shortcut** glyphs, and
-/// the About text.
+/// state, the crash-reporting opt-out toggle, the Clean Style toggle, the read-only **Screenshot
+/// Shortcut** glyphs, and the About text.
 @MainActor
 final class SettingsViewModel: ObservableObject {
     /// The live launch-at-login state shown by the toggle. Re-read on appear and after any change.
@@ -28,6 +28,9 @@ final class SettingsViewModel: ObservableObject {
     /// Whether crash reports are currently being sent to Sentry. Default ON; persisted across launches.
     @Published private(set) var crashReportingEnabled: Bool
 
+    /// Whether **Clean Style** is on (crisp strokes + system font). Default off; persisted across launches.
+    @Published private(set) var cleanStyleEnabled: Bool
+
     let appName: String
     let versionText: String
     let copyright: String
@@ -40,6 +43,7 @@ final class SettingsViewModel: ObservableObject {
     private let launchAtLogin: LaunchAtLoginService
     private let crashReporting: CrashReportingService
     private let autoUpdate: AutoUpdateService
+    private let cleanStyle: CleanStylePreference
 
     /// The shortcut currently in effect. Held so Reset and recording start from the right place; the
     /// glyph string mirrors it for display.
@@ -56,14 +60,17 @@ final class SettingsViewModel: ObservableObject {
     init(launchAtLogin: LaunchAtLoginService,
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
+         cleanStyle: CleanStylePreference,
          shortcut: Shortcut,
          version: AppVersionInfo,
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
         self.launchAtLogin = launchAtLogin
         self.crashReporting = crashReporting
         self.autoUpdate = autoUpdate
+        self.cleanStyle = cleanStyle
         self.launchAtLoginEnabled = launchAtLogin.isEnabled
         self.crashReportingEnabled = crashReporting.isEnabled
+        self.cleanStyleEnabled = cleanStyle.isOn
         self.currentShortcut = shortcut
         self.shortcutGlyphs = shortcut.glyphs
         self.onShortcutChange = onShortcutChange
@@ -225,6 +232,13 @@ final class SettingsViewModel: ObservableObject {
         crashReporting.setEnabled(enabled)
         crashReportingEnabled = enabled
     }
+
+    /// Persist the Clean Style preference; every open editor restyles live through the shared
+    /// `CleanStylePreference`.
+    func setCleanStyle(_ enabled: Bool) {
+        cleanStyle.set(enabled)
+        cleanStyleEnabled = enabled
+    }
 }
 
 /// Znymok's tiny native Settings surface (PRD User Stories 1, 4, 7–12): a read-only Screenshot
@@ -238,6 +252,7 @@ struct SettingsView: View {
             shortcutRow
             launchAtLoginToggle
             crashReportingToggle
+            cleanStyleToggle
             Divider()
             about
         }
@@ -307,6 +322,22 @@ struct SettingsView: View {
             get: { viewModel.crashReportingEnabled },
             set: { viewModel.setCrashReporting($0) }
         ))
+    }
+
+    /// The one global **Clean Style** switch: crisp strokes and the system font instead of the
+    /// hand-drawn look, for every annotation at once (never per annotation or per tool).
+    private var cleanStyleToggle: some View {
+        Toggle(isOn: Binding(
+            get: { viewModel.cleanStyleEnabled },
+            set: { viewModel.setCleanStyle($0) }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Clean Style")
+                Text("Crisp lines and the system font instead of the hand-drawn look.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private var about: some View {

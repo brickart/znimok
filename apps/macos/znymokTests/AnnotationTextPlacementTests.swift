@@ -19,42 +19,54 @@ final class AnnotationTextPlacementTests: XCTestCase {
     /// to ½pt (2 px) off vertically.
     private let tolerance = 1
 
+    /// In both styles — Playpen Sans (Hand-Drawn Style) and the system face (Clean Style) — with the
+    /// field re-fonted from the *other* style mid-edit, as toggling Clean Style with a label open does.
     func testFieldCanvasAndExportPlaceTheFirstGlyphIdentically() throws {
-        for pointSize: CGFloat in [11, 13, 15, 24] {
-            let box = CGRect(x: 10, y: 10, width: 150, height: 40) // canvas points
-            let baseline = AnnotationFont.firstBaseline(
-                in: box.applying(CGAffineTransform(scaleX: pixelsPerPoint, y: pixelsPerPoint)),
-                fontSize: pointSize * pixelsPerPoint)
-            let canvasBaseline = CGPoint(x: baseline.x / pixelsPerPoint, y: baseline.y / pixelsPerPoint)
-
-            let export = try XCTUnwrap(inkBounds(exportImage(box: box, pointSize: pointSize)))
-            let canvas = try XCTUnwrap(inkBounds(canvasImage(baseline: canvasBaseline, pointSize: pointSize)))
-            let field = try XCTUnwrap(inkBounds(fieldImage(baseline: canvasBaseline, pointSize: pointSize)))
-
-            for (name, rendered) in [("canvas", canvas), ("field", field)] {
-                XCTAssertLessThanOrEqual(abs(rendered.minX - export.minX), tolerance,
-                                         "\(name) left edge at \(pointSize)pt: \(rendered) vs export \(export)")
-                XCTAssertLessThanOrEqual(abs(rendered.minY - export.minY), tolerance,
-                                         "\(name) glyph top at \(pointSize)pt: \(rendered) vs export \(export)")
-                XCTAssertLessThanOrEqual(abs(rendered.maxY - export.maxY), tolerance,
-                                         "\(name) glyph bottom at \(pointSize)pt: \(rendered) vs export \(export)")
-                XCTAssertLessThanOrEqual(abs(rendered.maxX - export.maxX), tolerance,
-                                         "\(name) right edge at \(pointSize)pt: \(rendered) vs export \(export)")
-            }
+        for rendering: RoughStroke.Rendering in [.rough, .crisp] {
+            try assertGlyphsPlacedIdentically(rendering: rendering)
         }
     }
 
     /// The field editor's line-fragment padding the placement compensates for is AppKit's real value.
     func testFieldEditorPaddingMatchesAppKit() throws {
-        let (window, field) = focusedField(pointSize: 13)
+        let (window, field) = focusedField(pointSize: 13, rendering: .rough)
         defer { window.close() }
         let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
         XCTAssertEqual(editor.textContainer?.lineFragmentPadding, AnnotationTextPlacement.fieldEditorPadding)
     }
 
+    private func assertGlyphsPlacedIdentically(rendering: RoughStroke.Rendering) throws {
+        for pointSize: CGFloat in [11, 13, 15, 24] {
+            let box = CGRect(x: 10, y: 10, width: 150, height: 40) // canvas points
+            let baseline = AnnotationFont.firstBaseline(
+                in: box.applying(CGAffineTransform(scaleX: pixelsPerPoint, y: pixelsPerPoint)),
+                fontSize: pointSize * pixelsPerPoint, rendering: rendering)
+            let canvasBaseline = CGPoint(x: baseline.x / pixelsPerPoint, y: baseline.y / pixelsPerPoint)
+
+            let export = try XCTUnwrap(inkBounds(exportImage(box: box, pointSize: pointSize,
+                                                             rendering: rendering)))
+            let canvas = try XCTUnwrap(inkBounds(canvasImage(baseline: canvasBaseline, pointSize: pointSize,
+                                                             rendering: rendering)))
+            let field = try XCTUnwrap(inkBounds(fieldImage(baseline: canvasBaseline, pointSize: pointSize,
+                                                           rendering: rendering)))
+
+            let at = "at \(pointSize)pt \(rendering)"
+            for (name, rendered) in [("canvas", canvas), ("field", field)] {
+                XCTAssertLessThanOrEqual(abs(rendered.minX - export.minX), tolerance,
+                                         "\(name) left edge \(at): \(rendered) vs export \(export)")
+                XCTAssertLessThanOrEqual(abs(rendered.minY - export.minY), tolerance,
+                                         "\(name) glyph top \(at): \(rendered) vs export \(export)")
+                XCTAssertLessThanOrEqual(abs(rendered.maxY - export.maxY), tolerance,
+                                         "\(name) glyph bottom \(at): \(rendered) vs export \(export)")
+                XCTAssertLessThanOrEqual(abs(rendered.maxX - export.maxX), tolerance,
+                                         "\(name) right edge \(at): \(rendered) vs export \(export)")
+            }
+        }
+    }
+
     // MARK: - Renderers
 
-    private func exportImage(box: CGRect, pointSize: CGFloat) -> CGImage {
+    private func exportImage(box: CGRect, pointSize: CGFloat, rendering: RoughStroke.Rendering) -> CGImage {
         let width = Int(canvasSize.width * pixelsPerPoint), height = Int(canvasSize.height * pixelsPerPoint)
         let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                 space: CGColorSpaceCreateDeviceRGB(),
@@ -70,13 +82,14 @@ final class AnnotationTextPlacementTests: XCTestCase {
                                shape: .text(box.applying(CGAffineTransform(scaleX: pixelsPerPoint, y: pixelsPerPoint)),
                                             string: string),
                                style: style)
-        return EditorFlatten.flatten(captured, annotations: [label])
+        return EditorFlatten.flatten(captured, annotations: [label], rendering: rendering)
     }
 
-    private func canvasImage(baseline: CGPoint, pointSize: CGFloat) -> CGImage {
+    private func canvasImage(baseline: CGPoint, pointSize: CGFloat, rendering: RoughStroke.Rendering) -> CGImage {
         let text = string
         let view = Canvas { context, _ in
-            context.drawAnnotationText(text, color: .white, pointSize: pointSize, firstBaseline: baseline)
+            context.drawAnnotationText(text, color: .white, pointSize: pointSize, firstBaseline: baseline,
+                                       rendering: rendering)
         }
         .frame(width: canvasSize.width, height: canvasSize.height)
         let renderer = ImageRenderer(content: view)
@@ -84,12 +97,14 @@ final class AnnotationTextPlacementTests: XCTestCase {
         return renderer.cgImage!
     }
 
-    private func fieldImage(baseline: CGPoint, pointSize: CGFloat) -> CGImage {
+    private func fieldImage(baseline: CGPoint, pointSize: CGFloat, rendering: RoughStroke.Rendering) -> CGImage {
         // The app's order: the field joins the window (and claims focus) at its initial size, the canvas
-        // lays it out afterwards, and a Size pick re-fonts it mid-edit — the field editor must follow.
-        let (window, field) = focusedField(pointSize: pointSize * 2)
+        // lays it out afterwards, and a Size pick or a Clean Style toggle re-fonts it mid-edit — the
+        // field editor must follow.
+        let (window, field) = focusedField(pointSize: pointSize * 2,
+                                           rendering: rendering == .rough ? .crisp : .rough)
         defer { window.close() }
-        field.apply(pointSize: pointSize, color: .white)
+        field.apply(pointSize: pointSize, color: .white, rendering: rendering)
         let font = field.font!
         let origin = AnnotationTextPlacement.fieldOrigin(forFirstBaseline: baseline, font: font)
         field.frame = CGRect(origin: origin, size: CGSize(width: 180, height: field.intrinsicContentSize.height))
@@ -109,14 +124,15 @@ final class AnnotationTextPlacementTests: XCTestCase {
 
     /// A focused `AnnotationTextField` showing `string` in white, caret and selection hidden, in a
     /// borderless offscreen window with a y-down content view like the SwiftUI canvas.
-    private func focusedField(pointSize: CGFloat) -> (NSWindow, AnnotationTextField) {
+    private func focusedField(pointSize: CGFloat,
+                              rendering: RoughStroke.Rendering) -> (NSWindow, AnnotationTextField) {
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: canvasSize), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentView = FlippedView(frame: CGRect(origin: .zero, size: canvasSize))
         let field = AnnotationTextField(text: string)
         field.translatesAutoresizingMaskIntoConstraints = true
-        field.apply(pointSize: pointSize, color: .white)
+        field.apply(pointSize: pointSize, color: .white, rendering: rendering)
         window.contentView!.addSubview(field) // claims first responder on joining the window
         if let editor = field.currentEditor() as? NSTextView {
             editor.selectedRange = NSRange(location: 0, length: 0)

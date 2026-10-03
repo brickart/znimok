@@ -21,10 +21,17 @@ enum RoughStroke {
     // MARK: - The value both renderers draw
 
     /// The single rough-or-crisp input both renderers take — the **Clean Style** seam. `.rough` is
-    /// Hand-Drawn Style; `.crisp` returns the exact ideal geometry.
+    /// Hand-Drawn Style; `.crisp` returns the exact ideal geometry. `AnnotationFont` picks the text
+    /// face from the same value, so strokes and font always switch together.
     enum Rendering: Equatable {
         case rough
         case crisp
+
+        /// The rendering the **Clean Style** preference selects: crisp when it is on, rough
+        /// (Hand-Drawn Style, the default) when it is off.
+        init(cleanStyle: Bool) {
+            self = cleanStyle ? .crisp : .rough
+        }
     }
 
     /// One step of a subpath, in image-pixel space.

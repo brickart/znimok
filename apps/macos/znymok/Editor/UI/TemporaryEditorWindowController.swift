@@ -24,8 +24,8 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     private static let headerHeight: CGFloat = 52
     private static let minContentSize = NSSize(width: 720, height: 480)
 
-    init(captured: CapturedImage, export: EditorExportService) {
-        let model = EditorModel(captured: captured, export: export)
+    init(captured: CapturedImage, export: EditorExportService, cleanStyle: CleanStylePreference) {
+        let model = EditorModel(captured: captured, export: export, cleanStyle: cleanStyle)
         self.model = model
 
         let screen = Self.activeScreen()

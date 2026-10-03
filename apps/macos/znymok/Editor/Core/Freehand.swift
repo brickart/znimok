@@ -18,9 +18,8 @@ enum Freehand {
 
     /// Points the smoothed path has per span between two stored points: the stored point and
     /// `subdivisions - 1` points along the Catmull-Rom curve after it. Fixed, whatever the span's
-    /// length, so the smoothed path — and the random draws its roughening consumes — has the same
-    /// number of points however the stroke is moved or resized (ADR 0012: resizing deforms, never
-    /// re-rolls).
+    /// length, so the smoothed path has the same number of points however the stroke is moved or
+    /// resized, and its roughening deforms with it (ADR 0012: resizing deforms, never re-rolls).
     static let subdivisions = 4
 
     // MARK: - Sampling

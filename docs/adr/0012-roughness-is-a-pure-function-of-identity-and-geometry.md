@@ -16,8 +16,8 @@ The value holds no drawing-framework path type. It is:
   cubic-curve and *close* segments. Close joins a contour's last corner back to its start instead
   of capping it; only the crisp Rectangle and the crisp Ellipse use it.
 - a **line style** for the strokes: *round* (round caps and round joins) for every rough stroke
-  and for the crisp Line and Arrow, or *sharp* (butt caps and miter joins) for the crisp Rectangle
-  and the crisp Ellipse.
+  and for the crisp Line, Arrow and Freehand, or *sharp* (butt caps and miter joins) for the crisp
+  Rectangle and the crisp Ellipse.
 - an optional **fill box**: set only on the crisp Rectangle, it says the fill outline is exactly
   that axis-aligned box, and both renderers fill it as a plain rect.
 
@@ -45,6 +45,20 @@ continuously with the geometry (the effective amplitude is capped at 12% of the 
 resizing deforms a shape smoothly and never re-rolls it. And anchored ends are emitted as the
 stored points themselves, so a **Line** starts and ends exactly where its endpoint handles sit.
 
+**Freehand** follows the same rules with its own roughening, because the edge one does not fit it.
+Its stored samples are smoothed with Catmull-Rom first, at a fixed number of points per span, and
+roughness is applied to that smoothed path, never to the raw samples. Roughening each few-pixel
+smoothed span as its own edge would cap the wobble at 12% of a span (a fraction of a pixel, so
+nothing shows), anchor the two passes together at every point, and tie the wobble to drag speed.
+Instead each pass pushes every smoothed point sideways along the path's normal by one smooth
+bowing profile: the stroke bows once per fixed number of *stored* spans, each bow on a random side
+and between half and all of the Line's bow, and the profile eases to zero at both ends, so a pass
+starts and ends on the stored end points while its interior is free and the two passes part. Each
+bow's amplitude is capped at 12% of its arc length, like a Line that long, so the wobble is a few
+pixels whatever the sampling density. The bow count comes from how many points the stroke has,
+never from a length, and the knots sit at fractions of the arc length, so moving a stroke offsets
+the identical path and resizing deforms it rather than re-rolling it.
+
 A fill follows the first pass. For the Ellipse it is the closed curve through the first pass's
 points. For the Rectangle it is the first pass's four edge curves, each cut where it meets its
 neighbours, so the overshoot tails past a corner are not part of the outline and no sliver of
@@ -64,7 +78,8 @@ continuously with the geometry, so it obeys the same three rules.
 - **Separate rough drawing in each renderer** — two implementations of the same look drift; the
   ADR 0008 lesson is to share the math as a Core value.
 - **Caching generated paths** — the double pass costs a few microseconds per shape, so it is
-  regenerated on every draw. Revisit for Freehand.
+  regenerated on every draw. Freehand is not cached either: its cost grows only linearly with its
+  point count, a few smoothed points per sample and a handful of arithmetic each.
 
 ## Consequences
 
@@ -81,9 +96,6 @@ continuously with the geometry, so it obeys the same three rules.
   clipped in the export.
 - Both renderers take the same single rough-or-crisp input, and the crisp value is the exact ideal
   geometry, so **Clean Style** only has to add a preference and wire it.
-- The edge roughening takes an arbitrary point sequence, so Freehand roughens its smoothed
-  stroke with the same generator: the stored samples are smoothed with Catmull-Rom first, at a
-  fixed number of points per span, and the double pass runs over that smoothed path. The fixed
-  count keeps the draw count a function of how many points the stroke has, so moving or resizing
-  a stroke deforms it rather than re-rolling it. Freehand paths are regenerated on every draw too;
-  nothing is cached yet.
+- Freehand's look depends on how many points its drag kept as well as its identity: the same
+  stroke sampled more densely bows more often, though by the same few pixels. Its stored points
+  never change after the drag, so this never re-rolls an existing stroke.

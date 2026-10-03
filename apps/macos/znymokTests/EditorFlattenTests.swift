@@ -1160,6 +1160,74 @@ final class EditorFlattenTests: XCTestCase {
         XCTAssertNotEqual(pixels(of: alone), pixels(of: together)) // the Line did land
     }
 
+    // MARK: Freehand (#78)
+
+    func testARoughFreehandExportDiffersFromTheCrispExport() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let stroke = roughFreehand(freehandScribble)
+
+        let rough = EditorFlatten.flatten(captured, annotations: [stroke], rendering: .rough)
+        let crisp = EditorFlatten.flatten(captured, annotations: [stroke], rendering: .crisp)
+
+        XCTAssertNotEqual(pixels(of: rough), pixels(of: crisp))
+        XCTAssertNotEqual(pixels(of: crisp), pixels(of: captured.cgImage)) // the crisp stroke landed
+        // Hand-Drawn Style is what export produces unless told otherwise.
+        XCTAssertEqual(pixels(of: EditorFlatten.flatten(captured, annotations: [stroke])), pixels(of: rough))
+    }
+
+    func testFlatteningARoughFreehandStrokeTwiceGivesIdenticalImages() {
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let stroke = roughFreehand(freehandScribble)
+
+        let first = EditorFlatten.flatten(captured, annotations: [stroke])
+        let second = EditorFlatten.flatten(captured, annotations: [stroke])
+
+        XCTAssertEqual(pixels(of: first), pixels(of: second))
+    }
+
+    func testAFreehandExportPaintsExactlyTheGeneratorsValueAtTheCapturesDisplayScale() {
+        // The canvas draws this same Core value (only scaled through its transform), so the export
+        // and the canvas agree on a retina capture by construction: here the export is checked
+        // against the generator's value painted directly, at both display scales and both inputs.
+        for scale: CGFloat in [1, 2] {
+            let captured = makeCapturedImage(width: 240, height: 120, scale: scale)
+            for rendering in [RoughStroke.Rendering.rough, .crisp] {
+                var stroke = roughFreehand(freehandScribble)
+                stroke.style.strokeWidth = 6
+                let geometry = RoughStroke.geometry(for: stroke, displayScale: scale, rendering: rendering)!
+
+                let exported = EditorFlatten.flatten(captured, annotations: [stroke], rendering: rendering)
+                let reference = referenceStrokeExport(captured, geometry, style: stroke.style)
+
+                XCTAssertEqual(pixels(of: exported), pixels(of: reference), "\(scale)x, \(rendering)")
+            }
+        }
+    }
+
+    func testARoughFreehandExportStaysNearItsSmoothedPath() {
+        // Roughness is paint near the ideal geometry: on a retina capture every painted pixel is
+        // within the wobble (4 px × (bow 1.5 + jitter 1)) plus half the 4 px stroke of the smoothed
+        // path, with a pixel of antialiasing slack.
+        let captured = makeCapturedImage(width: 240, height: 120, scale: 2)
+        let stroke = roughFreehand(freehandScribble)
+
+        let plain = pixels(of: EditorFlatten.flatten(captured))
+        let rough = pixels(of: EditorFlatten.flatten(captured, annotations: [stroke]))
+
+        var painted = 0
+        for y in 0..<120 {
+            for x in 0..<240 {
+                let offset = (y * 240 + x) * 4
+                guard rough[offset..<offset + 4] != plain[offset..<offset + 4] else { continue }
+                painted += 1
+                let centre = CGPoint(x: CGFloat(x) + 0.5, y: CGFloat(y) + 0.5)
+                XCTAssertLessThanOrEqual(Freehand.distance(from: centre, toStroke: freehandScribble),
+                                         4 * 2.5 + 2 + 1.5, "stray paint at (\(x), \(y))")
+            }
+        }
+        XCTAssertGreaterThan(painted, 600) // at least the stroke's worth of ink landed
+    }
+
     func testNumberMarkerAndTextExportIdenticallyUnderTheRoughOrCrispInput() {
         let captured = makeCapturedImage(width: 200, height: 120, scale: 2)
         let badge = numberBadge(at: CGPoint(x: 40, y: 40))
@@ -1186,6 +1254,51 @@ final class EditorFlattenTests: XCTestCase {
     private func roughArrow(from start: CGPoint, to end: CGPoint) -> Annotation {
         Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
                    shape: .arrow(start: start, end: end), style: .default)
+    }
+
+    /// A Freehand stroke with the same fixed identity.
+    private func roughFreehand(_ points: [CGPoint]) -> Annotation {
+        Annotation(id: Annotation.ID(UUID(uuidString: "00010203-0405-4607-8809-0A0B0C0D0E0F")!),
+                   shape: .freehand(points: points), style: .default)
+    }
+
+    /// A wandering stroke with uneven spacing across a 240×120 capture, as a drag would sample it.
+    private let freehandScribble: [CGPoint] = [
+        CGPoint(x: 20, y: 60), CGPoint(x: 34, y: 41), CGPoint(x: 62, y: 30), CGPoint(x: 81, y: 47),
+        CGPoint(x: 88, y: 80), CGPoint(x: 120, y: 96), CGPoint(x: 170, y: 84), CGPoint(x: 211, y: 42),
+    ]
+
+    /// A generator value painted onto the capture with plain CoreGraphics calls: flipped into image
+    /// space, every stroke subpath stroked separately with round caps and joins.
+    private func referenceStrokeExport(_ captured: CapturedImage, _ geometry: RoughStroke.Geometry,
+                                       style: Annotation.Style) -> CGImage {
+        let image = captured.cgImage
+        let context = CGContext(
+            data: nil, width: image.width, height: image.height,
+            bitsPerComponent: 8, bytesPerRow: 0,
+            space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        context.translateBy(x: 0, y: CGFloat(image.height))
+        context.scaleBy(x: 1, y: -1)
+        context.setStrokeColor(style.strokeColor.cgColor)
+        context.setLineWidth(style.strokeWidth)
+        context.setLineCap(.round)
+        context.setLineJoin(.round)
+        for subpath in geometry.strokes {
+            context.beginPath()
+            for segment in subpath {
+                switch segment {
+                case .move(let to): context.move(to: to)
+                case .line(let to): context.addLine(to: to)
+                case .cubic(let control1, let control2, let to):
+                    context.addCurve(to: to, control1: control1, control2: control2)
+                case .close: context.closePath()
+                }
+            }
+            context.strokePath()
+        }
+        return context.makeImage()!
     }
 
     private let green = RGBAColor(red: 0, green: 1, blue: 0, alpha: 1)

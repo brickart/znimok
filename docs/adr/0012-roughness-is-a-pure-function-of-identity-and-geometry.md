@@ -81,5 +81,9 @@ continuously with the geometry, so it obeys the same three rules.
   clipped in the export.
 - Both renderers take the same single rough-or-crisp input, and the crisp value is the exact ideal
   geometry, so **Clean Style** only has to add a preference and wire it.
-- The edge roughening takes an arbitrary point sequence, so Freehand can roughen a smoothed
-  stroke with the same generator.
+- The edge roughening takes an arbitrary point sequence, so Freehand roughens its smoothed
+  stroke with the same generator: the stored samples are smoothed with Catmull-Rom first, at a
+  fixed number of points per span, and the double pass runs over that smoothed path. The fixed
+  count keeps the draw count a function of how many points the stroke has, so moving or resizing
+  a stroke deforms it rather than re-rolling it. Freehand paths are regenerated on every draw too;
+  nothing is cached yet.

@@ -126,6 +126,9 @@
 		000000000000000000000992 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
 		000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
 		000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000994 /* AnnotationTextPlacementTests.swift */; };
+		000000000000000000000997 /* Freehand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000996 /* Freehand.swift */; };
+		000000000000000000000998 /* Freehand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000996 /* Freehand.swift */; };
+		00000000000000000000099A /* FreehandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000999 /* FreehandTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -226,6 +229,8 @@
 		000000000000000000000988 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		000000000000000000000991 /* AnnotationTextPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacement.swift; sourceTree = "<group>"; };
 		000000000000000000000994 /* AnnotationTextPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacementTests.swift; sourceTree = "<group>"; };
+		000000000000000000000996 /* Freehand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Freehand.swift; sourceTree = "<group>"; };
+		000000000000000000000999 /* FreehandTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FreehandTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -303,6 +308,7 @@
 				000000000000000000000971 /* RoughStrokeTests.swift */,
 				000000000000000000000983 /* AnnotationFontTests.swift */,
 				000000000000000000000994 /* AnnotationTextPlacementTests.swift */,
+				000000000000000000000999 /* FreehandTests.swift */,
 				000000000000000000000722 /* EditorStyleTests.swift */,
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
@@ -487,6 +493,7 @@
 				000000000000000000000700 /* RedactionEffect.swift */,
 				000000000000000000000970 /* RoughStroke.swift */,
 				000000000000000000000980 /* AnnotationFont.swift */,
+				000000000000000000000996 /* Freehand.swift */,
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -691,6 +698,7 @@
 				000000000000000000000710 /* RedactionEffect.swift in Sources */,
 				000000000000000000000972 /* RoughStroke.swift in Sources */,
 				000000000000000000000981 /* AnnotationFont.swift in Sources */,
+				000000000000000000000997 /* Freehand.swift in Sources */,
 				000000000000000000000820 /* AppVersion.swift in Sources */,
 				000000000000000000000821 /* LaunchAtLoginService.swift in Sources */,
 				000000000000000000000822 /* LaunchAtLoginLive.swift in Sources */,
@@ -756,6 +764,8 @@
 				000000000000000000000984 /* AnnotationFontTests.swift in Sources */,
 				000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */,
 				000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */,
+				000000000000000000000998 /* Freehand.swift in Sources */,
+				00000000000000000000099A /* FreehandTests.swift in Sources */,
 				000000000000000000000830 /* AppVersion.swift in Sources */,
 				000000000000000000000831 /* ShortcutDisplay.swift in Sources */,
 				000000000000000000000832 /* AppVersionTests.swift in Sources */,

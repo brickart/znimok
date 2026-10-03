@@ -48,8 +48,9 @@ enum ResizeHandle: CaseIterable {
     }
 }
 
-/// A draggable adjustment grip on the selected annotation: a Rectangle's eight resize grips, or one of
-/// an Arrow's two endpoints. The canvas draws these as handles; dragging one reshapes the annotation
+/// A draggable adjustment grip on the selected annotation: the eight resize grips of a Rectangle (or
+/// of any shape resized by its bounding box — Ellipse, Redaction, Freehand), or one of an Arrow's or
+/// a Line's two endpoints. The canvas draws these as handles; dragging one reshapes the annotation
 /// while the rest of it stays anchored.
 enum AnnotationHandle: Equatable {
     case rectangle(ResizeHandle)
@@ -69,6 +70,10 @@ enum AnnotationHandle: Equatable {
             return .redaction(handle.resizing(rect, to: point))
         case let (.rectangle(handle), .ellipse(rect)):
             return .ellipse(handle.resizing(rect, to: point))
+        case let (.rectangle(handle), .freehand(points)):
+            // A Freehand stroke resizes by its bounding box: every point scales with the box.
+            let box = Freehand.boundingRect(of: points)
+            return .freehand(points: Freehand.scaled(points, from: box, to: handle.resizing(box, to: point)))
         case let (.arrowStart, .arrow(_, end)):
             let start = constrained ? AnnotationGeometry.angleSnapped(point, around: end) : point
             return .arrow(start: start, end: end)
@@ -109,9 +114,11 @@ enum AnnotationHitTesting {
                        at point: CGPoint,
                        radius: CGFloat) -> AnnotationHandle? {
         switch annotation.shape {
-        case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
+        case .rectangle, .redaction, .ellipse, .freehand:
+            // A Freehand stroke has no point-level editing: just the eight grips of its bounding box.
+            let box = annotation.shape.boundingRect
             let handle = ResizeHandle.hitTestOrder.first {
-                within($0.position(in: rect), of: point, radius: radius)
+                within($0.position(in: box), of: point, radius: radius)
             }
             return handle.map(AnnotationHandle.rectangle)
         case .arrow(let start, let end):

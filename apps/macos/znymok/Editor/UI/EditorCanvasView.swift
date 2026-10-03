@@ -175,7 +175,7 @@ private struct AnnotationLayer: View {
     private func draw(_ annotation: Annotation, number: Int?, in context: inout GraphicsContext) {
         let color = annotation.style.strokeColor.color
         switch annotation.shape {
-        case .line, .arrow, .rectangle, .ellipse:
+        case .line, .arrow, .rectangle, .ellipse, .freehand:
             // These render through the rough-stroke generator (ADR 0012), rough or crisp: the same
             // Core value the export flattens, generated in image pixels at the capture's display
             // scale and only *scaled* here through the canvas transform — never generated at
@@ -311,8 +311,9 @@ private struct AnnotationLayer: View {
 
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
         switch annotation.shape {
-        case .rectangle, .redaction, .ellipse:
-            // Ellipse selects/resizes by its bounding box exactly like a rectangle (CONTEXT.md).
+        case .rectangle, .redaction, .ellipse, .freehand:
+            // Ellipse and Freehand select/resize by their bounding box exactly like a rectangle
+            // (CONTEXT.md) — a Freehand stroke has no point-level editing.
             let rect = canvasRect(annotation.shape.boundingRect)
             // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
             context.stroke(Path(rect),

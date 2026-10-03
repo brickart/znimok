@@ -809,6 +809,191 @@ final class EditorStateTests: XCTestCase {
                        .ellipse(CGRect(x: 0, y: 0, width: 100, height: 100)))
     }
 
+    // MARK: - Freehand tool (#78)
+
+    func testFreehandToolDrawsAStrokeThroughTheDraggedPoints() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        drawFreehand(&editor, through: [CGPoint(x: 10, y: 10), CGPoint(x: 30, y: 20),
+                                        CGPoint(x: 50, y: 15), CGPoint(x: 70, y: 40)])
+
+        XCTAssertEqual(editor.annotations.count, 1)
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .freehand(points: [CGPoint(x: 10, y: 10), CGPoint(x: 30, y: 20),
+                                          CGPoint(x: 50, y: 15), CGPoint(x: 70, y: 40)]))
+    }
+
+    func testTheStrokeGrowsLiveWhileDragging() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.pointerDrag(to: CGPoint(x: 30, y: 10))
+
+        XCTAssertEqual(editor.annotations.first?.shape,
+                       .freehand(points: [CGPoint(x: 10, y: 10), CGPoint(x: 30, y: 10)]))
+        XCTAssertFalse(editor.canUndo) // nothing is committed until mouse-up
+    }
+
+    func testSamplesCloserThanTheMinimumSpacingAreNotStored() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        let jitter = Freehand.minimumSpacing / 4
+        drawFreehand(&editor, through: [CGPoint(x: 10, y: 10), CGPoint(x: 10 + jitter, y: 10),
+                                        CGPoint(x: 40, y: 10), CGPoint(x: 40, y: 10 + jitter)])
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .freehand(points: [CGPoint(x: 10, y: 10), CGPoint(x: 40, y: 10)]))
+    }
+
+    func testCreatingAStrokeKeepsTheFreehandToolActive() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        drawFreehand(&editor, through: [.zero, CGPoint(x: 50, y: 50)])
+
+        XCTAssertEqual(editor.tool, .freehand) // Tool Persistence
+    }
+
+    func testAFreehandClickWithoutADragCreatesNoAnnotation() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.pointerUp(at: CGPoint(x: 10, y: 10))
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertNil(editor.selection)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testAFreehandDragWithFewerThanTwoDistinctPointsCreatesNoAnnotation() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        let jitter = Freehand.minimumSpacing / 4
+        drawFreehand(&editor, through: [CGPoint(x: 10, y: 10), CGPoint(x: 10 + jitter, y: 10),
+                                        CGPoint(x: 10, y: 10 + jitter)])
+
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertNil(editor.selection)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testAFreehandStrokeIsSelectedAlongItsPathWithTheSelectTool() {
+        let drawn = [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0), CGPoint(x: 100, y: 100)]
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        drawFreehand(&editor, through: drawn)
+        editor.selectTool(.select)
+
+        editor.pointerDown(at: CGPoint(x: 20, y: 80), handleRadius: 6) // inside the box, off the stroke
+        editor.pointerUp(at: CGPoint(x: 20, y: 80))
+        XCTAssertNil(editor.selection)
+
+        let onStroke = Freehand.smoothed(drawn)[2] // on the curve, off the chord
+        editor.pointerDown(at: onStroke, handleRadius: 6)
+        editor.pointerUp(at: onStroke)
+        XCTAssertNotNil(editor.selection)
+    }
+
+    func testDraggingTheBodyMovesEveryPointOfTheStroke() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        drawFreehand(&editor, through: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 0)])
+
+        editor.selectTool(.select)
+        editor.pointerDown(at: CGPoint(x: 30, y: 0))
+        editor.pointerDrag(to: CGPoint(x: 40, y: 30))
+        editor.pointerUp(at: CGPoint(x: 40, y: 30))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .freehand(points: [CGPoint(x: 10, y: 30), CGPoint(x: 110, y: 30)]))
+    }
+
+    func testAFreehandStrokeResizesByItsBoundingBoxScalingEveryPoint() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        drawFreehand(&editor, through: [CGPoint(x: 0, y: 0), CGPoint(x: 50, y: 100),
+                                        CGPoint(x: 100, y: 50)])
+
+        editor.pointerDown(at: CGPoint(x: 100, y: 100), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 200, y: 50))
+        editor.pointerUp(at: CGPoint(x: 200, y: 50))
+
+        XCTAssertEqual(editor.selectedAnnotation?.shape,
+                       .freehand(points: [CGPoint(x: 0, y: 0), CGPoint(x: 100, y: 50),
+                                          CGPoint(x: 200, y: 25)]))
+    }
+
+    func testEscapeCancelsAnInProgressFreehandStroke() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        editor.pointerDown(at: .zero)
+        editor.pointerDrag(to: CGPoint(x: 40, y: 40))
+
+        XCTAssertEqual(editor.escape(), .canceledDraw)
+        XCTAssertTrue(editor.annotations.isEmpty)
+        XCTAssertNil(editor.selection)
+        XCTAssertFalse(editor.canUndo)
+    }
+
+    func testAFreehandStrokeTakesTheFreehandToolsStyle() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        editor.setStrokeWidth(8)
+
+        drawFreehand(&editor, through: [.zero, CGPoint(x: 50, y: 50)])
+
+        XCTAssertEqual(editor.selectedAnnotation?.style.strokeWidth, 8)
+        XCTAssertEqual(editor.contextualTool, .freehand)
+    }
+
+    func testUndoAndRedoCoverFreehandCreateMoveResizeAndDelete() {
+        let drawn: [CGPoint] = [CGPoint(x: 0, y: 0), CGPoint(x: 50, y: 100), CGPoint(x: 100, y: 50)]
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+        drawFreehand(&editor, through: drawn)                                    // create
+
+        editor.selectTool(.select)
+        // On the stroke (rounded to whole pixels, well inside the grab band), away from every handle.
+        let onStroke = Freehand.smoothed(drawn)[2]
+        let grab = CGPoint(x: onStroke.x.rounded(), y: onStroke.y.rounded())
+        let to = CGPoint(x: grab.x + 20, y: grab.y + 20)
+        editor.pointerDown(at: grab, handleRadius: 6)
+        editor.pointerDrag(to: to)
+        editor.pointerUp(at: to)                                                 // move
+        let moved = drawn.map { CGPoint(x: $0.x + 20, y: $0.y + 20) }
+        XCTAssertEqual(editor.selectedAnnotation?.shape, .freehand(points: moved))
+
+        editor.pointerDown(at: CGPoint(x: 120, y: 120), handleRadius: 6)
+        editor.pointerDrag(to: CGPoint(x: 220, y: 120))
+        editor.pointerUp(at: CGPoint(x: 220, y: 120))                            // resize
+        let resized: Annotation.Shape = .freehand(points: [CGPoint(x: 20, y: 20), CGPoint(x: 120, y: 120),
+                                                           CGPoint(x: 220, y: 70)])
+        XCTAssertEqual(editor.selectedAnnotation?.shape, resized)
+
+        editor.deleteSelection()                                                 // delete
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.undo() // delete
+        XCTAssertEqual(editor.annotations.first?.shape, resized)
+        editor.undo() // resize
+        XCTAssertEqual(editor.annotations.first?.shape, .freehand(points: moved))
+        editor.undo() // move
+        XCTAssertEqual(editor.annotations.first?.shape, .freehand(points: drawn))
+        editor.undo() // create
+        XCTAssertTrue(editor.annotations.isEmpty)
+
+        editor.redo() // create
+        XCTAssertEqual(editor.annotations.first?.shape, .freehand(points: drawn))
+        editor.redo() // move
+        editor.redo() // resize
+        XCTAssertEqual(editor.annotations.first?.shape, resized)
+    }
+
     // MARK: - Number marker tool (click-to-place)
 
     func testNumberToolPlacesABadgeByASingleClick() {
@@ -1288,6 +1473,14 @@ final class EditorStateTests: XCTestCase {
         editor.pointerDown(at: start)
         editor.pointerDrag(to: end)
         editor.pointerUp(at: end)
+    }
+
+    /// A Freehand drag: press at the first point, drag through the rest, release at the last.
+    private func drawFreehand(_ editor: inout EditorState, through points: [CGPoint]) {
+        guard let first = points.first, let last = points.last else { return }
+        editor.pointerDown(at: first)
+        for point in points.dropFirst() { editor.pointerDrag(to: point) }
+        editor.pointerUp(at: last)
     }
 
     /// A single click drops a Number Marker badge (no drag, no editing) — `pointerDown` is the whole

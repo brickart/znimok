@@ -60,7 +60,7 @@ enum RoughStroke {
     /// stroke subpath is stroked separately — so two of them overlap as two coats of paint — with
     /// the caps and joins `lineStyle` names.
     struct Geometry: Equatable {
-        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow).
+        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow, Freehand).
         var fill: Subpath?
         /// The axis-aligned box `fill` describes, when it is exactly one — only the crisp
         /// Rectangle's. Both renderers fill it as a plain rect, exactly as the crisp **Rectangle
@@ -75,7 +75,7 @@ enum RoughStroke {
 
     /// The caps and joins a geometry's strokes are painted with, in both renderers.
     enum LineStyle: Equatable {
-        /// Round caps and round joins — every rough stroke, and the crisp Line and Arrow.
+        /// Round caps and round joins — every rough stroke, and the crisp Line, Arrow and Freehand.
         case round
         /// Butt caps and miter joins — the square corners of the crisp Rectangle and the closed
         /// outline of the crisp Ellipse, exactly as they were painted before Hand-Drawn Style.
@@ -150,8 +150,8 @@ enum RoughStroke {
     /// and the rough-or-crisp input.
     ///
     /// Returns `nil` for shapes that do not render through the generator: the **Line**, the
-    /// **Arrow**, the Rectangle and the **Ellipse** do; Text, the Number Marker and Redaction
-    /// never do.
+    /// **Arrow**, the Rectangle, the **Ellipse** and **Freehand** do; Text, the Number Marker and
+    /// Redaction never do.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
         switch rendering {
@@ -192,6 +192,11 @@ enum RoughStroke {
             // its fill — exactly as the crisp Ellipse has always been painted.
             let outline = inscribedEllipse(in: rect)
             return Geometry(fill: outline, strokes: [outline + [.close]], lineStyle: .sharp)
+        case .freehand(let points):
+            // The ideal stroke: the smooth Catmull-Rom curve through the stored points, unroughened,
+            // in one round-capped stroke. A stroke of fewer than two points has no curve.
+            let curve = catmullRom(through: points, closed: false)
+            return Geometry(fill: nil, strokes: curve.isEmpty ? [] : [curve])
         case .text, .number, .redaction:
             return nil
         }
@@ -216,6 +221,12 @@ enum RoughStroke {
             return roughRectangle(rect, amplitude: amplitude, random: &random)
         case .ellipse(let rect):
             return roughEllipse(inscribedIn: rect, amplitude: amplitude, random: &random)
+        case .freehand(let points):
+            // Smoothing first, roughness after: the double pass runs over the smoothed path, so the
+            // wobble is never applied to raw samples. Its point count depends only on how many
+            // points the stroke has, so moving or resizing it never re-rolls it.
+            return Geometry(fill: nil, strokes: passes(through: Freehand.smoothed(points),
+                                                       amplitude: amplitude, random: &random))
         case .text, .number, .redaction:
             return nil
         }
@@ -415,7 +426,7 @@ enum RoughStroke {
         return strokes
     }
 
-    // MARK: - Building blocks (shared by every shape, and by Freehand later)
+    // MARK: - Building blocks (shared by every shape, and by Freehand)
 
     /// The uniform Catmull-Rom curve through `points`, as one cubic per span: a smooth curve that
     /// passes exactly through every point. Open, it runs from the first point to the last (the end
@@ -443,8 +454,8 @@ enum RoughStroke {
     /// of the sequence is hit **exactly** on every pass (the stored values are emitted untouched),
     /// so a Line starts and ends on its stored endpoints.
     ///
-    /// A Line is the two-point case; a Freehand stroke (#78) is the same call on its smoothed
-    /// points. Draws are consumed pass by pass, `drawsPerEdge` per edge. An empty or one-point
+    /// A Line is the two-point case; a **Freehand** stroke is the same call on its smoothed
+    /// points (`Freehand.smoothed`). Draws are consumed pass by pass, `drawsPerEdge` per edge. An empty or one-point
     /// sequence has no edges and returns no strokes.
     static func passes(through points: [CGPoint], amplitude: CGFloat,
                        random: inout Random) -> [Subpath] {

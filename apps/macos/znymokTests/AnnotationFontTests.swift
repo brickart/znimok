@@ -31,6 +31,37 @@ final class AnnotationFontTests: XCTestCase {
         XCTAssertNotEqual(advance(of: "m", in: font), advance(of: "m", in: regular))
     }
 
+    /// `calt` is on by default, so repeated letters pick differing alternates — and contextually, so a
+    /// second layout of the same string picks the very same glyphs.
+    func testContextualAlternatesVaryRepeatsAndAreStable() {
+        let font = AnnotationFont.text(size: 32)
+        for string in ["aaaa", "оооо"] {
+            let first = glyphs(laying: string, in: font)
+            XCTAssertEqual(first.count, 4)
+            XCTAssertGreaterThan(Set(first).count, 1, "\(string) laid out as identical glyphs \(first)")
+            XCTAssertEqual(glyphs(laying: string, in: font), first, "\(string) re-rolled between layouts")
+        }
+    }
+
+    func testNumberMarkerDigitsUseTheSemiboldSystemFace() throws {
+        let font = AnnotationFont.numberMarker(size: 20)
+        XCTAssertEqual(CTFontGetSize(font), 20)
+        XCTAssertNotEqual(CTFontCopyFamilyName(font) as String, "Playpen Sans")
+        let system = CTFontCreateUIFontForLanguage(.system, 20, nil)
+        XCTAssertEqual(CTFontCopyFamilyName(font) as String,
+                       system.map { CTFontCopyFamilyName($0) as String })
+        let traits = try XCTUnwrap(CTFontCopyTraits(font) as? [CFString: Any])
+        let weight = try XCTUnwrap(traits[kCTFontWeightTrait] as? CGFloat)
+        XCTAssertEqual(weight, 0.3, accuracy: 0.05) // semibold
+    }
+
+    func testFirstBaselineSitsOneAscentBelowTheBoxTop() {
+        let box = CGRect(x: 12, y: 30, width: 100, height: 40)
+        let baseline = AnnotationFont.firstBaseline(in: box, fontSize: 32)
+        XCTAssertEqual(baseline.x, 12)
+        XCTAssertEqual(baseline.y, 30 + CTFontGetAscent(AnnotationFont.text(size: 32)), accuracy: 0.001)
+    }
+
     func testFlattenedTextIsStableAcrossRenders() {
         let captured = makeCapturedImage(width: 400, height: 80)
         let label = Annotation(id: Annotation.ID(),
@@ -56,6 +87,17 @@ final class AnnotationFontTests: XCTestCase {
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         return CapturedImage(cgImage: context.makeImage()!,
                              metrics: CapturedImageMetrics(pixelWidth: width, pixelHeight: height, scale: 1))
+    }
+
+    /// The glyph IDs Core Text shapes `string` into with the font's default features.
+    private func glyphs(laying string: String, in font: CTFont) -> [CGGlyph] {
+        let attributes = [kCTFontAttributeName: font] as CFDictionary
+        let line = CTLineCreateWithAttributedString(CFAttributedStringCreate(nil, string as CFString, attributes)!)
+        return (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).flatMap { run -> [CGGlyph] in
+            var glyphs = [CGGlyph](repeating: 0, count: CTRunGetGlyphCount(run))
+            CTRunGetGlyphs(run, CFRange(location: 0, length: 0), &glyphs)
+            return glyphs
+        }
     }
 
     private func advance(of string: String, in font: CTFont) -> CGFloat {

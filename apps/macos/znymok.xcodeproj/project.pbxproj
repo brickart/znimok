@@ -123,6 +123,9 @@
 		000000000000000000000986 /* PlaypenSans[wght].ttf in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000985 /* PlaypenSans[wght].ttf */; };
 		000000000000000000000987 /* PlaypenSans[wght].ttf in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000985 /* PlaypenSans[wght].ttf */; };
 		000000000000000000000989 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000988 /* OFL.txt */; };
+		000000000000000000000992 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
+		000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000991 /* AnnotationTextPlacement.swift */; };
+		000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000994 /* AnnotationTextPlacementTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -221,6 +224,8 @@
 		000000000000000000000983 /* AnnotationFontTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationFontTests.swift; sourceTree = "<group>"; };
 		000000000000000000000985 /* PlaypenSans[wght].ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "PlaypenSans[wght].ttf"; sourceTree = "<group>"; };
 		000000000000000000000988 /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		000000000000000000000991 /* AnnotationTextPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacement.swift; sourceTree = "<group>"; };
+		000000000000000000000994 /* AnnotationTextPlacementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationTextPlacementTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -272,7 +277,6 @@
 				000000000000000000000500 /* Editor */,
 				000000000000000000000201 /* Shared */,
 				000000000000000000000026 /* Assets.xcassets */,
-				000000000000000000000990 /* Fonts */,
 			);
 			path = znymok;
 			sourceTree = "<group>";
@@ -298,6 +302,7 @@
 				000000000000000000000701 /* RedactionEffectTests.swift */,
 				000000000000000000000971 /* RoughStrokeTests.swift */,
 				000000000000000000000983 /* AnnotationFontTests.swift */,
+				000000000000000000000994 /* AnnotationTextPlacementTests.swift */,
 				000000000000000000000722 /* EditorStyleTests.swift */,
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
@@ -460,6 +465,7 @@
 				000000000000000000000501 /* Core */,
 				000000000000000000000502 /* Live */,
 				000000000000000000000503 /* UI */,
+				000000000000000000000990 /* Fonts */,
 			);
 			path = Editor;
 			sourceTree = "<group>";
@@ -502,6 +508,7 @@
 				000000000000000000000519 /* EditorHeaderView.swift */,
 				000000000000000000000520 /* TemporaryEditorView.swift */,
 				000000000000000000000521 /* TemporaryEditorWindowController.swift */,
+				000000000000000000000991 /* AnnotationTextPlacement.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -672,6 +679,7 @@
 				000000000000000000000546 /* EditorModel.swift in Sources */,
 				000000000000000000000547 /* EditorTheme.swift in Sources */,
 				000000000000000000000548 /* EditorCanvasView.swift in Sources */,
+				000000000000000000000992 /* AnnotationTextPlacement.swift in Sources */,
 				000000000000000000000549 /* EditorHeaderView.swift in Sources */,
 				000000000000000000000550 /* TemporaryEditorView.swift in Sources */,
 				000000000000000000000551 /* TemporaryEditorWindowController.swift in Sources */,
@@ -746,6 +754,8 @@
 				000000000000000000000974 /* RoughStrokeTests.swift in Sources */,
 				000000000000000000000982 /* AnnotationFont.swift in Sources */,
 				000000000000000000000984 /* AnnotationFontTests.swift in Sources */,
+				000000000000000000000993 /* AnnotationTextPlacement.swift in Sources */,
+				000000000000000000000995 /* AnnotationTextPlacementTests.swift in Sources */,
 				000000000000000000000830 /* AppVersion.swift in Sources */,
 				000000000000000000000831 /* ShortcutDisplay.swift in Sources */,
 				000000000000000000000832 /* AppVersionTests.swift in Sources */,

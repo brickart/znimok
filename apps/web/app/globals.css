@@ -11,7 +11,7 @@
   --color-canvas: #22222a;
 
   --font-sans: var(--font-grotesk), system-ui, sans-serif;
-  --font-hand: var(--font-gochi), cursive;
+  --font-hand: var(--font-playpen), cursive;
   --font-mono: var(--font-plex-mono), monospace;
 
   --animate-marquee: zn-marquee 26s linear infinite;

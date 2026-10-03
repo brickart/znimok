@@ -21,7 +21,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     init(launchAtLogin: LaunchAtLoginService,
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
-         cleanStyle: CleanStylePreference,
+         cleanStyle: CleanStyleService,
          shortcut: Shortcut,
          version: AppVersionInfo = AppVersionInfo(),
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {

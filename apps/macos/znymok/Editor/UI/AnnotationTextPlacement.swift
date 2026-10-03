@@ -30,7 +30,8 @@ enum AnnotationTextPlacement {
 
 extension GraphicsContext {
     /// Draw a committed Text label with its first baseline starting exactly at `baseline` (canvas
-    /// points), at `pointSize` in the face `rendering` selects (Playpen Sans, or Clean Style's system face).
+    /// points), at `pointSize` in the face `rendering` selects (Playpen Sans, or Clean Style's
+    /// system face).
     mutating func drawAnnotationText(_ string: String, color: Color, pointSize: CGFloat,
                                      firstBaseline baseline: CGPoint, rendering: RoughStroke.Rendering) {
         let resolved = resolve(Text(string)
@@ -42,11 +43,12 @@ extension GraphicsContext {
     }
 }
 
-/// The on-canvas field a Text label is typed into: borderless, transparent, single-line, in the label's
-/// face (Playpen Sans, or the system face under Clean Style). An empty borderless field is invisible
-/// until its caret blinks, so the caret *is* the placement feedback. Claiming first responder the instant the field joins the window — rather than hopping
-/// through `DispatchQueue.main.async`, whose block can stall until the placing click is released while
-/// the run loop is in event-tracking mode — makes the field appear on the same gesture that placed it.
+/// The on-canvas field a Text label is typed into: borderless, transparent, single-line, in the
+/// label's face (Playpen Sans, or the system face under Clean Style). An empty borderless field is
+/// invisible until its caret blinks, so the caret *is* the placement feedback. Claiming first
+/// responder the instant the field joins the window — rather than hopping through
+/// `DispatchQueue.main.async`, whose block can stall until the placing click is released while the
+/// run loop is in event-tracking mode — makes the field appear on the same gesture that placed it.
 final class AnnotationTextField: NSTextField {
     convenience init(text: String) {
         self.init(string: text)
@@ -75,8 +77,8 @@ final class AnnotationTextField: NSTextField {
     /// The field editor is laid out once, when editing begins — and focus is claimed on joining the
     /// window, before SwiftUI has sized the field. AppKit doesn't re-lay the field editor out when the
     /// field is later resized (first layout, or a Size pick or Clean Style toggle mid-edit), leaving
-    /// the glyphs up to ¾pt off `AnnotationTextPlacement`'s baseline. So on a size change mid-edit, restart editing in place,
-    /// keeping the caret/selection.
+    /// the glyphs up to ¾pt off `AnnotationTextPlacement`'s baseline. So on a size change mid-edit,
+    /// restart editing in place, keeping the caret/selection.
     override func setFrameSize(_ newSize: NSSize) {
         let resized = newSize != frame.size
         super.setFrameSize(newSize)

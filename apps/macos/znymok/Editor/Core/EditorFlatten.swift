@@ -109,8 +109,8 @@ enum EditorFlatten {
     }
 
     /// Draw one annotation by its kind. A Line, an Arrow, a Rectangle, an Ellipse or a Freehand
-    /// stroke draws the rough-stroke generator's image-pixel value 1:1 (ADR 0012), rough or crisp — the crisp value
-    /// is the ideal geometry, painted as it was before Hand-Drawn Style.
+    /// stroke draws the rough-stroke generator's image-pixel value 1:1 (ADR 0012), rough or crisp —
+    /// the crisp value is the ideal geometry, painted as it was before Hand-Drawn Style.
     private static func draw(_ annotation: Annotation, in context: CGContext,
                              redactions: [RedactionEffect.Variant: RedactionEffect.Rendered],
                              numbers: [Annotation.ID: Int],

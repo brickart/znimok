@@ -28,7 +28,8 @@ final class SettingsViewModel: ObservableObject {
     /// Whether crash reports are currently being sent to Sentry. Default ON; persisted across launches.
     @Published private(set) var crashReportingEnabled: Bool
 
-    /// Whether **Clean Style** is on (crisp strokes + system font). Default off; persisted across launches.
+    /// Whether **Clean Style** is on (crisp strokes + system font). Default off; persisted across
+    /// launches.
     @Published private(set) var cleanStyleEnabled: Bool
 
     let appName: String
@@ -43,7 +44,7 @@ final class SettingsViewModel: ObservableObject {
     private let launchAtLogin: LaunchAtLoginService
     private let crashReporting: CrashReportingService
     private let autoUpdate: AutoUpdateService
-    private let cleanStyle: CleanStylePreference
+    private let cleanStyle: CleanStyleService
 
     /// The shortcut currently in effect. Held so Reset and recording start from the right place; the
     /// glyph string mirrors it for display.
@@ -60,7 +61,7 @@ final class SettingsViewModel: ObservableObject {
     init(launchAtLogin: LaunchAtLoginService,
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
-         cleanStyle: CleanStylePreference,
+         cleanStyle: CleanStyleService,
          shortcut: Shortcut,
          version: AppVersionInfo,
          onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
@@ -233,10 +234,10 @@ final class SettingsViewModel: ObservableObject {
         crashReportingEnabled = enabled
     }
 
-    /// Persist the Clean Style preference; every open editor restyles live through the shared
-    /// `CleanStylePreference`.
+    /// Persist the Clean Style preference; the open editor restyles live through the coordinator's
+    /// wiring.
     func setCleanStyle(_ enabled: Bool) {
-        cleanStyle.set(enabled)
+        cleanStyle.setOn(enabled)
         cleanStyleEnabled = enabled
     }
 }

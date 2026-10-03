@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Drives the Temporary Editor's SwiftUI views and bridges them to the pure `EditorState` engine
@@ -26,7 +27,7 @@ final class EditorModel: ObservableObject {
     /// text field and the export flatten read this one value — for the strokes and the text face
     /// alike — so they can never disagree. Follows the **Clean Style** preference live, so flipping
     /// the Settings toggle restyles an open editor at once.
-    @Published private(set) var rendering: RoughStroke.Rendering
+    @Published private(set) var rendering: RoughStroke.Rendering = .rough
 
     /// Wired by the window controller to the real window's traffic-light actions.
     var onClose: () -> Void = {}
@@ -36,10 +37,12 @@ final class EditorModel: ObservableObject {
     /// Checkerboard breathing room around the image at fit and at the pan limits.
     private static let canvasInset: CGFloat = 24
 
-    init(captured: CapturedImage, export: EditorExportService, cleanStyle: CleanStylePreference) {
+    /// `rendering` must publish the current rendering on subscription and every change after it —
+    /// the coordinator wires it to the **Clean Style** preference.
+    init(captured: CapturedImage, export: EditorExportService,
+         rendering: AnyPublisher<RoughStroke.Rendering, Never>) {
         self.captured = captured
         self.export = export
-        self.rendering = RoughStroke.Rendering(cleanStyle: cleanStyle.isOn)
         let pixelSize = CGSize(width: CGFloat(captured.cgImage.width),
                                height: CGFloat(captured.cgImage.height))
         self.editor = EditorState(imageSize: pixelSize)
@@ -48,9 +51,9 @@ final class EditorModel: ObservableObject {
             displayScale: captured.metrics.scale,
             canvasSize: .zero,
             inset: Self.canvasInset)
-        // Follow the toggle for as long as this editor lives (the subscription ends with `self`).
-        cleanStyle.$isOn
-            .map(RoughStroke.Rendering.init(cleanStyle:))
+        // Follow the preference for as long as this editor lives (the subscription ends with
+        // `self`); the current value arrives synchronously, before the first draw.
+        rendering
             .removeDuplicates()
             .assign(to: &$rendering)
     }

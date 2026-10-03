@@ -163,11 +163,7 @@ struct EditorState {
         case .freehand:
             // A Freehand drag samples the pointer into a fresh stroke, starting at the press point;
             // `pointerDrag` grows it. It sits on top and becomes selected like any drawn shape.
-            let annotation = Annotation(id: Annotation.ID(), shape: .freehand(points: [point]),
-                                        style: styleDefaults.style(for: tool))
-            annotations.append(annotation)
-            selection = annotation.id
-            drag = .sketching(id: annotation.id)
+            beginCreating(.freehand(points: [point]), at: point, sketching: true)
 
         case .text:
             // Text places by a single click rather than a drag: drop an empty box at the press point
@@ -215,12 +211,15 @@ struct EditorState {
         commit()
     }
 
-    private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
+    /// Append a fresh `shape` in the tool's style on top, select it and start the drag that draws
+    /// it: a `creating` drag from `point`, or — `sketching` — one that samples a Freehand stroke.
+    private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint,
+                                        sketching: Bool = false) {
         let annotation = Annotation(id: Annotation.ID(), shape: shape,
                                     style: styleDefaults.style(for: tool))
         annotations.append(annotation)
         selection = annotation.id
-        drag = .creating(id: annotation.id, origin: point)
+        drag = sketching ? .sketching(id: annotation.id) : .creating(id: annotation.id, origin: point)
     }
 
     /// Continue the active gesture to `point`, updating the live annotation for immediate feedback.

@@ -1,8 +1,8 @@
 import XCTest
 import Combine
 
-/// Tests for the **Clean Style** preference (CONTEXT.md "Clean Style") — the pure `Core` store and the
-/// observable preference the editor follows live (ADR 0004). Uses an isolated `UserDefaults` suite so
+/// Tests for the **Clean Style** preference (CONTEXT.md "Clean Style") — the pure `Core` store and
+/// the live preference whose changes the editor follows (ADR 0004). Uses an isolated `UserDefaults` suite so
 /// each test starts clean without touching real prefs.
 @MainActor
 final class CleanStyleTests: XCTestCase {
@@ -34,27 +34,28 @@ final class CleanStyleTests: XCTestCase {
         XCTAssertFalse(CleanStyleStore(defaults: defaults).isOn)
     }
 
-    // MARK: - Preference
+    // MARK: - Live preference
 
-    func testPreferenceStartsFromTheStoredValue() {
+    func testTheLivePreferenceStartsFromTheStoredValue() {
         CleanStyleStore(defaults: defaults).setOn(true)
-        XCTAssertTrue(CleanStylePreference(store: CleanStyleStore(defaults: defaults)).isOn)
+        XCTAssertTrue(CleanStyleLive(defaults: defaults).isOn)
     }
 
-    func testSettingThePreferencePersistsIt() {
-        let preference = CleanStylePreference(store: CleanStyleStore(defaults: defaults))
-        preference.set(true)
+    func testSettingTheLivePreferencePersistsIt() {
+        let preference = CleanStyleLive(defaults: defaults)
+        preference.setOn(true)
         XCTAssertTrue(preference.isOn)
         XCTAssertTrue(CleanStyleStore(defaults: defaults).isOn)
     }
 
-    /// An open editor follows the toggle live: every change is published to subscribers.
-    func testSettingThePreferencePublishesTheChange() {
-        let preference = CleanStylePreference(store: CleanStyleStore(defaults: defaults))
+    /// An open editor follows the toggle live: it gets the current state on subscription, then
+    /// every change.
+    func testTheLivePreferencePublishesTheCurrentStateThenEveryChange() {
+        let preference = CleanStyleLive(defaults: defaults)
         var seen: [Bool] = []
-        let subscription = preference.$isOn.sink { seen.append($0) }
-        preference.set(true)
-        preference.set(false)
+        let subscription = preference.changes.sink { seen.append($0) }
+        preference.setOn(true)
+        preference.setOn(false)
         XCTAssertEqual(seen, [false, true, false])
         subscription.cancel()
     }

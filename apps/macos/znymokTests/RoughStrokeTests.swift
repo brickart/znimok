@@ -1259,6 +1259,161 @@ final class RoughStrokeTests: XCTestCase {
         }
     }
 
+    // MARK: - Freehand (#78)
+
+    func testTheSameFreehandIdentityAndGeometryGiveAnIdenticalValue() {
+        let stroke = makeFreehand(scribble)
+
+        let first = RoughStroke.geometry(for: stroke, displayScale: 2, rendering: .rough)
+        let second = RoughStroke.geometry(for: stroke, displayScale: 2, rendering: .rough)
+
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first, second)
+    }
+
+    func testARoughFreehandStrokeIsRoughenedFromItsSmoothedPathNotItsRawSamples() {
+        // Smoothing first, roughness after: each pass is a curve through one pushed point per
+        // point of the smoothed path — the stored samples *and* the Catmull-Rom points between
+        // them — starting and ending exactly on the stored end points.
+        let smoothed = Freehand.smoothed(scribble)
+        XCTAssertGreaterThan(smoothed.count, scribble.count)
+
+        let geometry = rough(makeFreehand(scribble), displayScale: 2)
+
+        XCTAssertEqual(geometry.strokes.count, 2) // the double pass
+        for pass in geometry.strokes {
+            let onCurve = onCurvePoints(of: pass)
+            XCTAssertEqual(onCurve.count, smoothed.count)
+            XCTAssertEqual(onCurve.first, scribble.first)
+            XCTAssertEqual(onCurve.last, scribble.last)
+        }
+        XCTAssertNotEqual(geometry.strokes[0], geometry.strokes[1]) // independent draws per pass
+        XCTAssertEqual(geometry.lineStyle, .round)
+    }
+
+    func testARoughFreehandStrokeVisiblyWobbles() {
+        // The regression this pins: roughening every few-pixel smoothed span on its own capped the
+        // wobble at 12% of a span — a fraction of a pixel, invisible. A typical drag (40 samples
+        // 10 px apart, ~400 px long, on a retina capture) must wobble by pixels, like a rough Line.
+        let amplitude = RoughStroke.amplitude(displayScale: 2)
+        for id in sampleIDs {
+            let geometry = rough(makeFreehand(arc(spacing: 10), id: id), displayScale: 2)
+
+            XCTAssertGreaterThan(maximumDeviation(of: geometry.strokes[0], from: arc(spacing: 10)),
+                                 amplitude * 0.6, "pass 1 of \(id) is too flat")
+            XCTAssertGreaterThan(maximumDeviation(of: geometry.strokes[1], from: arc(spacing: 10)),
+                                 amplitude * 0.6 * RoughStroke.passFactors[1],
+                                 "pass 2 of \(id) is too flat")
+        }
+    }
+
+    func testTheTwoPassesOfARoughFreehandStrokePart() {
+        // Interior points are not anchored, so the two coats separate visibly between the ends.
+        for id in sampleIDs {
+            let geometry = rough(makeFreehand(arc(spacing: 10), id: id), displayScale: 2)
+            let first = onCurvePoints(of: geometry.strokes[0])
+            let second = onCurvePoints(of: geometry.strokes[1])
+
+            let parted = zip(first, second).map { hypot($0.x - $1.x, $0.y - $1.y) }.max() ?? 0
+            XCTAssertGreaterThan(parted, 1.5, "the passes of \(id) never part")
+        }
+    }
+
+    func testAFreehandStrokesWobbleDoesNotDependOnHowDenselyItWasSampled() {
+        // A slow drag keeps a sample every few pixels, a fast one every ten or more: the same
+        // stroke wobbles by pixels either way.
+        let amplitude = RoughStroke.amplitude(displayScale: 2)
+        for spacing: CGFloat in [3, 10, 25] {
+            for id in sampleIDs {
+                let stroke = arc(spacing: spacing)
+                let geometry = rough(makeFreehand(stroke, id: id), displayScale: 2)
+
+                XCTAssertGreaterThan(maximumDeviation(of: geometry.strokes[0], from: stroke),
+                                     amplitude * 0.6, "\(id) is too flat at \(spacing) px spacing")
+            }
+        }
+    }
+
+    func testAFreehandStrokeHasNoFillOutline() {
+        var style = Annotation.Style.default
+        style.fillColor = .defaultAnnotation
+        let stroke = Annotation(id: fixedID, shape: .freehand(points: scribble), style: style)
+
+        XCTAssertNil(rough(stroke, displayScale: 2).fill)
+        XCTAssertNil(RoughStroke.geometry(for: stroke, displayScale: 2, rendering: .crisp)?.fill)
+    }
+
+    func testATranslatedFreehandStrokeGivesTheSamePathOffset() {
+        let offset = CGVector(dx: 137.25, dy: -42.5)
+        let moved = makeFreehand(scribble.map { CGPoint(x: $0.x + offset.dx, y: $0.y + offset.dy) })
+
+        let original = allPoints(rough(makeFreehand(scribble), displayScale: 2))
+        let translated = allPoints(rough(moved, displayScale: 2))
+
+        XCTAssertEqual(original.count, translated.count)
+        for (before, after) in zip(original, translated) {
+            XCTAssertEqual(after.x, before.x + offset.dx, accuracy: 1e-9)
+            XCTAssertEqual(after.y, before.y + offset.dy, accuracy: 1e-9)
+        }
+    }
+
+    func testResizingAFreehandStrokeDeformsItSmoothly() {
+        // No popping: widening the box half a pixel at a time moves every path point by less than
+        // a pixel, because the draw count depends only on how many points the stroke has.
+        let box = Freehand.boundingRect(of: scribble)
+        var previous = allPoints(rough(makeFreehand(scribble), displayScale: 2))
+
+        for step in 1...200 {
+            let wider = CGRect(x: box.minX, y: box.minY,
+                               width: box.width + CGFloat(step) * 0.5, height: box.height)
+            let current = allPoints(rough(makeFreehand(Freehand.scaled(scribble, from: box, to: wider)),
+                                          displayScale: 2))
+
+            XCTAssertEqual(current.count, previous.count)
+            for (before, after) in zip(previous, current) {
+                XCTAssertLessThan(hypot(after.x - before.x, after.y - before.y), 1,
+                                  "a point jumped at step \(step)")
+            }
+            previous = current
+        }
+    }
+
+    func testARoughFreehandStrokeStaysNearItsSmoothedPath() {
+        // Roughness is paint near the ideal geometry: every pushed point within `bow` × the
+        // amplitude of the smoothed path, and the curve through them barely further.
+        let amplitude = RoughStroke.amplitude(displayScale: 2)
+        for stroke in [scribble, arc(spacing: 10)] {
+            let geometry = rough(makeFreehand(stroke), displayScale: 2)
+
+            for point in geometry.strokes.flatMap(onCurvePoints(of:)) {
+                XCTAssertLessThanOrEqual(Freehand.distance(from: point, toStroke: stroke),
+                                         amplitude * RoughStroke.bow + 1e-9)
+            }
+            for pass in geometry.strokes {
+                XCTAssertLessThanOrEqual(maximumDeviation(of: pass, from: stroke),
+                                         amplitude * RoughStroke.bow + 1)
+            }
+        }
+    }
+
+    func testAFreehandStrokeWithFewerThanTwoPointsHasNoStrokesAndNoNaN() {
+        for points in [[], [CGPoint(x: 5, y: 6)]] as [[CGPoint]] {
+            let stroke = makeFreehand(points)
+            XCTAssertEqual(rough(stroke, displayScale: 2).strokes, [])
+            XCTAssertEqual(RoughStroke.geometry(for: stroke, displayScale: 2, rendering: .crisp)?.strokes, [])
+        }
+    }
+
+    func testTheCrispInputReturnsTheFreehandStrokesSmoothCurve() {
+        // Clean Style: the ideal geometry is the Catmull-Rom curve through the stored points,
+        // unroughened, in one round-capped stroke.
+        let crisp = RoughStroke.geometry(for: makeFreehand(scribble), displayScale: 2, rendering: .crisp)
+
+        XCTAssertEqual(crisp, RoughStroke.Geometry(fill: nil,
+                                                   strokes: [RoughStroke.catmullRom(through: scribble,
+                                                                                    closed: false)]))
+    }
+
     // MARK: - Shapes outside the generator
 
     func testShapesThatAreNeverRoughReturnNoGeometry() {
@@ -1278,7 +1433,7 @@ final class RoughStrokeTests: XCTestCase {
     // MARK: - Building blocks
 
     func testPassesRunThroughEveryPointOfAnArbitrarySequence() {
-        // The Freehand seam: the same double pass over more than two points, hitting each exactly.
+        // The same double pass over more than two points, hitting each exactly.
         let points = [CGPoint(x: 10, y: 10), CGPoint(x: 90.5, y: 40.25), CGPoint(x: 60, y: 120)]
         var random = RoughStroke.Random(seed: 87)
 
@@ -1424,6 +1579,53 @@ final class RoughStrokeTests: XCTestCase {
 
     private func makeEllipse(_ rect: CGRect, id: Annotation.ID? = nil) -> Annotation {
         Annotation(id: id ?? fixedID, shape: .ellipse(rect), style: .default)
+    }
+
+    private func makeFreehand(_ points: [CGPoint], id: Annotation.ID? = nil) -> Annotation {
+        Annotation(id: id ?? fixedID, shape: .freehand(points: points), style: .default)
+    }
+
+    /// A wandering Freehand stroke with uneven spacing, as a drag would sample it.
+    private let scribble: [CGPoint] = [
+        CGPoint(x: 20, y: 40), CGPoint(x: 34, y: 31), CGPoint(x: 52, y: 30), CGPoint(x: 61, y: 47),
+        CGPoint(x: 58, y: 70), CGPoint(x: 80, y: 86), CGPoint(x: 120, y: 74), CGPoint(x: 131, y: 52),
+    ]
+
+    /// A typical Freehand drag: a gentle ~400 px arc, sampled every `spacing` pixels.
+    private func arc(spacing: CGFloat) -> [CGPoint] {
+        let radius: CGFloat = 600, sweep: CGFloat = 400 / 600
+        let count = Int((400 / spacing).rounded()) + 1
+        return (0..<count).map { index in
+            let angle = -sweep / 2 + sweep * CGFloat(index) / CGFloat(count - 1)
+            return CGPoint(x: 300 + radius * sin(angle), y: 700 - radius * cos(angle))
+        }
+    }
+
+    /// A handful of fixed identities, so a property is checked across several rolls.
+    private let sampleIDs: [Annotation.ID] = (0..<8).map { index in
+        Annotation.ID(UUID(uuidString: String(format: "%08X-0405-4607-8809-0A0B0C0D0E0F", index * 7919))!)
+    }
+
+    /// The farthest the painted curve of `subpath` strays from the smoothed path through
+    /// `stroke`, sampled ten times along every cubic.
+    private func maximumDeviation(of subpath: RoughStroke.Subpath, from stroke: [CGPoint]) -> CGFloat {
+        var start = CGPoint.zero, farthest: CGFloat = 0
+        for segment in subpath {
+            switch segment {
+            case .move(let to), .line(let to):
+                start = to
+            case .cubic(let control1, let control2, let to):
+                let curve = RoughStroke.Edge(start: start, control1: control1, control2: control2, end: to)
+                for step in 0...10 {
+                    let point = curve.point(at: CGFloat(step) / 10)
+                    farthest = max(farthest, Freehand.distance(from: point, toStroke: stroke))
+                }
+                start = to
+            case .close:
+                break
+            }
+        }
+        return farthest
     }
 
     private func rough(_ annotation: Annotation, displayScale: CGFloat) -> RoughStroke.Geometry {

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Hosts the Temporary Editor in a real `NSWindow` (ADR 0004 — the impure UI shell). This replaces the
@@ -24,8 +25,9 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     private static let headerHeight: CGFloat = 52
     private static let minContentSize = NSSize(width: 720, height: 480)
 
-    init(captured: CapturedImage, export: EditorExportService) {
-        let model = EditorModel(captured: captured, export: export)
+    init(captured: CapturedImage, export: EditorExportService,
+         rendering: AnyPublisher<RoughStroke.Rendering, Never>) {
+        let model = EditorModel(captured: captured, export: export, rendering: rendering)
         self.model = model
 
         let screen = Self.activeScreen()
@@ -155,6 +157,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         case "l": model.selectTool(.line); return true
         case "r": model.selectTool(.rectangle); return true
         case "e": model.selectTool(.ellipse); return true
+        case "p": model.selectTool(.freehand); return true
         case "t": model.selectTool(.text); return true
         case "n": model.selectTool(.number); return true
         case "b": model.selectTool(.redaction); return true

@@ -21,10 +21,17 @@ enum RoughStroke {
     // MARK: - The value both renderers draw
 
     /// The single rough-or-crisp input both renderers take — the **Clean Style** seam. `.rough` is
-    /// Hand-Drawn Style; `.crisp` returns the exact ideal geometry.
+    /// Hand-Drawn Style; `.crisp` returns the exact ideal geometry. `AnnotationFont` picks the text
+    /// face from the same value, so strokes and font always switch together.
     enum Rendering: Equatable {
         case rough
         case crisp
+
+        /// The rendering the **Clean Style** preference selects: crisp when it is on, rough
+        /// (Hand-Drawn Style, the default) when it is off.
+        init(cleanStyle: Bool) {
+            self = cleanStyle ? .crisp : .rough
+        }
     }
 
     /// One step of a subpath, in image-pixel space.
@@ -60,7 +67,8 @@ enum RoughStroke {
     /// stroke subpath is stroked separately — so two of them overlap as two coats of paint — with
     /// the caps and joins `lineStyle` names.
     struct Geometry: Equatable {
-        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line, Arrow).
+        /// The closed outline a fill follows — `nil` for shapes that have no interior (Line,
+        /// Arrow, Freehand).
         var fill: Subpath?
         /// The axis-aligned box `fill` describes, when it is exactly one — only the crisp
         /// Rectangle's. Both renderers fill it as a plain rect, exactly as the crisp **Rectangle
@@ -75,7 +83,7 @@ enum RoughStroke {
 
     /// The caps and joins a geometry's strokes are painted with, in both renderers.
     enum LineStyle: Equatable {
-        /// Round caps and round joins — every rough stroke, and the crisp Line and Arrow.
+        /// Round caps and round joins — every rough stroke, and the crisp Line, Arrow and Freehand.
         case round
         /// Butt caps and miter joins — the square corners of the crisp Rectangle and the closed
         /// outline of the crisp Ellipse, exactly as they were painted before Hand-Drawn Style.
@@ -104,6 +112,13 @@ enum RoughStroke {
     /// A Rectangle edge runs past each of its corners by a random 0 to this multiple of the edge's
     /// effective amplitude, so the corners overshoot like two pen strokes crossing.
     static let cornerOvershoot: CGFloat = 1.2
+    /// Stored spans of a **Freehand** stroke per bow: the stroke bows once per this many spans
+    /// between its stored points, at least once. A count of stored points, never a length, so
+    /// moving or resizing the stroke never changes how many draws it consumes.
+    static let freehandSpansPerBow = 12
+    /// The smallest bow of a rough Freehand stroke, as a fraction of its largest (`bow` × the
+    /// effective amplitude), so every bow is visible.
+    static let freehandBowFloor: CGFloat = 0.5
     /// Points per turn of a rough Ellipse, evenly spaced from a random start angle.
     static let ellipsePoints = 10
     /// Points an Ellipse's stroke runs past its own start, so it overlaps itself where a closed
@@ -150,8 +165,8 @@ enum RoughStroke {
     /// and the rough-or-crisp input.
     ///
     /// Returns `nil` for shapes that do not render through the generator: the **Line**, the
-    /// **Arrow**, the Rectangle and the **Ellipse** do; Text, the Number Marker and Redaction
-    /// never do.
+    /// **Arrow**, the Rectangle, the **Ellipse** and **Freehand** do; Text, the Number Marker and
+    /// Redaction never do.
     static func geometry(id: Annotation.ID, shape: Annotation.Shape, strokeWidth: CGFloat,
                          displayScale: CGFloat, rendering: Rendering) -> Geometry? {
         switch rendering {
@@ -192,6 +207,11 @@ enum RoughStroke {
             // its fill — exactly as the crisp Ellipse has always been painted.
             let outline = inscribedEllipse(in: rect)
             return Geometry(fill: outline, strokes: [outline + [.close]], lineStyle: .sharp)
+        case .freehand(let points):
+            // The ideal stroke: the smooth Catmull-Rom curve through the stored points,
+            // unroughened, in one round-capped stroke. A stroke of fewer than two points has no curve.
+            let curve = catmullRom(through: points, closed: false)
+            return Geometry(fill: nil, strokes: curve.isEmpty ? [] : [curve])
         case .text, .number, .redaction:
             return nil
         }
@@ -216,6 +236,9 @@ enum RoughStroke {
             return roughRectangle(rect, amplitude: amplitude, random: &random)
         case .ellipse(let rect):
             return roughEllipse(inscribedIn: rect, amplitude: amplitude, random: &random)
+        case .freehand(let points):
+            return Geometry(fill: nil,
+                            strokes: roughFreehand(points, amplitude: amplitude, random: &random))
         case .text, .number, .redaction:
             return nil
         }
@@ -415,7 +438,76 @@ enum RoughStroke {
         return strokes
     }
 
-    // MARK: - Building blocks (shared by every shape, and by Freehand later)
+    /// The rough **Freehand** stroke. Smoothing first, roughness after: the stored points are
+    /// smoothed (`Freehand.smoothed`), then on every pass each smoothed point is pushed sideways —
+    /// along the path's normal — by a smooth bowing profile, and the pass is the Catmull-Rom curve
+    /// through the pushed points. One stroke subpath per pass.
+    ///
+    /// The profile bows the way a rough **Line** does, once per `freehandSpansPerBow` stored spans
+    /// (at least once): its knots sit mid-bow at even fractions of the path's arc length, each a
+    /// random side and a random `freehandBowFloor` to 1 × `bow` × the effective amplitude, and the
+    /// profile eases between them (cosine) to zero at both ends, so a pass starts and ends exactly
+    /// on the stored end points. The effective amplitude is the spec's `min(amp, length · 0.12) · k`
+    /// with the *bow's* arc length — each bow is roughened like a Line that long — so the wobble is
+    /// a few pixels whatever the sampling density, and a tiny stroke's wobble shrinks with it. The
+    /// interior points are never anchored, so the two passes part like two coats of paint.
+    ///
+    /// Each pass consumes two draws per bow, and the bow count depends only on how many points the
+    /// stroke has. Arc-length fractions and normals vary continuously with the geometry and do not
+    /// change under a translation, so moving a stroke yields the identical path, offset, and
+    /// resizing deforms it smoothly — never re-rolls it.
+    static func roughFreehand(_ points: [CGPoint], amplitude: CGFloat,
+                              random: inout Random) -> [Subpath] {
+        let path = Freehand.smoothed(points)
+        guard path.count > 1 else { return [] }
+
+        // Arc-length fraction and unit normal of every smoothed point.
+        var arc: [CGFloat] = [0]
+        arc.reserveCapacity(path.count)
+        for index in 1..<path.count {
+            arc.append(arc[index - 1] + direction(from: path[index - 1], to: path[index]).length)
+        }
+        let length = arc[arc.count - 1]
+        let fractions = arc.map { length > 0 ? $0 / length : 0 }
+        let normals = path.indices.map { index -> CGPoint in
+            let tangent = direction(from: path[max(index - 1, 0)],
+                                    to: path[min(index + 1, path.count - 1)]).unit
+            return CGPoint(x: -tangent.y, y: tangent.x)
+        }
+
+        let bows = max(1, (points.count - 1 + freehandSpansPerBow - 1) / freehandSpansPerBow)
+        // The knots: anchored at both ends, one mid-bow per bow.
+        var positions: [CGFloat] = [0]
+        for knot in 0..<bows { positions.append((CGFloat(knot) + 0.5) / CGFloat(bows)) }
+        positions.append(1)
+
+        return passFactors.map { factor in
+            let effective = effectiveAmplitude(amplitude, edgeLength: length / CGFloat(bows),
+                                               passFactor: factor)
+            var values: [CGFloat] = [0]
+            for _ in 0..<bows {
+                let side: CGFloat = random.nextUnit() < 0.5 ? -1 : 1
+                let size = freehandBowFloor + (1 - freehandBowFloor) * random.nextUnit()
+                values.append(side * size * bow * effective)
+            }
+            values.append(0)
+
+            var knot = 0
+            let pushed = path.indices.map { index -> CGPoint in
+                let fraction = fractions[index]
+                while knot < positions.count - 2, fraction > positions[knot + 1] { knot += 1 }
+                let span = positions[knot + 1] - positions[knot]
+                let t = span > 0 ? min(max((fraction - positions[knot]) / span, 0), 1) : 0
+                let ease = (1 - cos(.pi * t)) / 2
+                let push = values[knot] + (values[knot + 1] - values[knot]) * ease
+                return CGPoint(x: path[index].x + normals[index].x * push,
+                               y: path[index].y + normals[index].y * push)
+            }
+            return catmullRom(through: pushed, closed: false)
+        }
+    }
+
+    // MARK: - Building blocks (shared by every shape)
 
     /// The uniform Catmull-Rom curve through `points`, as one cubic per span: a smooth curve that
     /// passes exactly through every point. Open, it runs from the first point to the last (the end
@@ -443,9 +535,10 @@ enum RoughStroke {
     /// of the sequence is hit **exactly** on every pass (the stored values are emitted untouched),
     /// so a Line starts and ends on its stored endpoints.
     ///
-    /// A Line is the two-point case; a Freehand stroke (#78) is the same call on its smoothed
-    /// points. Draws are consumed pass by pass, `drawsPerEdge` per edge. An empty or one-point
-    /// sequence has no edges and returns no strokes.
+    /// A Line (and an Arrow's shaft) is the two-point case. Draws are consumed pass by pass,
+    /// `drawsPerEdge` per edge. An empty or one-point sequence has no edges and returns no strokes.
+    /// A **Freehand** stroke does not use it — its edges would be a few pixels long, and the
+    /// length cap would flatten them — see `roughFreehand`.
     static func passes(through points: [CGPoint], amplitude: CGFloat,
                        random: inout Random) -> [Subpath] {
         guard let origin = points.first, points.count > 1 else { return [] }

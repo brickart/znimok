@@ -46,6 +46,11 @@ struct Annotation: Identifiable, Equatable {
         /// pixels render through `RedactionEffect` sampling the original screenshot. It lives in the
         /// **Redaction Band** beneath every other annotation regardless of creation order.
         case redaction(CGRect)
+        /// A **Freehand** stroke (CONTEXT.md): the points a drag sampled, in order, in image-pixel
+        /// space. Rendering and hit-testing go through the smoothed path (`Freehand.smoothed`), never
+        /// the raw samples. It is moved and resized as a whole by its bounding box — no point-level
+        /// editing. Always at least two distinct points once committed.
+        case freehand(points: [CGPoint])
     }
 
     /// The visual treatment — the full Layer 4 modifier matrix (CONTEXT.md "Contextual Modifiers"),
@@ -208,6 +213,8 @@ extension Annotation.Shape {
                           width: abs(end.x - start.x), height: abs(end.y - start.y))
         case .text(let box, _):
             return box
+        case .freehand(let points):
+            return Freehand.boundingRect(of: points)
         case .number(let center):
             // The badge size lives in `Style`; the shape alone only knows its center. Real callers use
             // `Annotation.boundingRect`, which folds in the diameter — this is the degenerate fallback.
@@ -228,6 +235,10 @@ extension Annotation.Shape {
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance
         case .text(let box, _):
             return box.contains(point)
+        case .freehand(let points):
+            // Grabbed along the stroke like an Arrow or a Line, within the same grab band, measured
+            // to the smoothed path's segments — not anywhere in its bounding box.
+            return Freehand.distance(from: point, toStroke: points) <= tolerance
         case .number:
             // A badge's hit area depends on `Style.markerSize`; pick it through `Annotation.contains`,
             // which knows the diameter. The shape alone can't decide, so it never claims the point.
@@ -254,6 +265,8 @@ extension Annotation.Shape {
             return .text(box.offsetBy(dx: delta.dx, dy: delta.dy), string: string)
         case .number(let center):
             return .number(center: CGPoint(x: center.x + delta.dx, y: center.y + delta.dy))
+        case .freehand(let points):
+            return .freehand(points: points.map { CGPoint(x: $0.x + delta.dx, y: $0.y + delta.dy) })
         }
     }
 }

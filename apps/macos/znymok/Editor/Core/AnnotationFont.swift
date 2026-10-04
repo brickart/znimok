@@ -12,7 +12,9 @@ import os
 /// faux-bold. `calt` (the seven-alternates shuffler) is left at Core Text's default — on — so repeated
 /// letters vary contextually and identically on every redraw.
 ///
-/// **Clean Style** (#79) will branch in `text(size:)` — to the semibold system face — once it exists.
+/// The text face follows the same single rough-or-crisp input the strokes take (ADR 0012), so strokes
+/// and font switch together: `.rough` (**Hand-Drawn Style**) is Playpen Sans, `.crisp` (**Clean
+/// Style**) the semibold system face text annotations had before it.
 enum AnnotationFont {
     /// The `wght` axis value text annotations render at (axis range 100–800). 600 keeps the
     /// semibold presence the system-font labels had, so annotations hold up over busy screenshots.
@@ -39,10 +41,19 @@ enum AnnotationFont {
         return first
     }()
 
-    /// Playpen Sans at `size` and `textWeight` — the Text annotation face. Falls back to the semibold
-    /// system face if the bundled font failed to load.
-    static func text(size: CGFloat) -> CTFont {
-        guard let base = playpenSans else { return semiboldSystem(size: size) }
+    /// The optical size the Clean Style text face is pinned to (SF's text design, its smallest). The
+    /// system font otherwise picks an optical size — and size-specific tracking — from the point size,
+    /// so a label rendered at the canvas's point size and at the export's pixel size would differ in
+    /// width by several percent. Pinned, its metrics scale linearly and the export matches the canvas.
+    static let cleanOpticalSize: CGFloat = 17
+
+    /// The Text annotation face at `size`: Playpen Sans at `textWeight` for `.rough`, the semibold
+    /// system face at `cleanOpticalSize` for `.crisp`. Hand-drawn falls back to that system face too
+    /// if the bundled font failed to load.
+    static func text(size: CGFloat, rendering: RoughStroke.Rendering) -> CTFont {
+        guard rendering == .rough, let base = playpenSans else {
+            return semiboldSystem(size: size, opticalSize: cleanOpticalSize)
+        }
         let variation = [weightAxis: textWeight] as CFDictionary
         let descriptor = CTFontDescriptorCreateCopyWithAttributes(
             base, [kCTFontVariationAttribute: variation] as CFDictionary)
@@ -50,25 +61,29 @@ enum AnnotationFont {
     }
 
     /// The face a Number Marker's digit renders in: the semibold system font, deliberately *not*
-    /// Playpen Sans — a badge digit must read instantly at a glance.
+    /// Playpen Sans — a badge digit must read instantly at a glance. The same in both styles.
     static func numberMarker(size: CGFloat) -> CTFont {
         semiboldSystem(size: size)
     }
 
     /// Where a Text label's first baseline starts, in the same space as `box`: the box's left edge,
-    /// one ascent of `text(size:)` below its top. The export draws here, the canvas pins the resolved
-    /// `Text`'s first baseline here, and the inline field is offset so its field editor lands here —
-    /// one point, so committing a label never moves a glyph.
-    static func firstBaseline(in box: CGRect, fontSize: CGFloat) -> CGPoint {
-        CGPoint(x: box.minX, y: box.minY + CTFontGetAscent(text(size: fontSize)))
+    /// one ascent of `text(size:rendering:)` below its top. The export draws here, the canvas pins the
+    /// resolved `Text`'s first baseline here, and the inline field is offset so its field editor lands
+    /// here — one point, so committing a label never moves a glyph, in either style.
+    static func firstBaseline(in box: CGRect, fontSize: CGFloat, rendering: RoughStroke.Rendering) -> CGPoint {
+        CGPoint(x: box.minX, y: box.minY + CTFontGetAscent(text(size: fontSize, rendering: rendering)))
     }
 
-    /// The semibold system font at `size` (Helvetica if even that is unavailable).
-    private static func semiboldSystem(size: CGFloat) -> CTFont {
+    /// The semibold system font at `size` (Helvetica if even that is unavailable), at `opticalSize`
+    /// when given, else the system's automatic optical size for `size`.
+    private static func semiboldSystem(size: CGFloat, opticalSize: CGFloat? = nil) -> CTFont {
         let base = CTFontCreateUIFontForLanguage(.system, size, nil)
             ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
-        let traits = [kCTFontWeightTrait: NSNumber(value: 0.3)] as CFDictionary // ≈ semibold
-        let descriptor = CTFontDescriptorCreateWithAttributes([kCTFontTraitsAttribute: traits] as CFDictionary)
+        var attributes: [CFString: Any] = [
+            kCTFontTraitsAttribute: [kCTFontWeightTrait: NSNumber(value: 0.3)] // ≈ semibold
+        ]
+        if let opticalSize { attributes[kCTFontOpticalSizeAttribute] = NSNumber(value: Double(opticalSize)) }
+        let descriptor = CTFontDescriptorCreateWithAttributes(attributes as CFDictionary)
         return CTFontCreateCopyWithAttributes(base, size, nil, descriptor)
     }
 

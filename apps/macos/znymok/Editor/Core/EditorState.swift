@@ -12,10 +12,10 @@ import Foundation
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The editor's tools — the MVP Toolset (Select/Move, Arrow, Rectangle, Text, Redaction) plus the
-    /// Layer 5 additions (Crop, Line, Ellipse, Number).
+    /// The editor's tools — the MVP Toolset (Select/Move, Arrow, Rectangle, Text, Redaction), the
+    /// Layer 5 additions (Crop, Line, Ellipse, Number) and Freehand.
     enum Tool: CaseIterable {
-        case select, crop, arrow, line, rectangle, ellipse, text, number, redaction
+        case select, crop, arrow, line, rectangle, ellipse, freehand, text, number, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
@@ -53,6 +53,12 @@ struct EditorState {
     private(set) var cropRect: CGRect?
 
     private var drag: Drag?
+    /// Whether the canvas should draw the selected annotation's frame and handles. Hidden while a
+    /// Freehand stroke is being drawn, so the bounding box doesn't chase the pen.
+    var showsSelectionChrome: Bool {
+        if case .sketching = drag { return false }
+        return true
+    }
     /// The in-progress Crop frame shown while the Crop tool is active — re-opened from `cropRect` on
     /// entering the tool, edited live by handle/interior drags, and committed (or reverted) without
     /// touching Edit History until `commitCrop`. `nil` whenever the Crop tool is inactive.
@@ -160,6 +166,11 @@ struct EditorState {
             // ellipse sits on top and becomes selected so its handles are immediately grabbable.
             beginCreating(.ellipse(CGRect(origin: point, size: .zero)), at: point)
 
+        case .freehand:
+            // A Freehand drag samples the pointer into a fresh stroke, starting at the press point;
+            // `pointerDrag` grows it. It sits on top and becomes selected like any drawn shape.
+            beginCreating(.freehand(points: [point]), at: point, sketching: true)
+
         case .text:
             // Text places by a single click rather than a drag: drop an empty box at the press point
             // and focus it. The shell measures the typed string and writes the box back through
@@ -206,12 +217,15 @@ struct EditorState {
         commit()
     }
 
-    private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint) {
+    /// Append a fresh `shape` in the tool's style on top, select it and start the drag that draws
+    /// it: a `creating` drag from `point`, or — `sketching` — one that samples a Freehand stroke.
+    private mutating func beginCreating(_ shape: Annotation.Shape, at point: CGPoint,
+                                        sketching: Bool = false) {
         let annotation = Annotation(id: Annotation.ID(), shape: shape,
                                     style: styleDefaults.style(for: tool))
         annotations.append(annotation)
         selection = annotation.id
-        drag = .creating(id: annotation.id, origin: point)
+        drag = sketching ? .sketching(id: annotation.id) : .creating(id: annotation.id, origin: point)
     }
 
     /// Continue the active gesture to `point`, updating the live annotation for immediate feedback.
@@ -226,6 +240,8 @@ struct EditorState {
         switch drag {
         case .creating(let id, let origin):
             setShape(id, createdShape(from: origin, to: point, constrained: shiftConstrained))
+        case .sketching(let id):
+            appendSample(point, toStroke: id)
         case .moving(let id, let start, let original):
             let delta = CGVector(dx: point.x - start.x, dy: point.y - start.y)
             setShape(id, original.offset(by: delta))
@@ -257,6 +273,16 @@ struct EditorState {
             } else {
                 setShape(id, shape)
                 commit()
+            }
+        case .sketching(let id):
+            // A click with no drag — or a stroke that never left its first sample's spacing — has
+            // fewer than two points and is discarded like any stray click.
+            appendSample(point, toStroke: id)
+            if let shape = annotations.first(where: { $0.id == id })?.shape, !isSubThreshold(shape) {
+                commit()
+            } else {
+                annotations.removeAll { $0.id == id }
+                selection = nil
             }
         case .moving(let id, _, let original), .adjusting(let id, _, let original):
             // Push only if the geometry actually changed (a plain click should not stack history).
@@ -344,7 +370,7 @@ struct EditorState {
     /// move/resize/endpoint drag snaps back to its original shape. No history push.
     private mutating func cancelDraw() {
         switch drag {
-        case .creating(let id, _):
+        case .creating(let id, _), .sketching(let id):
             annotations.removeAll { $0.id == id }
             if selection == id { selection = nil }
         case .moving(let id, _, let original), .adjusting(let id, _, let original):
@@ -528,6 +554,7 @@ struct EditorState {
         case .arrow: return .arrow
         case .line: return .line
         case .ellipse: return .ellipse
+        case .freehand: return .freehand
         case .text: return .text
         case .number: return .number
         case .redaction: return .redaction
@@ -572,6 +599,8 @@ struct EditorState {
 
     private enum Drag {
         case creating(id: Annotation.ID, origin: CGPoint)
+        /// Drawing a Freehand stroke: each pointer sample is appended to the live stroke.
+        case sketching(id: Annotation.ID)
         case moving(id: Annotation.ID, start: CGPoint, original: Annotation.Shape)
         case adjusting(id: Annotation.ID, handle: AnnotationHandle, original: Annotation.Shape)
     }
@@ -612,11 +641,22 @@ struct EditorState {
             return rect.width < minimumNewObject || rect.height < minimumNewObject
         case .arrow(let start, let end), .line(let start, let end):
             return AnnotationGeometry.distance(from: start, to: end) < minimumNewObject
+        case .freehand(let points):
+            // Samples are kept only `Freehand.minimumSpacing` apart, so two points are two distinct
+            // ones: anything less is a click, not a stroke.
+            return points.count < 2
         case .text, .number:
             // Text and Number Markers are placed by click, never by a `creating` drag, so this path
             // is unreachable for them.
             return false
         }
+    }
+
+    /// Add a pointer sample to the Freehand stroke `id` (dropped when too close to the last one).
+    private mutating func appendSample(_ point: CGPoint, toStroke id: Annotation.ID) {
+        guard let index = annotations.firstIndex(where: { $0.id == id }),
+              case .freehand(let points) = annotations[index].shape else { return }
+        annotations[index].shape = .freehand(points: Freehand.appending(point, to: points))
     }
 
     private mutating func setShape(_ id: Annotation.ID, _ shape: Annotation.Shape) {

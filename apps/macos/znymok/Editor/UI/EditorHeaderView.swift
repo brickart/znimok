@@ -68,8 +68,8 @@ struct EditorHeaderView: View {
             .allowsHitTesting(false)
     }
 
-    /// All nine tools as one row of compact icon-only buttons grouped by family with thin dividers —
-    /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse ‖ Text · Number ‖ Redaction**
+    /// All ten tools as one row of compact icon-only buttons grouped by family with thin dividers —
+    /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse · Freehand ‖ Text · Number ‖ Redaction**
     /// (CONTEXT.md "Editor Header"). Crop is the one reserved slot left — present so the geometry is
     /// fixed now and won't reflow when the final Layer 5 slice wires it — but inert until then.
     private var toolbar: some View {
@@ -83,6 +83,7 @@ struct EditorHeaderView: View {
             toolButton(.line, symbol: "line.diagonal", help: "Line")
             toolButton(.rectangle, symbol: "rectangle", help: "Rectangle")
             toolButton(.ellipse, symbol: "oval", help: "Ellipse")
+            toolButton(.freehand, symbol: "scribble", help: "Freehand")
 
             groupDivider
 
@@ -111,8 +112,9 @@ struct EditorHeaderView: View {
             // The Crop modifier slot (ADR 0010): a live `W × H px` readout + Reset — no Apply/Cancel
             // (Enter/Esc are the verbs) and no aspect-ratio presets.
             cropModifiers
-        case .arrow, .line:
-            // Line shares the Arrow's modifiers: stroke color + the shared stroke-width control.
+        case .arrow, .line, .freehand:
+            // Line and Freehand share the Arrow's modifiers: stroke color + the shared stroke-width
+            // control.
             HStack(spacing: 6) { colorChip("Color"); widthChip }
         case .rectangle, .ellipse:
             // Ellipse carries the Rectangle's exact modifier set: stroke, Fill (None + swatches), width.

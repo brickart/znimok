@@ -53,6 +53,12 @@ struct EditorState {
     private(set) var cropRect: CGRect?
 
     private var drag: Drag?
+    /// Whether the canvas should draw the selected annotation's frame and handles. Hidden while a
+    /// Freehand stroke is being drawn, so the bounding box doesn't chase the pen.
+    var showsSelectionChrome: Bool {
+        if case .sketching = drag { return false }
+        return true
+    }
     /// The in-progress Crop frame shown while the Crop tool is active — re-opened from `cropRect` on
     /// entering the tool, edited live by handle/interior drags, and committed (or reverted) without
     /// touching Edit History until `commitCrop`. `nil` whenever the Crop tool is inactive.

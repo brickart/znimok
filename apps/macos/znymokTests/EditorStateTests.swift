@@ -857,6 +857,19 @@ final class EditorStateTests: XCTestCase {
         XCTAssertEqual(editor.tool, .freehand) // Tool Persistence
     }
 
+    func testSelectionChromeIsHiddenOnlyWhileAStrokeIsBeingDrawn() {
+        var editor = EditorState()
+        editor.selectTool(.freehand)
+
+        editor.pointerDown(at: CGPoint(x: 10, y: 10))
+        editor.pointerDrag(to: CGPoint(x: 40, y: 30))
+        XCTAssertNotNil(editor.selection)
+        XCTAssertFalse(editor.showsSelectionChrome)
+
+        editor.pointerUp(at: CGPoint(x: 40, y: 30))
+        XCTAssertTrue(editor.showsSelectionChrome)
+    }
+
     func testAFreehandClickWithoutADragCreatesNoAnnotation() {
         var editor = EditorState()
         editor.selectTool(.freehand)

@@ -79,7 +79,7 @@ private struct AnnotationLayer: View {
                 if let frame = model.editor.cropFrame {
                     drawCropFrame(frame, canvasSize: size, in: &context)
                 }
-            } else if let selected = model.editor.selectedAnnotation {
+            } else if model.editor.showsSelectionChrome, let selected = model.editor.selectedAnnotation {
                 drawSelection(of: selected, in: &context)
             }
             // Ghost preview (CONTEXT.md "Number Marker"): while the Number tool is active, preview the

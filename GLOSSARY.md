@@ -131,6 +131,10 @@ _Avoid_: AI redaction, pixelating annotations
 On-device recognition of sensitive content in a screenshot (keys, tokens, emails and similar) that proposes **Manual Redactions** over it, which the user keeps or removes like any other. Nothing leaves the Mac.
 _Avoid_: Auto-hide, AI redaction, auto-redaction
 
+**Custom Secret Rules**:
+The user's own patterns for **Secret Detection** to look for, such as a company's internal token formats, added on top of the built-in rules. Part of **Pro**.
+_Avoid_: Custom regex, rule packs
+
 **Redaction Band**:
 The bottom band of the **Stacking Order** in which every redaction renders, beneath all other annotations regardless of creation order.
 _Avoid_: Redaction layer
@@ -152,6 +156,10 @@ _Avoid_: Excalifont, Gochi Hand, system font for annotations
 **Clean Style**:
 The single app-wide preference that turns **Hand-Drawn Style** off, rendering crisp strokes and the system font.
 _Avoid_: Per-annotation style switch, theme picker
+
+**Backdrop**:
+A frame placed behind the cropped screenshot (gradient or solid background, padding, rounded corners and a soft shadow) so it reads as share-ready. Labelled "Beautify" in the editor. Part of **Pro**.
+_Avoid_: Beautify (as the term), background tool, wallpaper
 
 ## Export
 
@@ -210,6 +218,10 @@ _Avoid_: Beta (alone), Friends Release
 **Public Launch**:
 The first release on the Mac App Store, open to anyone, with Pro sold in-app.
 _Avoid_: Friends Release, beta
+
+**Pro**:
+The single one-time in-app purchase that adds tools for screenshots going somewhere that matters, on top of a free app that is complete for capturing, annotating, redacting and exporting. Paid once, kept forever, never a subscription. A feature never moves from free into Pro.
+_Avoid_: Subscription, Premium, licence, Pro bundle
 
 **Auto-Update**:
 New versions reaching the user without a manual download: through the Mac App Store (or TestFlight for testers), and through Znymok's own updater only during the **Friends Release**.

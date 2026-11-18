@@ -98,20 +98,22 @@ design with real users.
 
 ## Pricing
 
-Per the live `apps/web/components/marketing/pricing.tsx`, which is the authority:
+Decided in "Pro bundle and pricing on the Mac App Store" (#112); see ADR 0022.
 
-- **Free, forever** — the whole screenshot tool, not a trial: all capture modes, every annotation
-  tool, redaction, OCR, auto-updates.
-- **Pro** — one bundle: AI (auto-hide secrets, local models), describe-for-LLM, video recorder +
-  editor, webcam/audio, scrolling capture.
-- **Price deliberately open.** One-time vs subscription is undecided and beta testers get a vote.
-  That promise stays.
-- **No license/feature-flag layer until there is something to sell.** One-time vs subscription
-  changes the entitlement shape fundamentally, so scaffolding now builds the wrong abstraction.
-  ADR 0004's feature-first layout makes a later `Licensing/Core` + `Live` additive, not a
-  restructure.
-- The free download stays **one click**. An email field sits beside it for Pro news, not in front
-  of it — gating a free developer tool costs installs and bug reports we need more than list size.
+- **Free** is complete for capturing, annotating, redacting and exporting: every capture mode, every
+  annotation tool in the Hand-Drawn Style, Manual Redaction, Secret Detection with its built-in
+  rules, and every export path.
+- **Pro** is one one-time in-app purchase: OCR, Clean Style, Custom Secret Rules and Backdrop.
+  Backdrop goes in 1.0 if it fits by early January, otherwise the first update. A feature never
+  moves from free into Pro.
+- **Price:** $24.99 working default, or $19.99 if Backdrop misses 1.0. TestFlight testers vote
+  between $19.99, $24.99 and $29.99 in early January (the "testers get a vote" promise, narrowed
+  to price), and the owner makes the final call. About 30% off in launch week. Family Sharing off.
+  Apple's automatic prices in every country, no PPP.
+- **Timing:** the Pro purchase is live from the Public Launch (1.0.0). TestFlight Beta builds (0.x)
+  unlock everything. The StoreKit licensing layer is built before the late-January submission.
+- **The site** keeps its "free forever, OCR free" copy until the site rebuild; testers hear about
+  the change directly.
 
 ## Distribution
 

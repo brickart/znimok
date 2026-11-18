@@ -119,11 +119,6 @@ Direct notarized DMG is the primary channel; the app is not sandboxed and the Ma
 planned as primary (the CGEventTap hotkey and Layer 9 scrolling capture conflict with the sandbox) —
 see ADR 0009.
 
-## Parked (no layer allocated)
+## Parked
 
-- Freehand **eraser** and **highlighter** — select + delete covers whole strokes; a translucent
-  rectangle fill covers highlighting. Partial-stroke erasing is a whole interaction model.
-- License / feature-flag layer (see Pricing above)
-- Screenshot history / library — contradicts the one-capture Temporary Editor model
-- Timed capture, true multi-display overlay
-- Filename templates, JPEG export, 1x/2x toggle
+Ideas not on the route live in `docs/feature-ideas.md`.

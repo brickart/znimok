@@ -3,7 +3,7 @@
 The menu-bar item is created with an AppKit **`NSStatusItem`** owned by `AppDelegate`, not
 SwiftUI's `MenuBarExtra`. `MenuBarExtra` self-terminated the app at launch *and* rendered no
 icon; the AppKit status item is the reliable mechanism and is what `LSUIElement` /
-`.accessory` (ADR 0005, CONTEXT.md) assume at rest.
+`.accessory` (ADR 0005, GLOSSARY.md) assume at rest.
 
 ## The caching gotcha this ADR exists to prevent
 

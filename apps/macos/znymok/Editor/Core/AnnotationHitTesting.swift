@@ -59,8 +59,8 @@ enum AnnotationHandle: Equatable {
     case lineStart
     case lineEnd
 
-    /// The shape that results from dragging this handle to `point`. `constrained` applies the **Shift
-    /// Constraints** (CONTEXT.md): an arrow endpoint snaps to horizontal / vertical / 45 degrees around
+    /// The shape that results from dragging this handle to `point`. `constrained` applies the Shift
+    /// constraints: an arrow endpoint snaps to horizontal / vertical / 45 degrees around
     /// the fixed opposite endpoint. A mismatched handle/shape pair leaves the shape untouched.
     func adjusting(_ shape: Annotation.Shape, to point: CGPoint, constrained: Bool) -> Annotation.Shape {
         switch (self, shape) {

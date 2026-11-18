@@ -10,6 +10,6 @@ shell** — the core is verifiable without launching the app, which is the main 
 the "tangled code that silently doesn't work" failure of the first attempt. A layer is not
 "done" until it has been run by hand.
 
-The product definition is *not* being rewritten: `docs/vision.md` and `CONTEXT.md` remain
+The product definition is *not* being rewritten: `docs/vision.md` and `GLOSSARY.md` remain
 canonical, and the existing `docs/prd-macos-mvp.md` is the quarry from which per-layer PRDs
 are sliced just-in-time.

@@ -1,7 +1,7 @@
 import XCTest
 import CoreGraphics
 
-/// Unit tests for `Freehand`: the pure Core geometry of a **Freehand** stroke (CONTEXT.md) — how
+/// Unit tests for `Freehand`: the pure Core geometry of a **Freehand** stroke — how
 /// dragged samples are kept, how the stored points are smoothed with Catmull-Rom interpolation, how
 /// a point hits the smoothed path, and how a bounding-box resize scales every point. View-free
 /// (ADR 0004), in image pixels (ADR 0007).

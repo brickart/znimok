@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The pure geometry of a **Freehand** stroke (CONTEXT.md): how a drag's samples are kept, how the
+/// The pure geometry of a **Freehand** stroke: how a drag's samples are kept, how the
 /// stored points are smoothed, how a point hits the stroke, and how a bounding-box resize scales it.
 /// View-free Core (ADR 0004), every point in image pixels (ADR 0007).
 ///

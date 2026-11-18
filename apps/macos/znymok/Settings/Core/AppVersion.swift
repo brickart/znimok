@@ -26,7 +26,7 @@ struct AppVersionInfo {
     let copyright: String
 
     /// The raw `CFBundleShortVersionString` and `CFBundleVersion`, kept alongside the formatted
-    /// `versionText` so the **Bug Report** body can carry them (CONTEXT: Bug Report).
+    /// `versionText` so the **Bug Report** body can carry them.
     let shortVersion: String
     let build: String
 

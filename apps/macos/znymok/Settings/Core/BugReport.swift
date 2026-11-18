@@ -1,6 +1,6 @@
 import Foundation
 
-/// Pure builder for the **Bug Report** action (CONTEXT: Bug Report): turns the app and macOS version
+/// Pure builder for the **Bug Report** action: turns the app and macOS version
 /// into a GitHub new-issue URL for the project's issue tracker, prefilled with a body and the `bug`
 /// label so a friend's report lands already actionable rather than as loose email. Foundation-only,
 /// so it's unit-tested without launching the app (ADR 0004); the Settings UI just opens the URL in

@@ -10,7 +10,7 @@ import Foundation
 ///    recorder keeps recording with an inline hint. Shift *alongside* a qualifier is fine, so
 ///    Cmd+Shift+1 is valid.
 /// 2. A small hardcoded set of macOS **screenshot/Spaces** combos resolves to `.reserved(name)` —
-///    named, **not** rejected (CONTEXT.md "Shortcut Recorder"). The recorder still commits and applies
+///    named, **not** rejected (ADR 0018). The recorder still commits and applies
 ///    a reserved combo, showing a non-blocking warning; macOS cannot be toggled programmatically.
 enum ShortcutValidation {
     enum Result: Equatable {
@@ -40,7 +40,7 @@ enum ShortcutValidation {
 
     /// Known macOS combos a recorded shortcut can collide with. Matched on an **exact** modifier set
     /// (via `Shortcut.matches`), so e.g. Cmd+Shift+Control+4 is a different, unclaimed combo. Kept
-    /// small and well-known rather than an exhaustive denylist (CONTEXT.md _Avoid_).
+    /// small and well-known rather than an exhaustive denylist.
     private static let reserved: [(shortcut: Shortcut, name: String)] = [
         // System screenshot family (⌘⇧3–6).
         (Shortcut(keyCode: 0x14, modifiers: [.command, .shift]), "macOS screenshot of the whole screen"),

@@ -2,7 +2,7 @@ import XCTest
 import CoreText
 
 /// Unit tests for `AnnotationFont`: the bundled Playpen Sans resolves, covers the app's own Cyrillic
-/// name, and carries emphasis on the `wght` axis rather than faux-bold (CONTEXT.md "Playpen Sans").
+/// name, and carries emphasis on the `wght` axis rather than faux-bold.
 final class AnnotationFontTests: XCTestCase {
 
     func testBundledPlaypenSansLoads() throws {

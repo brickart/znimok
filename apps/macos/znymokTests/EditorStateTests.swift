@@ -2,7 +2,7 @@ import XCTest
 import CoreGraphics
 
 /// Unit tests for the `EditorState` reducer (ADR 0007): Rectangle create/move/resize via image-space
-/// pointer gestures, topmost selection in Stacking Order, Tool Persistence, Delete, and undo/redo
+/// pointer gestures, topmost selection in Stacking Order, tools staying active, Delete, and undo/redo
 /// across every mutation. No window — the whole engine runs as pure values.
 final class EditorStateTests: XCTestCase {
 
@@ -25,7 +25,7 @@ final class EditorStateTests: XCTestCase {
 
         drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
 
-        // Tool Persistence: the tool stays selected so the user can draw another box immediately.
+        // The tool stays selected so the user can draw another box immediately.
         XCTAssertEqual(editor.tool, .rectangle)
     }
 
@@ -230,7 +230,7 @@ final class EditorStateTests: XCTestCase {
 
         drawArrow(&editor, from: .zero, to: CGPoint(x: 60, y: 60))
 
-        XCTAssertEqual(editor.tool, .arrow) // Tool Persistence
+        XCTAssertEqual(editor.tool, .arrow) // the tool stays active
     }
 
     func testASubThresholdArrowClickCreatesNoAnnotation() {
@@ -376,7 +376,7 @@ final class EditorStateTests: XCTestCase {
 
         placeText(&editor, at: CGPoint(x: 10, y: 10), string: "Note")
 
-        XCTAssertEqual(editor.tool, .text) // Tool Persistence
+        XCTAssertEqual(editor.tool, .text) // the tool stays active
         XCTAssertFalse(editor.isEditingText)
     }
 
@@ -500,7 +500,7 @@ final class EditorStateTests: XCTestCase {
 
         drawRectangle(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
 
-        XCTAssertEqual(editor.tool, .redaction) // Tool Persistence
+        XCTAssertEqual(editor.tool, .redaction) // the tool stays active
     }
 
     func testASubThresholdRedactionClickCreatesNoAnnotation() {
@@ -628,7 +628,7 @@ final class EditorStateTests: XCTestCase {
 
         drawLine(&editor, from: .zero, to: CGPoint(x: 60, y: 60))
 
-        XCTAssertEqual(editor.tool, .line) // Tool Persistence
+        XCTAssertEqual(editor.tool, .line) // the tool stays active
     }
 
     func testASubThresholdLineClickCreatesNoAnnotation() {
@@ -735,7 +735,7 @@ final class EditorStateTests: XCTestCase {
 
         drawEllipse(&editor, from: .zero, to: CGPoint(x: 50, y: 50))
 
-        XCTAssertEqual(editor.tool, .ellipse) // Tool Persistence
+        XCTAssertEqual(editor.tool, .ellipse) // the tool stays active
     }
 
     func testEllipseMovesWithTheSelectTool() {
@@ -854,7 +854,7 @@ final class EditorStateTests: XCTestCase {
 
         drawFreehand(&editor, through: [.zero, CGPoint(x: 50, y: 50)])
 
-        XCTAssertEqual(editor.tool, .freehand) // Tool Persistence
+        XCTAssertEqual(editor.tool, .freehand) // the tool stays active
     }
 
     func testSelectionChromeIsHiddenOnlyWhileAStrokeIsBeingDrawn() {
@@ -1025,7 +1025,7 @@ final class EditorStateTests: XCTestCase {
 
         placeNumber(&editor, at: CGPoint(x: 10, y: 10))
 
-        XCTAssertEqual(editor.tool, .number) // Tool Persistence
+        XCTAssertEqual(editor.tool, .number) // the tool stays active
     }
 
     func testPlacingANumberIsCommittedAndUndoable() {
@@ -1203,7 +1203,7 @@ final class EditorStateTests: XCTestCase {
         XCTAssertNil(numbers[second.id])
     }
 
-    // MARK: - Editor Escape Behavior
+    // MARK: - Escape Cascade
 
     func testEscapeClearsANumberSelectionLikeAnyOtherTool() {
         var editor = EditorState()

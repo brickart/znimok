@@ -3,8 +3,8 @@ import CoreText
 import Foundation
 
 /// Composites the captured image and its annotations into a single bitmap at the capture's **full
-/// pixel resolution** — the basis of MVP Export (Copy Image, Save PNG). The output is the screenshot
-/// bounds only: no checkerboard Canvas Background, no editor padding, no chrome.
+/// pixel resolution** — the basis of every Export (Copy Image, Save As). The output is the screenshot
+/// bounds only: no checkerboard background, no editor padding, no chrome.
 ///
 /// The annotations are drawn on top in their stored image-pixel coordinates (ADR 0007), in render
 /// order — the **Redaction Band** first, then **Stacking Order** (back-to-front, ADR 0008) — so the
@@ -182,7 +182,7 @@ enum EditorFlatten {
     }
 
     /// Draw one Number Marker badge: a filled circle in the style's primary color with the derived
-    /// digit centered in an auto-contrast color (CONTEXT.md "Number Marker" — no stroke). The
+    /// digit centered in an auto-contrast color (no stroke). The
     /// surrounding context is flipped into image space (y-down) while glyphs are y-up, so the digit
     /// uses the same mirror-around-the-box trick as the text path; the circle is symmetric so its fill
     /// needs none.

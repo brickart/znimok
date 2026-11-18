@@ -10,4 +10,4 @@ Using default label vocabulary (needs-triage, needs-info, ready-for-agent, ready
 
 ### Domain docs
 
-Single-context layout — one CONTEXT.md + docs/adr/ at the repo root. See `docs/agents/domain.md`.
+Single-context layout — one GLOSSARY.md + docs/adr/ at the repo root. See `docs/agents/domain.md`.

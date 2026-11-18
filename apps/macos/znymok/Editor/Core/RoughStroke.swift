@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// The rough-stroke generator behind **Hand-Drawn Style** (CONTEXT.md, ADR 0012): a pure function
+/// The rough-stroke generator behind **Hand-Drawn Style** (ADR 0012, ADR 0013): a pure function
 /// from an annotation's identity and ideal geometry to the wobbly, double-pass stroke both
 /// renderers draw. It is view-free Core (ADR 0004) and returns a plain value in image-pixel space
 /// (ADR 0007) — never a drawing-framework path — so the canvas preview and the export flatten
@@ -9,8 +9,8 @@ import Foundation
 /// effect math rather than drawing code. The canvas only scales that value through its
 /// `CanvasTransform`; roughness is never generated at canvas scale.
 ///
-/// Roughness is paint only: hit-testing, the grab band, bounding boxes, handles and the **Shift
-/// Constraints** keep using the ideal stored geometry.
+/// Roughness is paint only: hit-testing, the grab band, bounding boxes, handles and the Shift
+/// constraints keep using the ideal stored geometry.
 ///
 /// Determinism: the random draws come from `Random`, a small fixed PRNG seeded from the bytes of
 /// the annotation identity's UUID — never `hashValue` (randomised per process) and never the system

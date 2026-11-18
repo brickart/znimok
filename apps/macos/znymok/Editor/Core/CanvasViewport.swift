@@ -1,6 +1,6 @@
 import CoreGraphics
 
-/// Basic Zoom (CONTEXT.md): the interactive viewport state layered over `CanvasTransform`'s
+/// Basic Zoom: the interactive viewport state layered over `CanvasTransform`'s
 /// pixel↔point mapping (ADR 0007) — the current zoom scale plus the image's pan origin, with all
 /// the clamping and anchor-point math as pure, unit-testable value code. The canvas shell feeds it
 /// gestures and its size; annotations never notice, because stored geometry stays in image pixels.
@@ -28,7 +28,7 @@ struct CanvasViewport: Equatable {
     /// Defaults to the full image (no crop).
     private(set) var contentRect: CGRect
 
-    /// The editor always opens at fit (CONTEXT.md "Basic Zoom"); zoom is never persisted.
+    /// The editor always opens at fit (ADR 0020); zoom is never persisted.
     static func opening(imagePixelSize: CGSize,
                         displayScale: CGFloat,
                         canvasSize: CGSize,
@@ -129,7 +129,7 @@ struct CanvasViewport: Equatable {
     // MARK: - Panning & layout
 
     /// Two-finger scroll: pan by `delta` canvas points whenever the image overflows — panning is
-    /// plain scrolling, no hand tool (CONTEXT.md "Basic Zoom"). Clamped to the image.
+    /// plain scrolling, no hand tool. Clamped to the image.
     mutating func scroll(by delta: CGSize) {
         origin = CGPoint(x: origin.x + delta.width, y: origin.y + delta.height)
         clampOrigin()

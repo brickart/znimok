@@ -201,7 +201,7 @@ AI features, web marketing work, screenshot history, and advanced capture modes 
 
 ## Further Notes
 
-- The PRD uses the glossary in `CONTEXT.md` as canonical product language.
+- The PRD uses the glossary in `GLOSSARY.md` as canonical product language.
 - The MVP should feel closer to Shottr and native macOS Screenshot than to a design editor or dashboard.
 - The capture phase is a major quality gate even though Region Capture is intentionally narrow.
 - Internal Devtools are part of MVP acceptance because they support development and verification of stateful UI.

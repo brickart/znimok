@@ -36,7 +36,7 @@ final class SettingsViewModel: ObservableObject {
     let versionText: String
     let copyright: String
 
-    /// Raw app + macOS version strings used to prefill the **Bug Report** draft (CONTEXT: Bug Report).
+    /// Raw app + macOS version strings used to prefill the **Bug Report** draft.
     private let shortVersion: String
     private let build: String
     private let macOSVersion: String
@@ -130,13 +130,13 @@ final class SettingsViewModel: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
-    /// Run a user-initiated Auto-Update check (CONTEXT: Auto-Update). The updater surfaces its own
+    /// Run a user-initiated Auto-Update check. The updater surfaces its own
     /// progress/result UI, bumping the accessory app forward so the prompt appears.
     func checkForUpdates() {
         autoUpdate.checkForUpdates()
     }
 
-    /// Open a prefilled GitHub bug report in the system browser (CONTEXT: Bug Report). The URL carries
+    /// Open a prefilled GitHub bug report in the system browser. The URL carries
     /// the `bug` label and a body with the app + macOS version, so the report arrives already triaged.
     /// Works whenever the user is signed into GitHub in their browser; otherwise GitHub prompts a login
     /// and lands them on the same prefilled draft afterward.

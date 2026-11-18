@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// A single Editable Annotation (CONTEXT.md) — an object the user can select, move, resize, and
+/// A single Editable Annotation — an object the user can select, move, resize, and
 /// delete. All geometry is stored in the captured image's **native pixel coordinates** (ADR 0007),
 /// so the model stays a pure, view-free `Core` value type and the flattened export is always
 /// pixel-perfect regardless of the live window size.
@@ -26,13 +26,13 @@ struct Annotation: Identifiable, Equatable {
         /// A straight arrow from `start` to `end`; the head is drawn at `end`. Endpoints are stored
         /// as given (not standardized) so each can be adjusted independently.
         case arrow(start: CGPoint, end: CGPoint)
-        /// A straight Line (CONTEXT.md) from `start` to `end` — an Arrow with no head. Endpoints are
+        /// A straight Line from `start` to `end` — an Arrow with no head. Endpoints are
         /// stored as given (not standardized) so each can be adjusted independently.
         case line(start: CGPoint, end: CGPoint)
-        /// An Ellipse (CONTEXT.md) inscribed in its bounding rectangle, always stored standardized
+        /// An Ellipse inscribed in its bounding rectangle, always stored standardized
         /// (positive size). It carries Rectangle's modifier set and is selected/resized by the box.
         case ellipse(CGRect)
-        /// A Number Marker (CONTEXT.md): a filled callout badge placed by a single click at `center`.
+        /// A Number Marker: a filled callout badge placed by a single click at `center`.
         /// It stores **only the point** — the displayed digit is *derived* from creation order
         /// (`Annotation.numberSequence`) and the badge diameter lives in `Style.markerSize`, so a
         /// badge never carries a number or a size of its own.
@@ -46,14 +46,14 @@ struct Annotation: Identifiable, Equatable {
         /// pixels render through `RedactionEffect` sampling the original screenshot. It lives in the
         /// **Redaction Band** beneath every other annotation regardless of creation order.
         case redaction(CGRect)
-        /// A **Freehand** stroke (CONTEXT.md): the points a drag sampled, in order, in image-pixel
+        /// A **Freehand** stroke: the points a drag sampled, in order, in image-pixel
         /// space. Rendering and hit-testing go through the smoothed path (`Freehand.smoothed`), never
         /// the raw samples. It is moved and resized as a whole by its bounding box — no point-level
         /// editing. Always at least two distinct points once committed.
         case freehand(points: [CGPoint])
     }
 
-    /// The visual treatment — the full Layer 4 modifier matrix (CONTEXT.md "Contextual Modifiers"),
+    /// The visual treatment — the full Layer 4 Contextual Modifiers matrix,
     /// carried per object so Slice 4 adds header controls only, never model migrations. Each shape
     /// reads the fields that apply to it and ignores the rest.
     struct Style: Equatable {
@@ -63,7 +63,7 @@ struct Annotation: Identifiable, Equatable {
         /// Text size in image pixels — a readable "medium" label at the capture's full resolution.
         /// Unused by the rectangle and arrow shapes.
         var fontSize: CGFloat
-        /// Rectangle Fill (CONTEXT.md): `nil` is the None option. The rectangle/ellipse shapes read it
+        /// Rectangle Fill: `nil` is the None option. The rectangle/ellipse shapes read it
         /// as their fill; the **Number Marker** badge reuses it as its primary (circle) color — a
         /// number badge always carries a real fill, never None.
         var fillColor: RGBAColor? = nil
@@ -78,7 +78,7 @@ struct Annotation: Identifiable, Equatable {
         static let `default` = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32)
 
         /// The Number Marker's starting style: an orange-red badge fill, a white (auto-contrast) digit,
-        /// medium size (CONTEXT.md "Number Marker"). The Number tool's Session Style Default falls back
+        /// medium size. The Number tool's Session Style Default falls back
         /// to this rather than the shared `.default`, which carries no fill.
         static let numberDefault = Style(strokeColor: .defaultAnnotation, strokeWidth: 4, fontSize: 32,
                                          fillColor: .defaultAnnotation, markerSize: .medium)
@@ -111,7 +111,7 @@ struct RGBAColor: Equatable {
         CGColor(red: red, green: green, blue: blue, alpha: alpha)
     }
 
-    /// A digit color that stays legible on this fill (CONTEXT.md "Number Marker": the digit color is
+    /// A digit color that stays legible on this fill (the digit color is
     /// derived for contrast, white / auto). Light fills get a near-black digit; everything else gets
     /// white, so the badge number reads without the user managing a second color.
     var contrastingDigit: RGBAColor {
@@ -123,7 +123,7 @@ struct RGBAColor: Equatable {
     }
 }
 
-/// The **Number Marker** badge size (CONTEXT.md): a discrete Small/Medium/Large choice — no
+/// The **Number Marker** badge size: a discrete Small/Medium/Large choice — no
 /// drag-resize — expressed as a diameter in image pixels so the badge is the same physical size
 /// regardless of the capture's display density (ADR 0007).
 enum MarkerSize: CaseIterable, Equatable {
@@ -152,7 +152,7 @@ extension Annotation {
         return false
     }
 
-    /// The digit each Number Marker badge displays, **derived from creation order** (CONTEXT.md):
+    /// The digit each Number Marker badge displays, **derived from creation order**:
     /// the n-th number badge created reads `n`, so the set always reads a clean 1…N with no gaps.
     /// Deleting any badge re-derives the rest for free, and the document snapshot already captures
     /// the order — there is no stored number to migrate. Non-number annotations are absent from the
@@ -229,7 +229,7 @@ extension Annotation.Shape {
         switch self {
         case .rectangle(let rect), .redaction(let rect), .ellipse(let rect):
             // Ellipse is selected by its bounding box exactly like a rectangle — no precise
-            // on-curve hit area (CONTEXT.md "Ellipse").
+            // on-curve hit area.
             return rect.contains(point)
         case .arrow(let start, let end), .line(let start, let end):
             return AnnotationGeometry.distance(from: point, toSegment: start, end) <= tolerance

@@ -2,7 +2,7 @@ import AppKit
 
 /// The Capture Overlay's drawing + input surface (ADR 0004 — the thin AppKit shell over the pure
 /// `RegionOverlay` decision seam). It fills its borderless, display-sized window and renders the
-/// **hybrid** look locked in CONTEXT.md ("Capture Overlay"): full-screen crosshair guide lines that
+/// **hybrid** Capture Overlay look: full-screen crosshair guide lines that
 /// follow the pointer immediately (so the overlay is visibly live even before a drag), and — once a
 /// drag begins — a selection rectangle, a 1.5pt accent border, a live `W × H px` size badge anchored
 /// to the selection, and a 20% dim that fades in *outside* the selection.
@@ -20,7 +20,7 @@ final class RegionOverlayView: NSView {
     private let scale: CGFloat
     private let displayPointSize: CGSize
 
-    // Tuned hybrid values (resolved by the hand-run prototype, locked in CONTEXT.md).
+    // Tuned hybrid values, resolved by the hand-run prototype.
     private static let dimAlpha: CGFloat = 0.20
     private static let borderWidth: CGFloat = 1.5
     private static let crosshairWidth: CGFloat = 1

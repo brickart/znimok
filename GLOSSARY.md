@@ -125,7 +125,11 @@ _Avoid_: Pen, eraser, highlighter
 
 **Manual Redaction**:
 The privacy annotation the user drags over sensitive screen content to hide it, defaulting to **Pixelate** with **Blur** as the alternative mode, at a discrete strength. It hides only screenshot pixels, never other annotations.
-_Avoid_: Auto-hide, AI redaction, pixelating annotations
+_Avoid_: AI redaction, pixelating annotations
+
+**Secret Detection**:
+On-device recognition of sensitive content in a screenshot (keys, tokens, emails and similar) that proposes **Manual Redactions** over it, which the user keeps or removes like any other. Nothing leaves the Mac.
+_Avoid_: Auto-hide, AI redaction, auto-redaction
 
 **Redaction Band**:
 The bottom band of the **Stacking Order** in which every redaction renders, beneath all other annotations regardless of creation order.

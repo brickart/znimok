@@ -203,12 +203,16 @@ _Avoid_: AI MVP, web MVP
 The gated v0.x beta shipped to a handful of technical friends to gather real feedback and prove distribution and updates before **Public Launch**.
 _Avoid_: Public launch, marketing push
 
+**TestFlight Beta**:
+Pre-launch builds distributed through TestFlight to testers after the **Friends Release**.
+_Avoid_: Beta (alone), Friends Release
+
 **Public Launch**:
-The first release offered to anyone, which brings marketing, licensing and the system-screenshot shortcut swap.
+The first release on the Mac App Store, open to anyone, with Pro sold in-app.
 _Avoid_: Friends Release, beta
 
 **Auto-Update**:
-Znymok updating itself: new versions download in the background and apply only when the user chooses to restart.
+New versions reaching the user without a manual download: through the Mac App Store (or TestFlight for testers), and through Znymok's own updater only during the **Friends Release**.
 _Avoid_: Forced restart, update nag
 
 **Crash Reporting**:

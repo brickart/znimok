@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0021
+---
+
 # Direct DMG distribution as the primary channel, not the Mac App Store
 
 Znymok ships as a notarized DMG (built by `scripts/build-dmg.sh`, released via the `v*`-tag

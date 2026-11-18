@@ -1,3 +1,7 @@
+---
+status: superseded by ADR-0021
+---
+
 # Auto-update feed lives on znymok.app; DMGs stay on GitHub Releases
 
 Sparkle's update feed is served from a Znymok-owned URL (`https://znymok.app/appcast.xml`,

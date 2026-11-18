@@ -5,8 +5,9 @@ The Screenshot Shortcuts default to **Cmd+Shift+1** (area), **Cmd+Shift+2** (ful
 menu's Take Screenshot always works as a fallback. A change applies immediately.
 
 At Public Launch the defaults move to **Cmd+Shift+3/4/5** to replace Apple's screenshot tool, and
-not earlier. These are macOS **symbolic hot keys**, handled by the system before the `CGEventTap`
-that `ShortcutsLive` listens on. They only reach Znymok once the user turns off the system bindings
+not earlier. These are macOS **symbolic hot keys**, handled by the system before any app-level hotkey,
+including the Carbon hotkeys `ShortcutsLive` registers (ADR 0023). Registration even succeeds while the
+system bindings are on, so Znymok can't detect the conflict. They only reach Znymok once the user turns off the system bindings
 in System Settings, which Znymok cannot do programmatically. Shipping those defaults without the
 onboarding step that walks the user through it would leave a hotkey that silently does nothing.
 

@@ -1,146 +1,81 @@
-# Vision Document: Znymok — Native macOS Screenshot App with AI-Ready Workflows
+# Vision: Znymok
 
-## 1. Product Vision
+Rewritten 2026-11-19 for the Mac App Store launch. Built on "North star and positioning for the MAS
+launch" (#110). Sequencing is in `roadmap.md`, parked ideas in `feature-ideas.md`.
 
-We are building a fast, native-feeling macOS screenshot application for people who work with screenshots every day.
+## The promise
 
-The product should combine the speed and familiarity of the native macOS Screenshot experience with the compact editing workflow of Shottr, then extend that workflow with privacy-first AI features.
+> **Screenshots that explain themselves. Sketch it, hide the secrets, paste.**
+>
+> Nothing leaves your Mac.
 
-The long-term vision is to create a screenshot tool that does more than capture images. It should help users prepare screenshots for communication, documentation, debugging, support, and AI-assisted work.
+Znymok is a small native macOS menu bar utility for **Share Preparation**: capturing part of the
+screen, explaining what matters, hiding what's private, and pasting the result into a chat, ticket,
+doc or AI tool. It should feel like a system utility, not an image editor, a design tool or an AI
+chat app.
 
-The app should become the fastest way to:
+## The niche
 
-- capture a part of the screen;
-- record a short video or GIF of what is happening on screen;
-- annotate it clearly;
-- hide sensitive information;
-- describe what is visible;
-- copy or save the result;
-- send clean visual or textual context to another person or an AI tool.
+The bold, simple annotation app the incumbents are leaving behind: Skitch is abandoned, Monosnap is
+collapsing, and Snagit's Mac App Store build loses support at the end of 2026. Their users want to
+point at something, write a few words and send it, quickly.
 
-The product should feel like a small system-level macOS utility, not like a heavy image editor, design tool, dashboard, or AI chat app.
+Znymok goes **deep, not broad**. It does Share Preparation better than anyone instead of covering
+every capture type. Video recording, scrolling capture, cloud sharing and a screenshot library are
+deliberately not part of it (`feature-ideas.md`).
 
-The core vision:
+## The identity
 
-> A fast native macOS screenshot editor inspired by Shottr, enhanced with local AI tools for hiding secrets and turning screenshots into concise LLM-ready context.
+Annotations are **hand-drawn**: rough strokes and Playpen Sans text (ADR 0013). A screenshot that
+looks sketched by a person reads as an explanation, not a document. This is both what people
+*notice* and what we *say*. The editor chrome stays native; the personality lives in the output the
+audience sees. **Clean Style** turns it off for customer-facing work.
 
-The annotations themselves are **hand-drawn** — rough strokes and a handwritten font, Excalidraw-style — because a screenshot that looks sketched by a person reads as an explanation rather than a document. This is a deliberate visual identity, shared with the marketing site, and it is reversible per user: a Clean Style preference exists for people pasting into customer-facing tickets. "Playful" is what people *notice*; AI is what the product *says*. See `docs/roadmap.md` for sequencing.
+## Privacy
 
-Znymok is not limited to still captures. The vision includes screen video recording — MP4 and GIF with trimming, microphone and system audio, and webcam overlay — so the same fast capture-and-share workflow applies to moving content. Video ships as a complete recording-and-editing experience once the screenshot toolset has reached depth (crop, capture modes, OCR); see `docs/roadmap.md` for sequencing.
+Screenshots of real work contain API keys, tokens, emails, account IDs, customer data and internal
+dashboards. Znymok helps hide them before anything is shared:
 
----
+- **Manual Redaction**: drag over anything to pixelate or blur it.
+- **Secret Detection**: on-device recognition that proposes redactions over keys, tokens, emails and
+  similar, which the user keeps or removes. Free, because it's in the promise.
+- **Custom Secret Rules** (Pro): a company's own token formats on top of the built-in rules.
 
-## 2. Product Positioning
+AI in Znymok serves privacy. It isn't the headline. Nothing is uploaded, ever.
 
-The product is a macOS screenshot utility for modern AI-assisted workflows.
+## Who it's for
 
-It starts as a Shottr-like screenshot capture and annotation tool, then grows into a general capture utility: screen video recording brings it to CleanShot-class breadth, while OCR and local AI keep Shottr-class smarts — a combination neither competitor offers in one app.
+The **Technical Specialist**: engineers, QA, support, founders and product operators who share
+screenshots of technical work every day, often of logged-in dashboards, terminals, admin panels and
+tickets. Broader users are welcome but not designed for.
 
-Over time, it becomes an AI-ready screenshot assistant that helps users safely prepare screenshots before sharing them with teammates, support chats, documentation tools, or paid LLMs.
-
-Possible positioning statements:
-
-> Shottr-like screenshot speed, with local AI for privacy and LLM workflows.
-
-> A privacy-first screenshot editor for people who work with AI.
-
-> Capture, annotate, sanitize, and describe screenshots before sending them anywhere.
-
-> Excalidraw for screenshots — hand-drawn annotations, local AI, nothing uploaded.
-
-Note that "Excalidraw for screenshots" is a claim about *behavior* — rough strokes and editable annotation objects — not about sharing Excalidraw's font. Znymok uses Playpen Sans; see `docs/roadmap.md`.
-
-The product should not position itself as a general-purpose design editor.
-
-It should position itself as a fast daily utility for people who often need to explain what is happening on their screen.
-
----
-
-## 3. Target Users
-
-The product is designed for users who frequently capture, explain, and share screenshots.
-
-Primary users:
-
-- software engineers;
-- product managers;
-- founders;
-- designers;
-- QA engineers;
-- technical support teams;
-- technical writers;
-- startup operators;
-- people who work daily with ChatGPT, Claude, Cursor, Codex, or other LLM tools.
-
-These users often take screenshots of:
-
-- code editors;
-- terminals;
-- browser pages;
-- admin panels;
-- dashboards;
-- payment tools;
-- logs;
-- bug reports;
-- app interfaces;
-- AI conversations;
-- design reviews;
-- customer support issues.
-
-They need screenshots to be fast, clear, safe, and easy to share.
-
----
-
-## 4. Problem
-
-Screenshots are a daily part of modern digital work, but the workflow is still inefficient.
-
-Users often need to:
-
-- capture a specific part of the screen;
-- point at something;
-- add a short explanation;
-- hide private information;
-- crop unnecessary parts;
-- copy the final image into Slack, Telegram, Linear, Jira, GitHub, email, ChatGPT, Claude, or Cursor.
-
-Existing tools solve parts of this workflow, but there is still a gap.
-
-Native macOS Screenshot is fast and familiar, but its editing capabilities are limited.
-
-Shottr is fast and practical, but the next generation of screenshot tools should also help with privacy and AI workflows.
-
-Paid LLM workflows create a new problem:
-
-Users often upload screenshots to AI tools even when the image could be summarized locally. This can be expensive, token-heavy, slow, and risky when screenshots contain sensitive data.
-
-Screenshots often include:
-
-- API keys;
-- tokens;
-- emails;
-- private messages;
-- account IDs;
-- customer data;
-- browser URLs;
-- payment information;
-- terminal output;
-- internal dashboards.
-
-Users need a tool that helps them prepare screenshots safely and efficiently.
-
----
-
-## 5. Product Solution
-
-The product solves this with a simple workflow:
+## The workflow
 
 ```text
 Hotkey
-→ native-feeling screen capture
-→ compact editor
-→ annotate / crop / blur
-→ optionally auto-hide secrets
-→ optionally describe screenshot locally
-→ copy or save
+→ native-feeling capture (area, window, full screen, repeat)
+→ Temporary Editor
+→ sketch: arrows, shapes, numbers, freehand, text
+→ hide: Manual Redaction, Secret Detection
+→ crop
+→ copy, drag out, or save
 ```
+
+Or skip the editor: instant copy, or OCR straight to the clipboard.
+
+## How it's sold
+
+Free on the Mac App Store, complete for capturing, annotating, redacting and exporting. **Pro** is one
+one-time purchase for screenshots going somewhere that matters: OCR, Clean Style, Custom Secret Rules,
+and Backdrop once it ships. Never a subscription, and a feature never moves from free into Pro
+(ADR 0021, ADR 0022).
+
+## Public copy
+
+Don't name other apps in the listing, on the site or in public positioning ("Excalidraw for
+screenshots", "Shottr-like"). App Review Guideline 2.3.7 forbids it. Both stay internal shorthand.
+
+## Goal
+
+Public Mac App Store launch with a late-January 2027 submission, then a steady $3–5K a month by the
+end of year one. A side project, carried through to the end.

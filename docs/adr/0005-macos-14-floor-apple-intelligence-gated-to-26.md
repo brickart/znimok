@@ -1,3 +1,7 @@
+---
+status: partly superseded by ADR-0023 (the hotkey note only; the macOS 14 floor stands)
+---
+
 # Target macOS 14, build against the latest SDK, gate Apple Intelligence behind macOS 26
 
 The deployment floor is **macOS 14.0**. We build against the latest SDK and gate the Apple

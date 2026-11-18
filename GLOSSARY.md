@@ -1,6 +1,6 @@
 # Znymok
 
-Znymok is an indie macOS capture app (screenshots today, screen video on the roadmap) for preparing screenshots to share, distributed as a DMG with a companion website.
+Znymok is an indie macOS screenshot app for preparing screenshots to share, sold on the Mac App Store with a companion website.
 
 ## Product & Audience
 

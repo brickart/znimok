@@ -22,4 +22,4 @@ composite beneath** — consistent on paper, but order-dependent exports, destro
 and an order-dependent multi-pass flatten that re-composites whenever anything below a redaction
 moves. Also rejected: **destructive redaction** (bake the effect into the image at draw time) —
 simplest render, but it violates the Editable Annotation and Manual Redaction definitions in
-CONTEXT.md, which require redactions to remain editable objects.
+GLOSSARY.md, which require redactions to remain editable objects.

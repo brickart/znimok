@@ -1,6 +1,6 @@
 import XCTest
 
-/// Unit tests for `EditHistory` (CONTEXT.md "Edit History"): push records a new present and clears
+/// Unit tests for `EditHistory`: push records a new present and clears
 /// the redo future; undo/redo walk the timeline. Tested over plain values — the reducer layers it
 /// onto the annotation collection.
 final class EditHistoryTests: XCTestCase {

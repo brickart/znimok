@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The single-row Editor Header (CONTEXT.md "Editor Header") — the locked native unified-toolbar
+/// The single-row Editor Header — the locked native unified-toolbar
 /// design from the (now-removed) prototype. ~52pt tall on a `.bar` material; the header *is* the
 /// title bar (the window draws no native one). Every eventual control is present so the geometry is
 /// fixed now and won't reflow when Layer 4 adds styling and zoom; in Slice 1 only Copy and Save are
@@ -21,7 +21,7 @@ struct EditorHeaderView: View {
 
             Spacer(minLength: 12)
 
-            // Contextual Modifiers (CONTEXT.md): one fixed slot whose contents swap with the
+            // Contextual Modifiers: one fixed slot whose contents swap with the
             // active tool or selected object — empty with Select active and nothing selected. The
             // frame is frozen at the fullest eventual content (Slice 4 adds fill, width, size,
             // redaction controls) so the surrounding header never reflows as contents swap.
@@ -43,7 +43,7 @@ struct EditorHeaderView: View {
             .buttonStyle(.borderedProminent)
             .tint(.editorAccent)
 
-            Button(action: model.savePNG) {
+            Button(action: model.saveAs) {
                 Label("Save", systemImage: "square.and.arrow.down")
             }
             .buttonStyle(.bordered)
@@ -69,8 +69,8 @@ struct EditorHeaderView: View {
     }
 
     /// All ten tools as one row of compact icon-only buttons grouped by family with thin dividers —
-    /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse · Freehand ‖ Text · Number ‖ Redaction**
-    /// (CONTEXT.md "Editor Header"). Crop is the one reserved slot left — present so the geometry is
+    /// **Select · Crop ‖ Arrow · Line · Rectangle · Ellipse · Freehand ‖ Text · Number ‖ Redaction**.
+    /// Crop is the one reserved slot left — present so the geometry is
     /// fixed now and won't reflow when the final Layer 5 slice wires it — but inert until then.
     private var toolbar: some View {
         HStack(spacing: 2) {
@@ -93,7 +93,7 @@ struct EditorHeaderView: View {
             groupDivider
 
             // Manual Redaction: labeled Blur (the familiar name) though the effect is Pixelate —
-            // it communicates stronger hiding (CONTEXT.md "Manual Redaction").
+            // it communicates stronger hiding.
             toolButton(.redaction, symbol: "checkerboard.rectangle", help: "Blur")
         }
     }
@@ -102,7 +102,7 @@ struct EditorHeaderView: View {
     private var groupDivider: some View { separator.padding(.horizontal, 4) }
 
     /// The Contextual Modifiers slot contents for the engine's `contextualTool` — the full
-    /// CONTEXT.md matrix in the locked chip design (issue #45 prototype): labeled capsule chips
+    /// Contextual Modifiers matrix in the locked chip design (issue #45 prototype): labeled capsule chips
     /// opening preset popovers. Arrow shows color + stroke width; Rectangle stroke + fill + width;
     /// Text color + size; Redaction mode + strength. Presets only — no numeric inputs.
     @ViewBuilder
@@ -122,7 +122,7 @@ struct EditorHeaderView: View {
         case .text:
             HStack(spacing: 6) { colorChip("Color"); sizeChip }
         case .number:
-            // The badge's fill color swatch + its S/M/L size (CONTEXT.md "Number Marker"). The digit
+            // The badge's fill color swatch + its S/M/L size. The digit
             // color is auto-contrast, so there's no second color control.
             HStack(spacing: 6) { numberFillChip; markerSizeChip }
         case .redaction:
@@ -270,7 +270,7 @@ struct EditorHeaderView: View {
         }
     }
 
-    /// Basic Zoom (CONTEXT.md): live percentage readout with step buttons either side and a menu for
+    /// Basic Zoom: live percentage readout with step buttons either side and a menu for
     /// the fit / pixel-perfect-100% resets. Fixed-width label so the header never reflows as the
     /// percentage changes.
     private var zoomControls: some View {
@@ -352,7 +352,7 @@ private struct ToolButton: View {
     }
 }
 
-/// The Color Swatches presets (CONTEXT.md): compact preset swatches only — no full color picker,
+/// The Color Swatches presets: compact preset swatches only — no full color picker,
 /// no hex input — led by the Default Annotation Style orange-red.
 private let presetColors: [(name: String, color: RGBAColor)] = [
     ("Orange-red", .defaultAnnotation),
@@ -365,7 +365,7 @@ private let presetColors: [(name: String, color: RGBAColor)] = [
     ("White", RGBAColor(red: 1, green: 1, blue: 1, alpha: 1))
 ]
 
-/// The discrete stroke-width steps (CONTEXT.md "Default Annotation Style": ultra-thin to wide, no
+/// The discrete stroke-width steps (ultra-thin to wide, no
 /// numeric input), in image pixels — one control shared by Arrow and Rectangle.
 private let strokeWidths: [(name: String, width: CGFloat)] = [
     ("Ultra-thin", 1),

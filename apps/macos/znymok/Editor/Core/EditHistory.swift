@@ -1,5 +1,5 @@
 /// Undo/redo over editor snapshots — the engine behind the header's Undo/Redo buttons and
-/// Cmd+Z / Cmd+Shift+Z (CONTEXT.md "Edit History"). A snapshot is whatever `State` the editor wants
+/// Cmd+Z / Cmd+Shift+Z. A snapshot is whatever `State` the editor wants
 /// reversible; the reducer pushes the annotation collection after each committed mutation (create,
 /// move, resize, delete).
 ///

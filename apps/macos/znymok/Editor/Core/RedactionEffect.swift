@@ -9,7 +9,7 @@ import Foundation
 /// mismatch is structurally impossible.
 enum RedactionEffect {
 
-    /// Discrete hiding power (CONTEXT.md "Manual Redaction"), exposed by the Strength Contextual
+    /// Discrete hiding power, exposed by the Strength Contextual
     /// Modifier.
     enum Strength: CaseIterable, Equatable {
         case light, medium, strong
@@ -37,7 +37,7 @@ enum RedactionEffect {
         }
     }
 
-    /// The hiding effect (CONTEXT.md "Manual Redaction"): Pixelate is the default because it
+    /// The hiding effect: Pixelate is the default because it
     /// communicates stronger hiding; Blur is the softer contextual mode.
     enum Mode: CaseIterable, Equatable {
         case pixelate, blur
@@ -50,7 +50,7 @@ enum RedactionEffect {
         var strength: Strength
     }
 
-    /// The default effect: strong Pixelate (CONTEXT.md "Manual Redaction").
+    /// The default effect: strong Pixelate.
     static let defaultStrength: Strength = .strong
 
     /// The pixelation cell size in **image pixels** for a capture at `displayScale`. Strength is

@@ -2,7 +2,7 @@ import CoreText
 import Foundation
 import os
 
-/// The single source of the fonts annotations render in (CONTEXT.md "Playpen Sans"), and of where a
+/// The single source of the fonts annotations render in, and of where a
 /// Text label's glyphs sit in its box. The live canvas, the inline editing field and the export all ask
 /// here, so a label is drawn in the same face, weight, size *and position* everywhere — the field never
 /// reflows on commit and the export matches the preview.

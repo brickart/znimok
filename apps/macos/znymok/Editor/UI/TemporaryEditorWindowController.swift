@@ -2,8 +2,8 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// Hosts the Temporary Editor in a real `NSWindow` (ADR 0004 — the impure UI shell). This replaces the
-/// throwaway `CapturePreviewWindowController` as the post-capture window: centered on the active
+/// Hosts the Temporary Editor in a real `NSWindow` (ADR 0004 — the impure UI shell), the post-capture window:
+/// centered on the active
 /// display, opened at the capture's fit-scale, with a useful ~720×480 minimum and a maximum relative
 /// to the display, and a single-row header that *is* the title bar.
 ///
@@ -13,8 +13,8 @@ import SwiftUI
 /// `hostingView.safeAreaRegions = []` so the title-bar safe-area inset doesn't push the header down.
 @MainActor
 final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegate {
-    /// Notifies the coordinator when the window closes so it releases this controller. Editor Close
-    /// discards the session immediately — there is no unsaved-changes prompt (CONTEXT.md).
+    /// Notifies the coordinator when the window closes so it releases this controller. Closing
+    /// discards the session immediately — there is no unsaved-changes prompt (ADR 0016).
     var onWindowClose: () -> Void = {}
 
     private let model: EditorModel
@@ -91,11 +91,11 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
         window?.makeKeyAndOrderFront(nil)
     }
 
-    // MARK: - Keyboard-First Editing
+    // MARK: - Keyboard Shortcuts
 
-    /// Keyboard-First Editing (CONTEXT.md): V/A/R/T/B switch tool, Delete/Backspace remove the selection,
-    /// Cmd+Z / Cmd+Shift+Z drive Edit History, Cmd+C / Cmd+S export, and Escape runs the Editor Escape
-    /// Behavior (closing the window only when nothing is active). A local key-down monitor scoped to this
+    /// Keyboard shortcuts: V/A/R/T/B switch tool, Delete/Backspace remove the selection,
+    /// Cmd+Z / Cmd+Shift+Z drive Edit History, Cmd+C / Cmd+S export, and Escape runs the Escape
+    /// cascade (closing the window only when nothing is active). A local key-down monitor scoped to this
     /// window keeps the shortcuts working without a SwiftUI menu scene; events meant for other windows
     /// pass straight through.
     private func installKeyMonitor() {
@@ -109,7 +109,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
     private static let escapeKeyCode: UInt16 = 53
 
     private func handle(_ event: NSEvent) -> Bool {
-        // Escape always runs the Editor Escape Behavior first — even mid-text-edit, where it commits the
+        // Escape always runs the Escape cascade first — even mid-text-edit, where it commits the
         // label — and closes the editor only when nothing is active.
         if event.keyCode == Self.escapeKeyCode {
             if model.escape() == .nothingActive { window?.performClose(nil) }
@@ -127,7 +127,7 @@ final class TemporaryEditorWindowController: NSWindowController, NSWindowDelegat
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "z": shift ? model.redo() : model.undo(); return true
             case "c": model.copyImage(); return true
-            case "s": model.savePNG(); return true
+            case "s": model.saveAs(); return true
             // Basic Zoom: Cmd+Plus / Cmd+Minus step, Cmd+0 fits, Cmd+1 is pixel-perfect 100%.
             // "=" is the Plus key without Shift, so both layouts of Cmd+Plus work.
             case "=", "+": model.zoomIn(); return true

@@ -18,7 +18,7 @@ final class EditorModel: ObservableObject {
     /// never persisted across captures — a fresh model means a fresh viewport.
     @Published private(set) var viewport: CanvasViewport
     /// A brief "Copied" / "Saved" confirmation; `nil` hides it. Export leaves the window open with
-    /// this subtle feedback (CONTEXT.md "MVP Export").
+    /// this subtle feedback (ADR 0016).
     @Published var toast: String?
 
     private let export: EditorExportService
@@ -236,7 +236,7 @@ final class EditorModel: ObservableObject {
     func commitTextEditing() { editor.commitTextEditing() }
     func beginEditingText(_ id: Annotation.ID) { editor.beginEditingText(id) }
 
-    /// Run the Editor Escape Behavior; the window controller closes the editor only on `nothingActive`.
+    /// Run the Escape cascade; the window controller closes the editor only on `nothingActive`.
     @discardableResult
     func escape() -> EditorState.EscapeOutcome { editor.escape() }
 
@@ -252,15 +252,15 @@ final class EditorModel: ObservableObject {
         flash("Copied")
     }
 
-    /// Save PNG: native Save panel with a timestamped default name; flashes success only on a real
+    /// Save As: native Save panel with a timestamped default name; flashes success only on a real
     /// write, leaving the editor open either way.
-    func savePNG() {
+    func saveAs() {
         let suggestedName = ExportFilename.png(for: Date())
         let image = EditorFlatten.flatten(captured, annotations: editor.annotations,
                                           crop: editor.cropRect,
                                           redactions: readyRedactionPreviews,
                                           rendering: rendering)
-        export.savePNG(image, suggestedName: suggestedName) { [weak self] saved in
+        export.saveAs(image, suggestedName: suggestedName) { [weak self] saved in
             guard saved else { return }
             self?.flash("Saved")
         }

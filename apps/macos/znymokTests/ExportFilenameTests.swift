@@ -1,6 +1,6 @@
 import XCTest
 
-/// Unit tests for `ExportFilename`: the timestamped default Save PNG name (CONTEXT.md "Save PNG").
+/// Unit tests for `ExportFilename`: the timestamped default Save As name.
 /// The date and time zone are injected so the format is verified without touching the wall clock.
 final class ExportFilenameTests: XCTestCase {
 

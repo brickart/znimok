@@ -30,8 +30,8 @@ struct Shortcut: Equatable, Codable {
 }
 
 extension Shortcut {
-    /// The MVP development default global capture shortcut, **Cmd+Shift+1** (CONTEXT.md
-    /// "Screenshot Shortcut"). `0x12` is the hardware key code for the top-row "1" key.
+    /// The MVP development default global capture shortcut, **Cmd+Shift+1** (ADR 0018).
+    /// `0x12` is the hardware key code for the top-row "1" key.
     static let captureDefault = Shortcut(keyCode: 0x12, modifiers: [.command, .shift])
 }
 

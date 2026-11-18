@@ -3,9 +3,9 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// The real `EditorExportService` (ADR 0004 — the impure shell): Copy Image writes the flattened
-/// result to the general `NSPasteboard`; Save PNG runs the native `NSSavePanel` and encodes a PNG to
+/// result to the general `NSPasteboard`; Save As runs the native `NSSavePanel` and encodes a PNG to
 /// the chosen URL. Both leave the editor window open — export is an explicit action, not document
-/// persistence (CONTEXT.md "MVP Export").
+/// persistence (ADR 0016).
 @MainActor
 final class EditorExportLive: EditorExportService {
 
@@ -16,7 +16,7 @@ final class EditorExportLive: EditorExportService {
         pasteboard.writeObjects([nsImage])
     }
 
-    func savePNG(_ image: CGImage, suggestedName: String, completion: @escaping (Bool) -> Void) {
+    func saveAs(_ image: CGImage, suggestedName: String, completion: @escaping (Bool) -> Void) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.png]
         panel.nameFieldStringValue = suggestedName

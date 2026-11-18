@@ -2,7 +2,7 @@ import CoreGraphics
 import Foundation
 
 /// Pure image-space geometry shared by the annotation engine and both renderers (ADR 0004, ADR 0007):
-/// the **Shift Constraints** (CONTEXT.md), the arrowhead wings, and the point-to-segment distance that
+/// the Shift constraints, the arrowhead wings, and the point-to-segment distance that
 /// makes a one-dimensional arrow grabbable. View-free, so the same math drives hit-testing, the live
 /// canvas, and the flattened export identically.
 enum AnnotationGeometry {

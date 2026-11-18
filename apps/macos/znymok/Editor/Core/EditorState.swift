@@ -12,14 +12,14 @@ import Foundation
 /// that produces nothing meaningful (a click with no movement, or a sub-threshold new rectangle) is
 /// discarded without polluting history — the same silent-cancel instinct as Region Capture.
 struct EditorState {
-    /// The editor's tools — the MVP Toolset (Select/Move, Arrow, Rectangle, Text, Redaction), the
+    /// The editor's tools — the MVP tools (Select/Move, Arrow, Rectangle, Text, Redaction), the
     /// Layer 5 additions (Crop, Line, Ellipse, Number) and Freehand.
     enum Tool: CaseIterable {
         case select, crop, arrow, line, rectangle, ellipse, freehand, text, number, redaction
     }
 
     /// What an Escape press resolved, so the shell knows whether to close the editor. The order mirrors
-    /// the **Editor Escape Behavior** (CONTEXT.md): the most-local active state is cancelled first, and
+    /// the Escape cascade: the most-local active state is cancelled first, and
     /// only `nothingActive` tells the window controller to close. The in-progress Crop frame reverts
     /// ahead of the selection (ADR 0010).
     enum EscapeOutcome: Equatable {
@@ -31,7 +31,7 @@ struct EditorState {
     }
 
     private(set) var tool: Tool = .select
-    /// Session Style Defaults (CONTEXT.md): the per-tool styles new annotations adopt. Lives outside
+    /// Session Style Defaults: the per-tool styles new annotations adopt. Lives outside
     /// Edit History on purpose — undo rewinds the canvas, never the user's style preferences — and
     /// is never persisted: a fresh `EditorState` per app session is the restart reset.
     private(set) var styleDefaults = SessionStyleDefaults()
@@ -98,7 +98,7 @@ struct EditorState {
 
     /// Switch the active tool (header click or shortcut). Selecting a tool never clears the current
     /// selection, so you can pick Select and immediately keep working with what's already chosen.
-    /// **Crop** does not follow Tool Persistence (ADR 0010): switching *away* from it commits the
+    /// **Crop** is the one tool that does not stay active after use (ADR 0010): switching *away* from it commits the
     /// in-progress frame, and switching *into* it re-opens the frame from the committed crop.
     mutating func selectTool(_ newTool: Tool) {
         if tool == .crop, newTool != .crop { commitCrop() }
@@ -229,7 +229,7 @@ struct EditorState {
     }
 
     /// Continue the active gesture to `point`, updating the live annotation for immediate feedback.
-    /// `shiftConstrained` applies the **Shift Constraints** (CONTEXT.md) — square rectangle, snapped
+    /// `shiftConstrained` applies the Shift constraints — square rectangle, snapped
     /// arrow — live as the drag moves.
     mutating func pointerDrag(to point: CGPoint, shiftConstrained: Bool = false) {
         if let cropDrag {
@@ -312,7 +312,7 @@ struct EditorState {
     }
 
     /// Commit the focused label (Esc or click-away). An empty/whitespace box is discarded; otherwise a
-    /// real change is pushed to Edit History. Tool Persistence holds — the active tool is untouched.
+    /// real change is pushed to Edit History. The active tool is untouched.
     mutating func commitTextEditing() {
         guard let id = editingText else { return }
         editingText = nil
@@ -336,9 +336,9 @@ struct EditorState {
         return string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    // MARK: - Editor Escape Behavior
+    // MARK: - Escape Cascade
 
-    /// Cancel the most-local active editor state first (CONTEXT.md "Editor Escape Behavior"): an
+    /// Cancel the most-local active editor state first: an
     /// in-progress draw, then text editing (which commits the label), then the selection — and report
     /// `nothingActive` when idle so the shell closes the window.
     @discardableResult
@@ -613,7 +613,7 @@ struct EditorState {
     }
 
     /// The shape a `creating` drag produces from its origin to the current point, for the active tool,
-    /// with the Shift Constraints folded in. The arrow tool snaps the head; the rectangle tool squares.
+    /// with the Shift constraints folded in. The arrow tool snaps the head; the rectangle tool squares.
     private func createdShape(from origin: CGPoint, to point: CGPoint, constrained: Bool) -> Annotation.Shape {
         switch tool {
         case .arrow:
@@ -695,7 +695,7 @@ struct EditorDocument: Equatable {
     var cropRect: CGRect?
 }
 
-/// **Session Style Defaults** (CONTEXT.md): one style per tool, starting from the Default
+/// **Session Style Defaults**: one style per tool, starting from the Default
 /// Annotation Style and updated by every style pick for the current app session only. Stored
 /// sparsely — a tool the user never restyled reads the pristine default.
 struct SessionStyleDefaults: Equatable {

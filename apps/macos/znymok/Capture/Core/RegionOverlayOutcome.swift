@@ -7,15 +7,14 @@ import CoreGraphics
 enum RegionOverlayOutcome: Equatable {
     /// A valid drag — commit this normalized, display-clamped selection to the region-capture path.
     case commit(RegionSelection)
-    /// Nothing to capture — dismiss the overlay silently, leaving any open Capture Preview untouched.
+    /// Nothing to capture — dismiss the overlay silently, leaving any open Temporary Editor untouched.
     /// Reached by a sub-threshold or zero-size drag, Escape, or the overlay losing key focus.
     case cancel
 }
 
 /// An input event the Capture Overlay's AppKit shell feeds to the pure decision seam. Modeling every
 /// back-out path — sub-threshold/zero-size drag, Escape, resign-key — as one event type keeps "cancel
-/// the overlay" a single coherent behavior rather than three scattered shell branches (CONTEXT.md
-/// "Capture Overlay").
+/// the overlay" a single coherent behavior rather than three scattered shell branches.
 enum RegionOverlayEvent: Equatable {
     /// A completed drag (mouse-up): `from`/`to` in display-local points (top-left origin), in any of
     /// the four drag directions, with the active display's point `bounds` and backing `scale` for the
@@ -27,7 +26,7 @@ enum RegionOverlayEvent: Equatable {
     case resignedKey
 }
 
-/// The Capture Overlay's pure decision seam (CONTEXT.md "Capture Overlay"). A mouse-up drag becomes an
+/// The Capture Overlay's pure decision seam. A mouse-up drag becomes an
 /// origin-positive, display-clamped `RegionSelection` and commits — unless it falls under the
 /// 6-output-pixel floor, which cancels silently so a twitch or a bare click never reaches
 /// ScreenCaptureKit. Escape and resign-key are the non-drag back-out paths and also cancel silently.

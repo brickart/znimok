@@ -49,7 +49,7 @@ final class AppCoordinator {
     }
 
     /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can
-    /// replace the previous editor (Editor Replacement) rather than stacking windows.
+    /// replace the previous editor (ADR 0016) rather than stacking windows.
     private var editor: TemporaryEditorWindowController?
 
     /// The interactive Capture Overlay, retained for the whole selection session and released when
@@ -173,7 +173,7 @@ final class AppCoordinator {
     }
 
     /// Open the freshly captured image in the Temporary Editor, replacing any previous editor only now
-    /// that the new capture has succeeded (Editor Replacement) so a cancelled capture left the old one
+    /// that the new capture has succeeded (ADR 0016) so a cancelled capture left the old one
     /// intact. Opening it flips the Dock icon on via the `Activation` rule.
     private func presentEditor(_ captured: CapturedImage) {
         editor?.close()

@@ -1,7 +1,7 @@
 import XCTest
 import Combine
 
-/// Tests for the **Clean Style** preference (CONTEXT.md "Clean Style") — the pure `Core` store and
+/// Tests for the **Clean Style** preference — the pure `Core` store and
 /// the live preference whose changes the editor follows (ADR 0004). Uses an isolated `UserDefaults` suite so
 /// each test starts clean without touching real prefs.
 @MainActor

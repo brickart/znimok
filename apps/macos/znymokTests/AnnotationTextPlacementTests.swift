@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import XCTest
 
-/// Pins the "no reflow on commit" promise (CONTEXT.md "Playpen Sans"): a Text label's glyphs land on
+/// Pins the "no reflow on commit" promise: a Text label's glyphs land on
 /// the same pixels in the inline field while typing, in the committed canvas `Text`, and in the export.
 ///
 /// Each rendering is rasterized for real — the export through `EditorFlatten`, the canvas through

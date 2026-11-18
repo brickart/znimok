@@ -182,7 +182,7 @@ final class EditorStyleTests: XCTestCase {
 
     func testArrowAndRectangleKeepTheirOwnWidthDefaults() {
         // The control is shared (same discrete steps), the session default is not — each tool
-        // keeps its own (CONTEXT.md "Session Style Defaults").
+        // keeps its own.
         var editor = EditorState()
         editor.selectTool(.arrow)
         editor.setStrokeWidth(1)

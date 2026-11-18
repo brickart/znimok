@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The editor canvas: the captured screenshot drawn through the `CanvasViewport` (Basic Zoom — the
-/// live scale plus pan origin) on a subtle checkerboard Canvas Background (CONTEXT.md), with the
+/// live scale plus pan origin) on a subtle checkerboard canvas background, with the
 /// Editable Annotations and a selection overlay drawn on top and pointer events routed into the
 /// `EditorState` engine. The viewport math is pure Core (ADR 0007), so on-screen drawing and
 /// image-space hit-testing share one mapping at any zoom; the checkerboard and selection chrome are
@@ -82,7 +82,7 @@ private struct AnnotationLayer: View {
             } else if model.editor.showsSelectionChrome, let selected = model.editor.selectedAnnotation {
                 drawSelection(of: selected, in: &context)
             }
-            // Ghost preview (CONTEXT.md "Number Marker"): while the Number tool is active, preview the
+            // Ghost preview: while the Number tool is active, preview the
             // next badge at the cursor so the user sees what a click will drop. Number-only — no other
             // tool previews.
             if model.editor.tool == .number, let hover = hoverLocation {
@@ -167,7 +167,7 @@ private struct AnnotationLayer: View {
     }
 
     /// The live Shift state read at gesture time — SwiftUI's `DragGesture` carries no modifier flags,
-    /// so the shell asks AppKit, keeping the engine's Shift Constraints a pure value-level concern.
+    /// so the shell asks AppKit, keeping the engine's Shift constraints a pure value-level concern.
     private static var shiftHeld: Bool { NSEvent.modifierFlags.contains(.shift) }
 
     private func imagePoint(_ canvasPoint: CGPoint) -> CGPoint {
@@ -200,7 +200,7 @@ private struct AnnotationLayer: View {
                                        rendering: model.rendering)
         case .number(let center):
             // A filled badge with the derived digit centered in an auto-contrast color — the same look
-            // the export flattens. No stroke (CONTEXT.md "Number Marker").
+            // the export flattens, with no stroke.
             drawNumberBadge(center: center, style: annotation.style, digit: number ?? 1,
                             opacity: 1, in: &context)
         case .redaction:
@@ -316,8 +316,8 @@ private struct AnnotationLayer: View {
     private func drawSelection(of annotation: Annotation, in context: inout GraphicsContext) {
         switch annotation.shape {
         case .rectangle, .redaction, .ellipse, .freehand:
-            // Ellipse and Freehand select/resize by their bounding box exactly like a rectangle
-            // (CONTEXT.md) — a Freehand stroke has no point-level editing.
+            // Ellipse and Freehand select/resize by their bounding box exactly like a rectangle;
+            // a Freehand stroke has no point-level editing.
             let rect = canvasRect(annotation.shape.boundingRect)
             // A faint accent outline plus solid corner/edge handles — the Preview/Finder selection feel.
             context.stroke(Path(rect),
@@ -370,7 +370,7 @@ private extension CGRect {
     var nonEmpty: CGRect? { isEmpty ? nil : self }
 }
 
-/// The on-canvas text field for an Editable Annotation's label (CONTEXT.md): a borderless, transparent
+/// The on-canvas text field for an Editable Annotation's label: a borderless, transparent
 /// `NSTextField` so typing happens directly on the canvas at the fit-scale. It grabs focus on appear,
 /// reports the string plus its fitted size on every keystroke (the model converts that to the box in
 /// image space), and leaves committing to the shell — Escape and click-away both route through the
@@ -419,7 +419,7 @@ private struct InlineTextEditor: NSViewRepresentable {
 }
 
 /// A quiet checkerboard — two near-equal grays, smaller and lower-contrast than Shottr's — that shows
-/// the screenshot bounds without competing with the capture (CONTEXT.md "Canvas Background").
+/// the screenshot bounds without competing with the capture.
 private struct CheckerboardBackground: View {
     private let cell: CGFloat = 9
 

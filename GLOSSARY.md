@@ -208,11 +208,11 @@ The first complete product version: a working screenshot utility with fast captu
 _Avoid_: AI MVP, web MVP
 
 **Friends Release**:
-The gated v0.x beta shipped to a handful of technical friends to gather real feedback and prove distribution and updates before **Public Launch**.
+The invite-only first phase of the beta: a handful of technical friends, invited personally, testing the first TestFlight builds. They are the cohort that gets Pro for life at **Public Launch**.
 _Avoid_: Public launch, marketing push
 
 **TestFlight Beta**:
-Pre-launch builds distributed through TestFlight to testers after the **Friends Release**.
+The wider pre-launch beta that follows the **Friends Release**, open to anyone who joins through the public TestFlight link. Its testers vote on the price.
 _Avoid_: Beta (alone), Friends Release
 
 **Public Launch**:
@@ -224,7 +224,7 @@ The single one-time in-app purchase that adds tools for screenshots going somewh
 _Avoid_: Subscription, Premium, licence, Pro bundle
 
 **Auto-Update**:
-New versions reaching the user without a manual download: through the Mac App Store (or TestFlight for testers), and through Znymok's own updater only during the **Friends Release**.
+New versions reaching the user without a manual download: through the Mac App Store, or TestFlight for testers. Znymok has no updater of its own.
 _Avoid_: Forced restart, update nag
 
 **Crash Reporting**:

@@ -9,8 +9,9 @@ next begins. Layers now have **names, not numbers**. Layers 1–5 keep their num
 the order, the reasons, the cut order and the fixed checkpoints.
 
 **Status:** Layers 1–5 and the Hand-Drawn identity (rough strokes, Playpen Sans, Freehand, Clean
-Style) are merged. The Friends Release (#63) is waiting on the placeholder icon (#81) and the DMG
-cut (#70).
+Style) are merged. No DMG was ever cut: the Friends Release (#63) is now the first sandboxed
+TestFlight build, at the end of the Sandbox stage ("Friends Release testers' move to TestFlight and
+the MAS build", #117).
 
 ## The north star, in one line
 
@@ -21,8 +22,11 @@ broad across capture types. See `vision.md`.
 
 ## Fixed checkpoints
 
-- **Friends Release:** cut by the end of November with the placeholder icon. After it, the DMG is
-  frozen and every build is sandboxed.
+- **Now · Apple Developer Program.** Enroll as an individual (the owner's FOP), then sign the
+  paid-apps agreement, add tax and banking, join the Small Business Program, and create the App
+  Store Connect record (it reserves the name). TestFlight can't start without it.
+- **Friends Release:** the first TestFlight build, at the end of the Sandbox stage, to friends
+  invited by email. Every build is sandboxed from the start.
 - **5–12 January · price vote** among TestFlight Beta testers ($19.99 / $24.99 / $29.99).
 - **15 January · price lock and scope freeze.** Anything on the cut list that isn't on TestFlight
   by then moves to the first update. After the freeze, only Launch Polish and bug fixes.
@@ -33,12 +37,6 @@ gives roughly 136 hours against roughly 150 estimated, so the cut order below is
 
 ## Sequence
 
-### 🚩 Milestone · Friends Release (v0.x beta) — #63, #70
-Already built: Sparkle auto-update, Sentry crash reporting with opt-out, prefilled GitHub bug report,
-signed and notarized DMG, tag-triggered release workflow. Remaining: the placeholder icon (#81), then
-cut the DMG and dogfood. Ships unsandboxed, as it is. It's the last DMG; how its testers move to
-TestFlight is decided in "Friends Release testers' move to TestFlight and the MAS build" (#117).
-
 ### Sandbox
 Goes first because TestFlight needs a sandboxed build, and building every later layer inside the
 sandbox avoids a "works unsandboxed" surprise at submission.
@@ -46,8 +44,16 @@ sandbox avoids a "works unsandboxed" surprise at submission.
 - App Sandbox entitlements. One sandboxed target, no channel flags (ADR 0021).
 - Screenshot Shortcuts move to Carbon `RegisterEventHotKey` (ADR 0023). The CGEventTap and the
   Accessibility permission go; **Screen Recording is the only permission**.
-- Sparkle is removed from the code. The appcast server stays up only as long as #117 decides.
-- First TestFlight Beta build.
+- Sparkle, `appcast.xml` and the DMG, notarize and EdDSA steps of the release workflow are removed.
+  No DMG ever shipped, so there is no one to migrate.
+- The release workflow uploads to App Store Connect instead.
+
+### 🚩 Milestone · Friends Release (first TestFlight build) — #63, #70
+Already built and kept: Sentry crash reporting with opt-out, prefilled GitHub bug report. Needs the
+placeholder icon (#81) and the Sandbox stage. Friends are added by **TestFlight email invite**; that
+invite list is the Friends Release cohort, and each of them gets a **lifetime Pro offer code** at
+Public Launch. Later, a capped **public TestFlight link** opens the wider TestFlight Beta before the
+price vote; those testers get the vote, not a code.
 
 ### Capture Modes (#82)
 Window capture (hover-highlight pick), the user-facing full-screen hotkey, repeat-previous-area, and
@@ -85,7 +91,8 @@ StoreKit Testing and sandbox purchases on TestFlight.
 - App Store listing, then **submit**.
 
 ### 🚩 Milestone · Public Launch (1.0.0)
-The first Mac App Store release, with Pro sold in-app. About 30% off in launch week.
+The first Mac App Store release, with Pro sold in-app. About 30% off in launch week. Friends Release
+testers get their lifetime Pro offer codes.
 
 ## Cut order
 
@@ -130,9 +137,9 @@ Decided in "Pro bundle and pricing on the Mac App Store" (#112); see ADR 0022.
 ## Distribution
 
 The **Mac App Store is the only channel**, with one sandboxed build (ADR 0021, which supersedes ADRs
-0009 and 0011). Pro is sold only in-app. Every pre-launch build after the Friends Release goes
-through TestFlight. The DMG, Sparkle and appcast pipeline is frozen after the Friends Release and
-removed from the code in the Sandbox stage.
+0009 and 0011). Pro is sold only in-app. Every pre-launch build, the Friends Release included, goes
+through TestFlight. The DMG, Sparkle and appcast pipeline never shipped and is removed in the Sandbox
+stage.
 
 ## Parked
 

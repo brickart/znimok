@@ -4,10 +4,13 @@ Supersedes ADR 0009 and ADR 0011.
 
 From **Public Launch**, Znymok is sold and updated only through the **Mac App Store**. There is one
 sandboxed codebase with no channel-specific feature flags, Pro is sold only as an in-app purchase
-(no licence keys), and every pre-launch build after the **Friends Release** goes out through
-**TestFlight**. The DMG, Sparkle and appcast pipeline is frozen after the Friends Release. The
-appcast keeps serving only until those testers have moved over. Sparkle is then removed from the
-codebase.
+(no licence keys), and every pre-launch build goes out through **TestFlight**, the **Friends
+Release** included. The DMG, Sparkle and appcast pipeline is removed from the codebase.
+
+**Amended 2026-11-19** ("Friends Release testers' move to TestFlight and the MAS build", #117):
+this ADR first kept the DMG for one last Friends Release and the appcast until those testers moved
+over. No DMG had shipped yet, so the Friends Release became the first sandboxed TestFlight build and
+the pipeline retired before it ever reached a user. There is no tester migration.
 
 Why: the reasons ADR 0009 gave for going direct are gone. The hotkey moves to Carbon
 `RegisterEventHotKey`, which needs no permission. Scrolling capture, the one feature App Review

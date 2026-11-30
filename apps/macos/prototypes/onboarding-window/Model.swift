@@ -84,7 +84,7 @@ let watchedSystem: [SystemShortcut] = [
     @Published var step: Step = .welcome { didSet { d.set(step.rawValue, forKey: "PROTOTYPE.step"); log("step → \(step.title) (saved)") } }
     @Published var choice: Choice = .replace { didSet { d.set(choice.rawValue, forKey: "PROTOTYPE.choice"); applyChoice() } }
     @Published var custom: [Action: Combo] = alternativeSet
-    @Published var variant: String = "D" { didSet { d.set(variant, forKey: "PROTOTYPE.variant") } }
+    @Published var variant: String = "G" { didSet { d.set(variant, forKey: "PROTOTYPE.variant") } }
 
     // Live state
     @Published var screenGranted = false

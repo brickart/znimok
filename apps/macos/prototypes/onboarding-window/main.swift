@@ -11,12 +11,13 @@ if CommandLine.arguments.contains("--probe-screen-capture") {
     exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
 }
 
-// Round 2: C won; A and B stay in the code (round 1) but out of the cycle.
+// Round 3: E and F won round 2; G/H/I try a smaller classic stepper on E's layout.
 let variants: [(key: String, name: String, size: CGSize)] = [
-    ("C", "Stage, round-1 winner", CGSize(width: 1200, height: 740)),
-    ("D", "Rail | text | stage", CGSize(width: 1320, height: 760)),
-    ("E", "Rail on top", CGSize(width: 1200, height: 820)),
-    ("F", "Rail is the column", CGSize(width: 1240, height: 760)),
+    ("E", "Sketched rail on top, round-2 pick", CGSize(width: 1200, height: 820)),
+    ("F", "Rail is the column, round-2 pick", CGSize(width: 1240, height: 760)),
+    ("G", "Stepper in the title bar", CGSize(width: 1200, height: 760)),
+    ("H", "Stepper, labels below", CGSize(width: 1200, height: 780)),
+    ("I", "Stepper + what you chose", CGSize(width: 1200, height: 800)),
 ]
 
 struct OnboardingRoot: View {
@@ -29,6 +30,9 @@ struct OnboardingRoot: View {
             case "C": VariantC()
             case "E": VariantE()
             case "F": VariantF()
+            case "G": VariantG()
+            case "H": VariantH()
+            case "I": VariantI()
             default: VariantD()
             }
         }

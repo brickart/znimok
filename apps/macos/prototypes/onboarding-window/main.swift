@@ -238,20 +238,27 @@ if CommandLine.arguments.contains("--snapshot") {
         let m = Onboarding.shared
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("snapshots")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        for dark in [false, true] {
+        // --walk: one live window per variant, steps advanced in place (like a user walking them)
+        let walk = CommandLine.arguments.contains("--walk")
+        for dark in walk ? [false] : [false, true] {
             NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             for v in variants {
                 m.variant = v.key
+                var live: NSHostingView<AnyView>?
                 for s in Step.allCases {
                     m.step = s
                     if s == .screenRecording { m.requestedOnce = true; m.needsRelaunch = true } else { m.requestedOnce = false; m.needsRelaunch = false }
                     if s == .keyTest { m.tested = [.area] } else { m.tested = [] }
                     m.systemOn = ["full": true, "area": false, "toolbar": true]
-                    let host = NSHostingView(rootView: OnboardingRoot().frame(width: v.size.width, height: v.size.height))
-                    host.frame = CGRect(origin: .zero, size: v.size)
-                    host.appearance = NSApp.appearance
-                    let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-                    win.contentView = host; host.layoutSubtreeIfNeeded()
+                    let host: NSHostingView<AnyView>
+                    if walk, let live { host = live } else {
+                        host = NSHostingView(rootView: AnyView(OnboardingRoot().frame(width: v.size.width, height: v.size.height)))
+                        host.frame = CGRect(origin: .zero, size: v.size)
+                        host.appearance = NSApp.appearance
+                        let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+                        win.contentView = host; host.layoutSubtreeIfNeeded()
+                        live = host
+                    }
                     RunLoop.current.run(until: Date().addingTimeInterval(0.6))
                     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
                     host.cacheDisplay(in: host.bounds, to: rep)

@@ -71,6 +71,7 @@ struct ClassicStepper: View {
 
 /// E's body: C's text column + stage.
 struct StageBody: View {
+    @ObservedObject var m = Onboarding.shared
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading) { StageText(); Spacer(); StageFooter() }

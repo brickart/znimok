@@ -105,7 +105,10 @@ struct VariantC: View {
 
     // MARK: Stage
 
-    var stage: some View {
+    /// A View of its own that observes the model, so the stage redraws wherever it is embedded.
+    var stage: some View { StageView() }
+
+    var stageImpl: some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 18).fill(Color.paper)
             RoughRect(seed: 200, amp: 2.4, corner: 18).stroke(Color.ink.opacity(0.8), lineWidth: 2)
@@ -196,4 +199,11 @@ struct VariantC: View {
             }.onAppear { MenuBarPointer.show() }
         }
     }
+}
+
+/// Live wrapper: owns the observation, so the stage follows the step even inside views that
+/// don't observe the model themselves (the round-3 bug: G/H/I's stage stuck on Welcome).
+struct StageView: View {
+    @ObservedObject var m = Onboarding.shared
+    var body: some View { VariantC().stageImpl.animation(.spring(duration: 0.5), value: m.step) }
 }

@@ -41,7 +41,7 @@ struct VariantA: View {
                         }.frame(width: 28, height: 28)
                         Text(s.title).font(.hand(16, cur ? .bold : .regular)).foregroundStyle(cur || done ? Color.ink : Color.ink.opacity(0.45))
                     }
-                }.buttonStyle(.plain).disabled(!done)
+                }.buttonStyle(.plain).allowsHitTesting(done)
             }
             Spacer()
             Text("Everything stays on your Mac.").font(.hand(12)).foregroundStyle(.secondary)

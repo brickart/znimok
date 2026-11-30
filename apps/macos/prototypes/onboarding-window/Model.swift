@@ -84,7 +84,7 @@ let watchedSystem: [SystemShortcut] = [
     @Published var step: Step = .welcome { didSet { d.set(step.rawValue, forKey: "PROTOTYPE.step"); log("step → \(step.title) (saved)") } }
     @Published var choice: Choice = .replace { didSet { d.set(choice.rawValue, forKey: "PROTOTYPE.choice"); applyChoice() } }
     @Published var custom: [Action: Combo] = alternativeSet
-    @Published var variant: String = "A" { didSet { d.set(variant, forKey: "PROTOTYPE.variant") } }
+    @Published var variant: String = "D" { didSet { d.set(variant, forKey: "PROTOTYPE.variant") } }
 
     // Live state
     @Published var screenGranted = false
@@ -118,7 +118,7 @@ let watchedSystem: [SystemShortcut] = [
             step = s; log("RESUMED at saved step: \(s.title)")
         } else { log("fresh start (no saved step)") }
         if let c = d.string(forKey: "PROTOTYPE.choice").flatMap(Choice.init) { choice = c }
-        if let v = d.string(forKey: "PROTOTYPE.variant") { variant = v }
+        if let v = d.string(forKey: "PROTOTYPE.variant"), variants.contains(where: { $0.key == v }) { variant = v }
         installHotkeyHandler()
         applyChoice()
         flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] e in

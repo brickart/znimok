@@ -11,10 +11,12 @@ if CommandLine.arguments.contains("--probe-screen-capture") {
     exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
 }
 
+// Round 2: C won; A and B stay in the code (round 1) but out of the cycle.
 let variants: [(key: String, name: String, size: CGSize)] = [
-    ("A", "Sketchbook", CGSize(width: 1080, height: 700)),
-    ("B", "Native + doodle", CGSize(width: 860, height: 640)),
-    ("C", "Stage", CGSize(width: 1200, height: 740)),
+    ("C", "Stage, round-1 winner", CGSize(width: 1200, height: 740)),
+    ("D", "Rail | text | stage", CGSize(width: 1320, height: 760)),
+    ("E", "Rail on top", CGSize(width: 1200, height: 820)),
+    ("F", "Rail is the column", CGSize(width: 1240, height: 760)),
 ]
 
 struct OnboardingRoot: View {
@@ -22,9 +24,12 @@ struct OnboardingRoot: View {
     var body: some View {
         Group {
             switch m.variant {
+            case "A": VariantA()
             case "B": VariantB()
             case "C": VariantC()
-            default: VariantA()
+            case "E": VariantE()
+            case "F": VariantF()
+            default: VariantD()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

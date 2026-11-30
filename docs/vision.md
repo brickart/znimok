@@ -53,7 +53,7 @@ tickets. Broader users are welcome but not designed for.
 
 ```text
 Hotkey
-→ native-feeling capture (area, window, full screen, repeat)
+→ native-feeling capture (area, window, full screen)
 → Temporary Editor
 → sketch: arrows, shapes, numbers, freehand, text
 → hide: Manual Redaction, Secret Detection

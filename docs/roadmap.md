@@ -56,9 +56,13 @@ Public Launch. Later, a capped **public TestFlight link** opens the wider TestFl
 price vote; those testers get the vote, not a code.
 
 ### Capture Modes (#82)
-Window capture (hover-highlight pick), the user-facing full-screen hotkey, repeat-previous-area, and
-the instant-copy path that skips the editor. Defaults **⌘⇧1** area, **⌘⇧2** full screen, **⌘⇧R**
-repeat. Builds on "Capture session as one state machine" (#96), which lands first.
+Window capture (hover-highlight pick), the user-facing full-screen hotkey, and the instant-copy path
+that skips the editor. Defaults **⌘⇧1** area, **⌘⇧2** full screen during development; the move to
+⌘⇧3/4 comes with Onboarding in Launch Polish. Builds on "Capture session as one state machine"
+(#96), which lands first.
+
+Repeat capture is dropped ("First-run onboarding for the MAS build", #119). If it returns, it's an
+action in the Capture Toolbar after launch.
 
 Out: timed capture, multi-display overlay, scrolling capture (`feature-ideas.md`).
 
@@ -83,9 +87,13 @@ after the features, because TestFlight Beta builds (0.x) unlock everything anywa
 StoreKit Testing and sandbox purchases on TestFlight.
 
 ### Launch Polish
-- **Onboarding** for the sandboxed build: the Screen Recording ask, and the ⌘⇧3/4/5 takeover if it
-  makes 1.0. Designed in "First-run onboarding for the MAS build" (#119). ADR 0018 still holds: the
-  system bindings must be turned off by the user.
+- **Onboarding**, decided in "First-run onboarding for the MAS build" (#119): a window at first
+  launch with Welcome → Screen Recording → Shortcut Choice (with the Key Test) → Ready. The default
+  shortcuts move to **⌘⇧3** full screen and **⌘⇧4** area here, with the Shortcut Choice step; ⌘⇧5
+  stays with macOS (ADR 0018, amended). The look comes from "Prototype · Onboarding window".
+- **Review Notes** draft: exact steps to capture, why the system picker doesn't fit, no audio,
+  nothing leaves the Mac, Screen Recording is the only permission, and the ⌘⇧3/4 takeover is the
+  user's own choice.
 - **Final app icon**, designed in parallel from December and finished by mid-January; this stage
   only drops it in.
 - App Store listing, then **submit**.
@@ -99,8 +107,8 @@ testers get their lifetime Pro offer codes.
 If time runs short, drop from the top:
 
 1. **Custom Secret Rules** (decided at the 15 January freeze)
-2. **⌘⇧3/4/5 takeover** (⌘⇧1/2/R stay as defaults)
-3. **Repeat capture and instant copy**
+2. **⌘⇧3/4 takeover**: Onboarding ships without the Shortcut Choice step, and ⌘⇧1/2 stay as defaults
+3. **Instant copy**
 
 Never dropped: Sandbox, Secret Detection with its built-in rules, OCR (Pro needs content), Pro Unlock,
 the final icon.
@@ -114,6 +122,8 @@ Nothing after 1.0 is committed.
 
 - 1.0.x fixes from the first reviews and crash reports.
 - **Backdrop**, the first Pro update.
+- **Capture Toolbar** on ⌘⇧5, like the native Screenshot toolbar: pick a capture mode from one bar.
+  Until it ships, ⌘⇧5 stays with macOS (#119).
 - Whatever the cut order dropped.
 - A new wayfinder map decides year one (Collage, growth). Candidates live in `feature-ideas.md`.
 

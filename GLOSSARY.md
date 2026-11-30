@@ -34,9 +34,9 @@ _Avoid_: Freeze-frame overlay, persistent selection window
 The default workflow: every capture opens in the **Temporary Editor** before anything is exported.
 _Avoid_: Instant copy, floating preview workflow
 
-**Permission Setup**:
-The focused first-run window that appears only while required macOS permissions (such as Screen Recording) are missing, showing one status row per permission.
-_Avoid_: Onboarding tour, marketing onboarding
+**Onboarding**:
+The guided first-run window that opens at first launch: Welcome, the Screen Recording step, the **Shortcut Choice** and the **Key Test**, then Ready. A capture while Screen Recording is missing reopens it at the Screen Recording step.
+_Avoid_: Permission Setup, marketing tour, feature tour
 
 ## Editor
 
@@ -190,8 +190,16 @@ The small native window holding Znymok's short, closed list of settings and its 
 _Avoid_: Settings dashboard, Preferences, multi-pane settings
 
 **Screenshot Shortcut**:
-A global hotkey that starts a capture — area, full screen or repeat — each independently rebindable and never blank.
+A global hotkey that starts a capture — area or full screen — each independently rebindable and never blank.
 _Avoid_: Capture hotkey, hard-coded shortcut, disabled shortcut
+
+**Shortcut Choice**:
+The user's pick of how the **Screenshot Shortcuts** are bound: replace the macOS screenshot shortcuts, use the alternative shortcuts, or set custom ones. Offered in **Onboarding** and at the top of the Shortcuts settings.
+_Avoid_: Hotkey takeover, system shortcut swap
+
+**Key Test**:
+The **Onboarding** check where pressing each chosen **Screenshot Shortcut** lights up its keys instead of starting a capture, proving the shortcut reaches Znymok.
+_Avoid_: Piano test, shortcut demo
 
 **Shortcut Recorder**:
 The Settings control that records the next key combination as a **Screenshot Shortcut**.

@@ -5,8 +5,13 @@ plus replacement ADRs", #113). It replaces the 2026-10-02 layer list. The rebuil
 ADR 0001 is unchanged: each **Layer** is a vertical stage with a pure core, run by hand before the
 next begins. Layers now have **names, not numbers**. Layers 1–5 keep their numbers as history.
 
-**Dates live in the GitHub Project "MAS Launch"** (Roadmap view), not in this file. This file holds
-the order, the reasons, the cut order and the fixed checkpoints.
+**Dates live in the GitHub Project [1.0 Launch](https://github.com/users/brickart/projects/7)**
+(Roadmap view), not in this file. This file holds the order, the reasons, the cut order and the
+fixed checkpoints.
+
+> **Out of date since 2026-12-12.** 1.0 now ships direct and free, not on the Mac App Store
+> ("Distribution model revisited", #128; "Re-estimate the route to submission", #127). The Project
+> above is current. This file is rewritten during Launch Polish (#138).
 
 **Status:** Layers 1–5 and the Hand-Drawn identity (rough strokes, Playpen Sans, Freehand, Clean
 Style) are merged. No DMG was ever cut: the Friends Release (#63) is now the first sandboxed

@@ -11,13 +11,12 @@ if CommandLine.arguments.contains("--probe-screen-capture") {
     exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
 }
 
-// Round 4: G won round 3; J/K/L/M vary what shares the title-bar row with the stepper.
+// Round 5: L won round 4 but is too close to Snapzy; N/O/P drop the split layout entirely.
 let variants: [(key: String, name: String, size: CGSize)] = [
-    ("G", "Round-3 pick, lights centred", CGSize(width: 1200, height: 760)),
-    ("J", "Brand + centred stepper", CGSize(width: 1200, height: 760)),
-    ("K", "Compact bar, current label only", CGSize(width: 1200, height: 740)),
-    ("L", "No traffic lights, close ✕ right", CGSize(width: 1200, height: 770)),
-    ("M", "One paper surface", CGSize(width: 1200, height: 760)),
+    ("L", "Round-4 pick (Snapzy-like)", CGSize(width: 1200, height: 770)),
+    ("N", "Desktop: menu bar is the stepper", CGSize(width: 1200, height: 780)),
+    ("O", "Canvas: steps are editor tools", CGSize(width: 1200, height: 800)),
+    ("P", "Deck: open card + spines", CGSize(width: 1200, height: 760)),
 ]
 
 struct OnboardingRoot: View {
@@ -37,6 +36,9 @@ struct OnboardingRoot: View {
             case "K": VariantK()
             case "L": VariantL()
             case "M": VariantM()
+            case "N": VariantN()
+            case "O": VariantO()
+            case "P": VariantP()
             default: VariantD()
             }
         }

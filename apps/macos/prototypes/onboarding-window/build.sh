@@ -31,7 +31,7 @@ cat > proto.entitlements <<'ENT'
 </dict></plist>
 ENT
 
-SRC=(main.swift Model.swift Sketch.swift Steps.swift VariantA.swift VariantB.swift VariantC.swift VariantsRail.swift VariantsStepper.swift VariantsTitlebar.swift)
+SRC=(main.swift Model.swift Sketch.swift Steps.swift VariantA.swift VariantB.swift VariantC.swift VariantsRail.swift VariantsStepper.swift VariantsTitlebar.swift VariantsRadical.swift)
 for arch in arm64 x86_64; do
   swiftc -O -swift-version 5 -target $arch-apple-macos14.0 -o "$APP/Contents/MacOS/OnboardingPrototype.$arch" $SRC
 done

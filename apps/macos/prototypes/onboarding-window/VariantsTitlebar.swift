@@ -22,7 +22,8 @@ import SwiftUI
     /// Per-variant window chrome: which toolbar style (= title bar height) and whether the lights show.
     static func style(for v: String) -> (toolbar: NSWindow.ToolbarStyle?, hideLights: Bool) {
         switch v {
-        case "G", "J", "M": (.unified, false)
+        case "G", "J", "M", "O", "P": (.unified, false)
+        case "N": (.unified, true)
         case "K": (.unifiedCompact, false)
         case "L": (.unified, true)
         default: (nil, false)

@@ -11,13 +11,13 @@ if CommandLine.arguments.contains("--probe-screen-capture") {
     exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
 }
 
-// Round 3: E and F won round 2; G/H/I try a smaller classic stepper on E's layout.
+// Round 4: G won round 3; J/K/L/M vary what shares the title-bar row with the stepper.
 let variants: [(key: String, name: String, size: CGSize)] = [
-    ("E", "Sketched rail on top, round-2 pick", CGSize(width: 1200, height: 820)),
-    ("F", "Rail is the column, round-2 pick", CGSize(width: 1240, height: 760)),
-    ("G", "Stepper in the title bar", CGSize(width: 1200, height: 760)),
-    ("H", "Stepper, labels below", CGSize(width: 1200, height: 780)),
-    ("I", "Stepper + what you chose", CGSize(width: 1200, height: 800)),
+    ("G", "Round-3 pick, lights centred", CGSize(width: 1200, height: 760)),
+    ("J", "Brand + centred stepper", CGSize(width: 1200, height: 760)),
+    ("K", "Compact bar, current label only", CGSize(width: 1200, height: 740)),
+    ("L", "No traffic lights, close ✕ right", CGSize(width: 1200, height: 770)),
+    ("M", "One paper surface", CGSize(width: 1200, height: 760)),
 ]
 
 struct OnboardingRoot: View {
@@ -33,6 +33,10 @@ struct OnboardingRoot: View {
             case "G": VariantG()
             case "H": VariantH()
             case "I": VariantI()
+            case "J": VariantJ()
+            case "K": VariantK()
+            case "L": VariantL()
+            case "M": VariantM()
             default: VariantD()
             }
         }
@@ -128,6 +132,12 @@ struct PrototypePanel: View {
 
 // MARK: - App
 
+@MainActor func makeOnboardingWindow() -> NSWindow {
+    let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+    w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true
+    return w
+}
+
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static var shared: AppDelegate!
     var window: NSWindow?
@@ -171,8 +181,7 @@ struct PrototypePanel: View {
     func openOnboarding() {
         NSApp.setActivationPolicy(.regular) // Dock icon only while Onboarding is open (Snapzy borrow #2)
         if window == nil {
-            let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-            w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isMovableByWindowBackground = true
+            let w = makeOnboardingWindow()
             w.contentView = NSHostingView(rootView: OnboardingRoot())
             w.delegate = self; w.isReleasedWhenClosed = false
             window = w
@@ -189,6 +198,7 @@ struct PrototypePanel: View {
         let size = variants.first { $0.key == Onboarding.shared.variant }!.size
         let vis = (w.screen ?? NSScreen.main)!.visibleFrame
         let s = CGSize(width: min(size.width, vis.width - 440), height: min(size.height, vis.height - 40)) // clamp, keep room for the panel
+        Chrome.apply(to: w, variant: Onboarding.shared.variant)
         w.setContentSize(s); w.center()
         w.setFrameOrigin(NSPoint(x: max(vis.minX + 10, w.frame.minX - 200), y: w.frame.minY))
         panel?.setFrameTopLeftPoint(NSPoint(x: w.frame.maxX + 16, y: w.frame.maxY))
@@ -240,6 +250,7 @@ if CommandLine.arguments.contains("--snapshot") {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // --walk: one live window per variant, steps advanced in place (like a user walking them)
         let walk = CommandLine.arguments.contains("--walk")
+        var windows: [NSWindow] = []
         for dark in walk ? [false] : [false, true] {
             NSApp.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             for v in variants {
@@ -255,13 +266,17 @@ if CommandLine.arguments.contains("--snapshot") {
                         host = NSHostingView(rootView: AnyView(OnboardingRoot().frame(width: v.size.width, height: v.size.height)))
                         host.frame = CGRect(origin: .zero, size: v.size)
                         host.appearance = NSApp.appearance
-                        let win = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
-                        win.contentView = host; host.layoutSubtreeIfNeeded()
+                        let win = makeOnboardingWindow()
+                        win.setContentSize(v.size); win.contentView = host
+                        Chrome.apply(to: win, variant: v.key); host.layoutSubtreeIfNeeded()
+                        win.setFrameOrigin(NSPoint(x: -20000, y: 0)); win.orderFront(nil)
+                        windows.append(win)
                         live = host
                     }
                     RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-                    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-                    host.cacheDisplay(in: host.bounds, to: rep)
+                    let frameView = host.superview ?? host   // theme frame: includes the traffic lights
+                    guard let rep = frameView.bitmapImageRepForCachingDisplay(in: frameView.bounds) else { continue }
+                    frameView.cacheDisplay(in: frameView.bounds, to: rep)
                     let url = dir.appendingPathComponent("\(v.key)-\(s.rawValue)-\(s.title.replacingOccurrences(of: " ", with: ""))\(dark ? "-dark" : "").png")
                     try? rep.representation(using: .png, properties: [:])?.write(to: url)
                 }

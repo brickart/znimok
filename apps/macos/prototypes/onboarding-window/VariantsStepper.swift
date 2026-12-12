@@ -11,14 +11,16 @@ struct ClassicStepper: View {
     var labels: Labels
     var summaries = false
     var circle: CGFloat = 22
+    var currentLabelOnly = false
+    var lineWidth: CGFloat? = nil
 
     var body: some View {
         switch labels {
         case .trailing:
             HStack(spacing: 8) {
                 ForEach(Step.allCases, id: \.self) { s in
-                    Button { go(s) } label: { HStack(spacing: 7) { dot(s); title(s) } }.buttonStyle(.plain)
-                    if s != .ready { line(done: s.rawValue < m.step.rawValue).frame(minWidth: 18, maxWidth: 60) }
+                    Button { go(s) } label: { HStack(spacing: 7) { dot(s); if !currentLabelOnly || s == m.step { title(s) } } }.buttonStyle(.plain)
+                    if s != .ready { line(done: s.rawValue < m.step.rawValue).frame(width: lineWidth).frame(minWidth: lineWidth ?? 18, maxWidth: lineWidth ?? 60) }
                 }
             }
         case .below:
@@ -85,11 +87,12 @@ struct StageBody: View {
 
 struct VariantG: View {
     @ObservedObject var m = Onboarding.shared
+    @ObservedObject var c = Chrome.shared
     var body: some View {
         VStack(spacing: 0) {
             ClassicStepper(labels: .trailing, circle: 20)
-                .padding(.leading, 90).padding(.trailing, 30)   // clear the traffic lights
-                .frame(height: 52).frame(maxWidth: .infinity)
+                .padding(.leading, c.lightsMaxX + 22).padding(.trailing, 30)   // clear the traffic lights
+                .frame(height: c.headerHeight).frame(maxWidth: .infinity)   // round 4: centre line = the lights' measured centre
                 .overlay(alignment: .bottom) { Divider() }
             StageBody()
         }

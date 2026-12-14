@@ -51,6 +51,10 @@ final class SettingsViewModel: ObservableObject {
     /// rebinds the hotkey from the owner's `changes` (the UI never touches `Shortcuts` directly).
     private let screenshotShortcut: ScreenshotShortcutService
 
+    /// The **Shortcut Recorder** rules and state (`Shortcuts/Core`). This view model only adapts
+    /// events into its inputs and mirrors its state into the published properties above.
+    private var recorder = ShortcutRecorder()
+
     /// The local `NSEvent` key/mouse monitor active only while recording. A *local* monitor (the
     /// Settings window is key) needs no Accessibility permission, unlike the global capture tap.
     private var recordingMonitor: Any?
@@ -89,31 +93,18 @@ final class SettingsViewModel: ObservableObject {
     /// Clicking the shortcut row toggles recording: start listening for the next combo, or cancel an
     /// in-progress recording (keeping the previous shortcut).
     func toggleRecording() {
-        if isRecording { cancelRecording() } else { startRecording() }
+        send(.chipClicked)
     }
 
-    /// Enter the "Recording… press a shortcut" state and install the local key monitor.
-    func startRecording() {
-        guard !isRecording else { return }
-        isRecording = true
-        recordingHint = nil
-        recordingMonitor = NSEvent.addLocalMonitorForEvents(
-            matching: [.keyDown, .leftMouseDown, .rightMouseDown]
-        ) { [weak self] event in
-            self?.handle(event) ?? event
-        }
-    }
-
-    /// Cancel recording and keep the previous shortcut (Escape or clicking away).
+    /// Cancel any recording and keep the previous shortcut. Called when the Settings window closes.
     func cancelRecording() {
-        stopRecording()
+        send(.windowClosed)
     }
 
     /// Return to the Cmd+Shift+1 default and apply it immediately. The shortcut can never be cleared,
     /// so Reset is the way back to a known-good combo.
     func resetToDefault() {
-        stopRecording()
-        apply(.captureDefault, warning: nil)
+        send(.reset)
     }
 
     /// Open the macOS Keyboard Shortcuts settings pane, where the user can disable Apple's conflicting
@@ -142,65 +133,58 @@ final class SettingsViewModel: ObservableObject {
         NSWorkspace.shared.open(url)
     }
 
-    /// Handle one event from the recording monitor. Returns `nil` to swallow the event (so a recorded
-    /// keystroke never leaks to the app), or the event to let it through.
+    /// Translate one event from the recording monitor into a recorder input. Returns `nil` to swallow
+    /// the event (so a recorded keystroke or cancelling click never leaks to the app), or the event to
+    /// let it through, as the recorder decides.
     private func handle(_ event: NSEvent) -> NSEvent? {
-        guard isRecording else { return event }
-
+        let input: ShortcutRecorder.Input
         switch event.type {
         case .leftMouseDown, .rightMouseDown:
-            // Clicking anywhere cancels and keeps the previous shortcut. The click is consumed so it
-            // only cancels — it doesn't also re-toggle the row or hit another control mid-recording.
-            cancelRecording()
-            return nil
+            input = .clickElsewhere
         case .keyDown:
-            return handleKeyDown(keyCode: event.keyCode,
-                                 modifiers: ShortcutModifiers(event.modifierFlags))
+            let flags = UInt64(event.modifierFlags.rawValue)
+            input = .keyDown(keyCode: event.keyCode, modifiers: ShortcutModifiers(rawFlags: flags))
         default:
             return event
         }
+        return send(input) ? nil : event
     }
 
-    /// The recording decision for one key-down: Escape cancels; otherwise the pure `ShortcutValidation`
-    /// decides commit / keep-recording / commit-with-warning.
-    private func handleKeyDown(keyCode: UInt16, modifiers: ShortcutModifiers) -> NSEvent? {
-        if keyCode == 0x35 {   // Escape
-            cancelRecording()
-            return nil
-        }
-
-        switch ShortcutValidation.validate(keyCode: keyCode, modifiers: modifiers) {
-        case .needsModifier:
-            recordingHint = "Add ⌘, ⌃, or ⌥"
-            return nil   // stay in recording mode
-        case .valid:
-            commit(Shortcut(keyCode: keyCode, modifiers: modifiers), warning: nil)
-            return nil
-        case .reserved(let name):
-            let combo = Shortcut(keyCode: keyCode, modifiers: modifiers)
-            commit(combo, warning: "\(combo.glyphs) is also used by \(name).")
-            return nil
-        }
-    }
-
-    /// Stop recording, then apply the chosen combo (so the monitor is gone before we mutate state).
-    private func commit(_ shortcut: Shortcut, warning: String?) {
-        stopRecording()
-        apply(shortcut, warning: warning)
+    /// Feed one input to the recorder and apply its output: publish the new state, install or remove
+    /// the local monitor, and apply any committed shortcut (after the monitor is gone). Returns whether
+    /// the triggering event is swallowed.
+    @discardableResult
+    private func send(_ input: ShortcutRecorder.Input) -> Bool {
+        let output = recorder.handle(input)
+        recorder = output.next
+        isRecording = recorder.isRecording
+        recordingHint = recorder.hint
+        reservedWarning = recorder.warning
+        if recorder.isRecording { installRecordingMonitor() } else { removeRecordingMonitor() }
+        if let shortcut = output.commit { apply(shortcut) }
+        return output.swallowed
     }
 
     /// Make `shortcut` the current one: hand it to the owner (which persists it and passes it on to
-    /// the global hotkey), update the display, and surface any warning.
-    private func apply(_ shortcut: Shortcut, warning: String?) {
+    /// the global hotkey) and update the display.
+    private func apply(_ shortcut: Shortcut) {
         screenshotShortcut.set(shortcut)
         shortcutGlyphs = shortcut.glyphs
-        reservedWarning = warning
     }
 
-    /// Leave recording mode and tear down the local monitor. Idempotent.
-    private func stopRecording() {
-        isRecording = false
-        recordingHint = nil
+    /// Install the local key/mouse monitor if it isn't already. A *local* monitor needs no
+    /// Accessibility permission.
+    private func installRecordingMonitor() {
+        guard recordingMonitor == nil else { return }
+        recordingMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.keyDown, .leftMouseDown, .rightMouseDown]
+        ) { [weak self] event in
+            self?.handle(event) ?? event
+        }
+    }
+
+    /// Tear down the local monitor. Idempotent.
+    private func removeRecordingMonitor() {
         if let recordingMonitor {
             NSEvent.removeMonitor(recordingMonitor)
         }
@@ -354,20 +338,5 @@ struct SettingsView: View {
             .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private extension ShortcutModifiers {
-    /// Map AppKit's `NSEvent.ModifierFlags` (from the local recording monitor) to the pure `Core` set,
-    /// keeping only the four modifiers a shortcut can use so incidental flags (Caps Lock, Fn, numeric
-    /// pad) never end up in a recorded combo. Lives in `Settings/UI` because it touches `NSEvent` —
-    /// `Core` stays AppKit-free (ADR 0004), mirroring the `CGEventFlags` map in `ShortcutsLive`.
-    init(_ flags: NSEvent.ModifierFlags) {
-        var result: ShortcutModifiers = []
-        if flags.contains(.command) { result.insert(.command) }
-        if flags.contains(.shift) { result.insert(.shift) }
-        if flags.contains(.option) { result.insert(.option) }
-        if flags.contains(.control) { result.insert(.control) }
-        self = result
     }
 }

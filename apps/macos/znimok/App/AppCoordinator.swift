@@ -15,21 +15,21 @@ import os.log
 @MainActor
 final class AppCoordinator {
     private let permissions: PermissionsService = PermissionsLive()
-    private let shortcuts: ShortcutMonitor
+    private let shortcuts: ShortcutMonitor = ShortcutsLive()
     private let capture: ScreenCapture = CaptureLive()
     private let export: EditorExportService = EditorExportLive()
-    private let shortcutStore: ShortcutStore
     private let crashReporting: CrashReportingService = CrashReportingLive()
     private let autoUpdate: AutoUpdateService = AutoUpdateLive()
     /// The one live **Clean Style** preference: the Settings toggle writes it, the open editor
     /// follows it as a rendering.
     private let cleanStyle = CleanStyleLive()
 
-    /// The current Screenshot Shortcut, loaded from the store at launch (the Cmd+Shift+1 default is
-    /// used only when nothing is stored). When the Shortcut Recorder commits a change the coordinator
-    /// mediates it: persist via `shortcutStore`, live-apply via `ShortcutMonitor.update(to:)`, and
-    /// update this so the next Settings open shows the new combo.
-    private var currentShortcut: Shortcut
+    /// The one owner of the current **Screenshot Shortcut**: Settings reads and writes it, and the
+    /// global hotkey follows its `changes`. The coordinator keeps no copy of its own.
+    private let screenshotShortcut = ScreenshotShortcutPreference(store: ShortcutStoreLive())
+
+    /// Keeps the global hotkey bound to the current Screenshot Shortcut for the app's lifetime.
+    private var shortcutSubscription: AnyCancellable?
 
     /// Retained while open so the window outlives `start()`; released when the user closes it.
     private var permissionSetup: PermissionSetupWindowController?
@@ -38,14 +38,12 @@ final class AppCoordinator {
     /// (`present()` brings it forward), so opening Settings again never spawns a duplicate window.
     private var settings: SettingsWindowController?
 
-    /// Load the persisted Screenshot Shortcut (falling back to the Cmd+Shift+1 default) and bind the
-    /// global hotkey monitor to it, so the configured combo is the one that triggers a capture.
+    /// Bind the global hotkey monitor to the Screenshot Shortcut: the first value (the stored combo,
+    /// or the Cmd+Shift+1 default) arrives before `start()`, and every later change rebinds it live,
+    /// with no relaunch.
     init() {
-        let store = ShortcutStoreLive()
-        let shortcut = store.load() ?? .captureDefault
-        self.shortcutStore = store
-        self.currentShortcut = shortcut
-        self.shortcuts = ShortcutsLive(shortcut: shortcut)
+        shortcutSubscription = screenshotShortcut.changes
+            .sink { [weak self] shortcut in self?.shortcuts.update(to: shortcut) }
     }
 
     /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can
@@ -89,22 +87,12 @@ final class AppCoordinator {
                 crashReporting: crashReporting,
                 autoUpdate: autoUpdate,
                 cleanStyle: cleanStyle,
-                shortcut: currentShortcut,
-                onShortcutChange: { [weak self] shortcut in self?.applyShortcut(shortcut) }
+                screenshotShortcut: screenshotShortcut
             )
             controller.onWindowClose = { [weak self] in self?.settings = nil }
             settings = controller
         }
         settings?.present()
-    }
-
-    /// Mediate a shortcut chosen in the Shortcut Recorder: persist it, live-restart the global hotkey
-    /// so it triggers without relaunch, and remember it for the next Settings open. The Settings UI
-    /// never touches `Shortcuts`/`ShortcutStore` directly — this composition root owns the wiring.
-    private func applyShortcut(_ shortcut: Shortcut) {
-        currentShortcut = shortcut
-        shortcutStore.save(shortcut)
-        shortcuts.update(to: shortcut)
     }
 
     /// The single capture entry point both triggers (hotkey + menu) flow through, so the gate sees

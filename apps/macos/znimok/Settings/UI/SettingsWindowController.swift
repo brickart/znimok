@@ -66,6 +66,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         viewModel.refreshLaunchAtLogin()
     }
 
+    /// Switching to another app cancels a recording, so the chip never stays on "Press a shortcut…"
+    /// behind another app's window.
+    func windowDidResignKey(_ notification: Notification) {
+        viewModel.focusLost()
+    }
+
     func windowWillClose(_ notification: Notification) {
         // Tear down the recording monitor if the window closes mid-recording, so no local NSEvent
         // monitor outlives the window.

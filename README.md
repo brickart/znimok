@@ -1,20 +1,20 @@
 # Znymok
 
-An indie macOS capture app for preparing screenshots to share, distributed as a DMG, with a
-companion website. Product language lives in [`GLOSSARY.md`](./GLOSSARY.md) and decisions in
-[`docs/adr/`](./docs/adr/). See also [`docs/vision.md`](./docs/vision.md) and
-[`docs/roadmap.md`](./docs/roadmap.md).
+An indie macOS capture app for preparing screenshots to share, with a companion website. The macOS
+app is released as a notarized DMG on GitHub Releases and updates through Sparkle. Product
+language lives in [`GLOSSARY.md`](./GLOSSARY.md) and decisions in [`docs/adr/`](./docs/adr/).
+See also [`docs/vision.md`](./docs/vision.md) and [`docs/roadmap.md`](./docs/roadmap.md).
 
 ## Monorepo layout
 
 ```
 apps/
   web/      Next.js web app (TypeScript, deployed to Vercel)
-  macos/    Native macOS app (Swift/SwiftUI, distributed as DMG)
+  macos/    Native macOS app (Swift/SwiftUI)
 packages/
   types/    Shared TypeScript types (web only for now)
 scripts/
-  build-dmg.sh   Builds, notarizes, and packages the macOS app
+  build-dmg.sh   Builds, notarizes, and packages the macOS app as a DMG
 ```
 
 pnpm workspaces + Turborepo: `pnpm dev:web`, `pnpm build`, `pnpm lint`, `pnpm test`.
@@ -35,10 +35,15 @@ pnpm workspaces + Turborepo: `pnpm dev:web`, `pnpm build`, `pnpm lint`, `pnpm te
   vanishes after a build, the macOS bundle-id icon cache is the cause: see ADR 0006 for the reset protocol.
 - Source is organized **feature-first**: each feature owns a pure `Core/`, a thin `Live/` shell
   and `UI/`, with `App/` as the composition root and `Shared/` for cross-cutting code (ADR 0004).
-- Built and notarized by `scripts/build-dmg.sh`; released via `.github/workflows/macos-release.yml`
-  on `v*` tags.
+- Built and notarized by `scripts/build-dmg.sh`. On `v*` tags,
+  `.github/workflows/macos-release.yml` uploads the DMG to GitHub Releases and appends it to the
+  Sparkle feed at `apps/web/public/appcast.xml`.
 
 ## Shared code
 
 `packages/types` is TypeScript-only. The macOS app mirrors API shapes manually using Swift
 `Codable` structs. There is no shared contract layer yet.
+
+## License
+
+[GPL-3.0](./LICENSE). Contributions need a signed CLA; see [`CONTRIBUTING.md`](./CONTRIBUTING.md).

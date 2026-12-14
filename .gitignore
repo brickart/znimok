@@ -32,3 +32,7 @@ apps/macos/.build/
 apps/macos/**/*.ipa
 apps/macos/**/*.dSYM.zip
 apps/macos/**/*.dSYM
+
+# Claude Code (shared .claude/ settings and skills may be committed)
+.claude/settings.local.json
+.claude/worktrees/

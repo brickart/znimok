@@ -1,20 +1,20 @@
-# Znymok Individual Contributor License Agreement
+# Znimok Individual Contributor License Agreement
 
 > This file is the source of truth for the CLA. The CLA Assistant (cla-assistant.io) gist must
 > match it word for word. Change both together.
 
-Thank you for contributing to Znymok. This agreement is adapted from the Apache Software
+Thank you for contributing to Znimok. This agreement is adapted from the Apache Software
 Foundation Individual Contributor License Agreement (v2.2). It makes clear what rights you grant
 for your Contributions. You keep the copyright in your Contributions.
 
 By signing this agreement through CLA Assistant, you ("You") accept these terms with Artem Rebryk
-(GitHub `brickart`, the "Owner") for every Contribution You submit, now or later, to the Znymok
-project (github.com/brickart/znymok).
+(GitHub `brickart`, the "Owner") for every Contribution You submit, now or later, to the Znimok
+project (github.com/brickart/znimok).
 
 ## 1. Definitions
 
 "Contribution" means any original work of authorship, including changes or additions to existing
-work, that You intentionally submit to the Owner for inclusion in Znymok through a pull request, or
+work, that You intentionally submit to the Owner for inclusion in Znimok through a pull request, or
 as a patch the Owner asks You for. Issues, comments and discussions are not Contributions.
 
 ## 2. Copyright license
@@ -26,7 +26,7 @@ distribute Your Contributions and such derivative works.
 
 ## 3. Right to relicense
 
-The Owner may sublicense and relicense Your Contributions, alone or as part of Znymok, on any
+The Owner may sublicense and relicense Your Contributions, alone or as part of Znimok, on any
 terms the Owner chooses: the GNU General Public License version 3, other open source licenses, or
 proprietary and closed-source terms, for example a Mac App Store build. The Owner is not required
 to use or distribute any Contribution.

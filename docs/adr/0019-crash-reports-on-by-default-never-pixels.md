@@ -1,6 +1,6 @@
 # Crash reporting is on by default with a visible opt-out, and never includes screenshot content
 
-Znymok sends anonymous crash diagnostics (via Sentry) so the developer learns about failures users
+Znimok sends anonymous crash diagnostics (via Sentry) so the developer learns about failures users
 would never bother to report. The Friends Release audience in particular will not file reports
 for crashes they can work around. Reporting is **on by default** with a "Send crash reports" toggle
 in the Settings Window, and turning it off stops the reporter immediately.

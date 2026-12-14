@@ -4,7 +4,7 @@ status: superseded by ADR-0021
 
 # Direct DMG distribution as the primary channel, not the Mac App Store
 
-Znymok ships as a notarized DMG (built by `scripts/build-dmg.sh`, released via the `v*`-tag
+Znimok ships as a notarized DMG (built by `scripts/build-dmg.sh`, released via the `v*`-tag
 workflow) with **Sparkle 2** for in-app one-click update-and-relaunch. The beta to friends is
 gated by unique one-time download links served from `apps/web` on Vercel, which doubles as
 per-tester download tracking. The Mac App Store is *not* the primary channel and the app is

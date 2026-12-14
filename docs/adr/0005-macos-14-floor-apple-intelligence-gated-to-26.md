@@ -21,7 +21,7 @@ Related permission note: Layer 1's hotkey uses a **CGEventTap** (Quartz Event Se
 than Carbon `RegisterEventHotKey`, to stay pure-Swift and dependency-free. It first shipped as an
 `NSEvent` global monitor, but that API is observe-only — it cannot consume the key, so Cmd+Shift+1
 leaked through to whatever app was frontmost (e.g. Xcode also acted on it). A `.defaultTap`
-CGEventTap consumes the matched key so only Znymok reacts. Session-wide key capture still requires
+CGEventTap consumes the matched key so only Znimok reacts. Session-wide key capture still requires
 the **Accessibility** permission, so the MVP asks for two TCC permissions (Screen Recording for
 capture + Accessibility for the hotkey) instead of one. Accepted because the mechanism is isolated
 behind the `Shortcuts/Live` seam (ADR 0004) — indeed the NSEvent→CGEventTap swap touched only that

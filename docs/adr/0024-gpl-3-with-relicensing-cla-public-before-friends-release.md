@@ -2,7 +2,7 @@
 
 The repo is public under **GPL-3.0**, and every pull request needs a signed **CLA**
 (`.github/CLA.md`, via CLA Assistant) that lets the owner relicense Contributions on any terms. It
-goes public **before the Friends Release**, because `znymok.app/download` and the Sparkle updates
+goes public **before the Friends Release**, because `znimok.app/download` and the Sparkle updates
 both point at GitHub Releases, and assets there are only reachable without a login on a public repo.
 Decided in "Re-estimate the route to submission" (#127), carried out in #132.
 

@@ -1,4 +1,4 @@
-# Rebuild Znymok in vertical feature layers with a core/shell split
+# Rebuild Znimok in vertical feature layers with a core/shell split
 
 The first agent-built version of the macOS app didn't work, grew unwieldy, and became
 untrusted because autonomous agents implemented many features at once. We are rebuilding

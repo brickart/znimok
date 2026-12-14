@@ -22,9 +22,9 @@ S = lambda name: f"{{{SPARKLE_NS}}}{name}"  # noqa: E731
 SKELETON = f"""<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="{SPARKLE_NS}">
   <channel>
-    <title>Znymok</title>
-    <link>https://znymok.app/appcast.xml</link>
-    <description>Most recent updates to Znymok.</description>
+    <title>Znimok</title>
+    <link>https://znimok.app/appcast.xml</link>
+    <description>Most recent updates to Znimok.</description>
     <language>en</language>
   </channel>
 </rss>

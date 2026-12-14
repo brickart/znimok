@@ -15,11 +15,11 @@ id makes the icon reappear: it's a cache, not a code bug.
 Root cause: macOS aggressively caches the dimensions, visibility, and menu-bar position of
 third-party status items **keyed by bundle id**. That state lives in `Group Containers` and is
 held in RAM by the `cfprefsd` daemon. Because we deliberately keep a stable bundle id
-`com.znymok.app` across rebuilds (ADR 0003), a corrupted layout entry sticks to us across every
+`com.znimok.app` across rebuilds (ADR 0003), a corrupted layout entry sticks to us across every
 build until the cache is purged.
 
 The usual remedies **do not work** for this and will waste your time:
-- `defaults delete com.znymok.app` — no effect
+- `defaults delete com.znimok.app` — no effect
 - deleting Xcode `DerivedData` — no effect
 - `killall ControlCenter` alone — no effect (cfprefsd restores the broken state from RAM)
 

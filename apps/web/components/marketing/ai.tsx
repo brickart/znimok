@@ -50,7 +50,7 @@ export function Ai() {
           <div className="rounded-[8px_22px_8px_22px] border-2 border-ink bg-card p-8 shadow-[6px_6px_0_rgba(27,26,23,.15)]">
             <h3 className="text-2xl font-bold">Describe for your LLM</h3>
             <p className="mb-[22px] mt-[10px] text-[15.5px] leading-[1.6] text-body">
-              Screenshots are token-expensive and leak everything. Znymok describes what&apos;s on
+              Screenshots are token-expensive and leak everything. Znimok describes what&apos;s on
               screen — locally — so you paste <strong>clean text context</strong> into Claude,
               ChatGPT or Cursor instead of a 4&nbsp;MB PNG.
             </p>

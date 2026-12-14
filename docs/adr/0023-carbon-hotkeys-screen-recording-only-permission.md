@@ -4,7 +4,7 @@ Supersedes the hotkey note in ADR 0005. The rest of 0005 (the macOS 14 floor, Ap
 gated to macOS 26) still stands.
 
 The Screenshot Shortcuts are registered with Carbon `RegisterEventHotKey` instead of a `.defaultTap`
-CGEventTap. Znymok asks for **one** permission, Screen Recording. The Accessibility permission goes.
+CGEventTap. Znimok asks for **one** permission, Screen Recording. The Accessibility permission goes.
 
 Why: ADR 0005 chose the CGEventTap because an `NSEvent` global monitor can't consume the key, and it
 accepted Accessibility as the price. The Mac App Store build (ADR 0021) is sandboxed, and a second

@@ -1,4 +1,4 @@
-# Znymok
+# Znimok
 
 An indie macOS capture app for preparing screenshots to share, with a companion website. The macOS
 app is released as a notarized DMG on GitHub Releases and updates through Sparkle. Product
@@ -28,8 +28,8 @@ pnpm workspaces + Turborepo: `pnpm dev:web`, `pnpm build`, `pnpm lint`, `pnpm te
 
 - Swift 5 / SwiftUI, macOS 14+ deployment target, built against the latest SDK. Apple
   Intelligence features are gated to macOS 26+ via `if #available` (ADR 0005).
-- App target **Znymok** (scheme `Znymok`); unit-test target **ZnymokTests** (`znymokTests/`)
-- Bundle ID `com.znymok.app`
+- App target **Znimok** (scheme `Znimok`); unit-test target **ZnimokTests** (`znimokTests/`)
+- Bundle ID `com.znimok.app`
 - Runs as a menu bar utility (`LSUIElement`; `.accessory` at rest, Dock icon only while a window
   is open). The menu-bar icon is an AppKit `NSStatusItem`, not SwiftUI `MenuBarExtra`. If it
   vanishes after a build, the macOS bundle-id icon cache is the cause: see ADR 0006 for the reset protocol.

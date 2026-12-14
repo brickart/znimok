@@ -14,7 +14,7 @@
 set -euo pipefail
 
 VERSION="${1:-$(git describe --tags --abbrev=0)}"
-SCHEME="Znymok"
+SCHEME="Znimok"
 ARCHIVE_PATH="apps/macos/.build/${SCHEME}.xcarchive"
 EXPORT_PATH="apps/macos/.build/export"
 DMG_NAME="${SCHEME}-${VERSION}.dmg"
@@ -22,7 +22,7 @@ DMG_NAME="${SCHEME}-${VERSION}.dmg"
 echo "→ Building ${SCHEME} ${VERSION}"
 
 xcodebuild archive \
-  -project "apps/macos/znymok.xcodeproj" \
+  -project "apps/macos/znimok.xcodeproj" \
   -scheme "${SCHEME}" \
   -configuration Release \
   -archivePath "${ARCHIVE_PATH}" \

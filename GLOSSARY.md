@@ -202,7 +202,7 @@ The **Onboarding** check where pressing each chosen **Screenshot Shortcut** ligh
 _Avoid_: Piano test, shortcut demo
 
 **Shortcut Recorder**:
-The Settings control that records the next key combination as a **Screenshot Shortcut**. The Settings window losing focus (⌘Tab, a click in another app) cancels a recording, like Escape or a click away, and keeps the previous shortcut. While the bound shortcut is a combo macOS also uses (e.g. ⌘⇧4), Settings shows a warning and a link to Keyboard Settings; the warning persists while that combo is bound, across reopening Settings and relaunch, and goes away on Reset or a non-reserved combo.
+The Settings control that records the next key combination as a **Screenshot Shortcut**. The Settings window losing focus (⌘Tab, a click in another app) cancels a recording, like Escape or a click away, and keeps the previous shortcut. While it is recording the global hotkey is off, so pressing the current **Screenshot Shortcut** is recorded instead of starting a capture; the hotkey is back on, bound to the current combo, as soon as the recording commits or cancels. While the bound shortcut is a combo macOS also uses (e.g. ⌘⇧4), Settings shows a warning and a link to Keyboard Settings; the warning persists while that combo is bound, across reopening Settings and relaunch, and goes away on Reset or a non-reserved combo.
 _Avoid_: Keycode entry
 
 ## Releases & Distribution

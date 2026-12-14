@@ -160,7 +160,8 @@ final class SettingsViewModel: ObservableObject {
     }
 
     /// Feed one input to the recorder and apply its output: publish the new state, install or remove
-    /// the local monitor, and apply any committed shortcut (after the monitor is gone). Returns whether
+    /// the local monitor, apply any committed shortcut (after the monitor is gone), and tell the owner
+    /// whether a recording is in progress, which turns the global hotkey off or on. Returns whether
     /// the triggering event is swallowed.
     @discardableResult
     private func send(_ input: ShortcutRecorder.Input) -> Bool {
@@ -170,6 +171,8 @@ final class SettingsViewModel: ObservableObject {
         recordingHint = recorder.hint
         if recorder.isRecording { installRecordingMonitor() } else { removeRecordingMonitor() }
         if let shortcut = output.commit { apply(shortcut) }
+        // After the commit, so the hotkey comes back on already bound to the new combo.
+        screenshotShortcut.setRecording(recorder.isRecording)
         return output.swallowed
     }
 

@@ -21,8 +21,10 @@ final class SettingsViewModel: ObservableObject {
     /// (`.needsModifier`) — e.g. "Add ⌘, ⌃, or ⌥". `nil` when there's nothing to hint.
     @Published private(set) var recordingHint: String?
 
-    /// Non-blocking warning shown after committing a combo macOS also uses (`.reserved`). `nil` when
-    /// the current shortcut isn't a known macOS one. Paired with the Keyboard Settings deep link.
+    /// Non-blocking warning shown while the current Screenshot Shortcut is a combo macOS also uses
+    /// (`.reserved`). Derived from the owner's current value (`ShortcutRecorder.warning(for:)`), never
+    /// stored, so it is there on open and after relaunch too. `nil` when the shortcut isn't a known
+    /// macOS one. Paired with the Keyboard Settings deep link.
     @Published private(set) var reservedWarning: String?
 
     /// Whether crash reports are currently being sent to Sentry. Default ON; persisted across launches.
@@ -74,6 +76,7 @@ final class SettingsViewModel: ObservableObject {
         self.cleanStyleEnabled = cleanStyle.isOn
         self.screenshotShortcut = screenshotShortcut
         self.shortcutGlyphs = screenshotShortcut.shortcut.glyphs
+        self.reservedWarning = ShortcutRecorder.warning(for: screenshotShortcut.shortcut)
         self.appName = version.appName
         self.versionText = version.versionText
         self.copyright = version.copyright
@@ -165,17 +168,17 @@ final class SettingsViewModel: ObservableObject {
         recorder = output.next
         isRecording = recorder.isRecording
         recordingHint = recorder.hint
-        reservedWarning = recorder.warning
         if recorder.isRecording { installRecordingMonitor() } else { removeRecordingMonitor() }
         if let shortcut = output.commit { apply(shortcut) }
         return output.swallowed
     }
 
     /// Make `shortcut` the current one: hand it to the owner (which persists it and passes it on to
-    /// the global hotkey) and update the display.
+    /// the global hotkey) and update the display, re-deriving the warning from the owner's value.
     private func apply(_ shortcut: Shortcut) {
         screenshotShortcut.set(shortcut)
-        shortcutGlyphs = shortcut.glyphs
+        shortcutGlyphs = screenshotShortcut.shortcut.glyphs
+        reservedWarning = ShortcutRecorder.warning(for: screenshotShortcut.shortcut)
     }
 
     /// Install the local key/mouse monitor if it isn't already. A *local* monitor needs no

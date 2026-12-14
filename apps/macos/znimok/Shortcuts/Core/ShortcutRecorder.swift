@@ -12,22 +12,20 @@ import Foundation
 /// - Escape (key code `0x35`, with any modifiers) cancels.
 /// - Any mouse down while recording cancels and is swallowed, so it only cancels.
 /// - A press without a qualifying modifier keeps recording and shows the hint.
-/// - A valid combo commits. A reserved combo also commits, with the warning (ADR 0018).
+/// - A valid combo commits. A reserved combo also commits (ADR 0018); the warning is not stored here.
 /// - Reset stops any recording and commits ⌘⇧1 (`Shortcut.captureDefault`).
 /// - Closing the Settings window cancels.
 /// - The Settings window losing focus (⌘Tab, a click in another app) cancels, like a click away.
 ///
-/// Cancelling keeps the previous shortcut and clears the hint. The warning belongs to the committed
-/// shortcut, so it survives a cancel and is replaced on the next commit.
+/// Cancelling keeps the previous shortcut and clears the hint. The reserved-combo warning is a fact
+/// about the bound shortcut, not about this flow: `warning(for:)` derives it from whatever shortcut is
+/// current, so it shows after a commit, after reopening Settings and after relaunch alike.
 struct ShortcutRecorder: Equatable {
     /// True while the recorder is listening for the next key press.
     private(set) var isRecording = false
 
     /// Inline hint shown while recording after a press lacked a qualifying modifier, else `nil`.
     private(set) var hint: String?
-
-    /// Non-blocking warning for a committed combo macOS also uses (`.reserved`), else `nil`.
-    private(set) var warning: String?
 
     /// What happened, in the recorder's terms. The adapter maps raw events to these.
     enum Input: Equatable {
@@ -61,9 +59,13 @@ struct ShortcutRecorder: Equatable {
     /// The hint shown while recording when the press lacked ⌘, ⌃ or ⌥.
     static let needsModifierHint = "Add ⌘, ⌃, or ⌥"
 
-    /// The warning shown after committing `shortcut`, which macOS uses for `name`.
-    static func reservedWarning(for shortcut: Shortcut, name: String) -> String {
-        "\(shortcut.glyphs) is also used by \(name)."
+    /// Non-blocking warning for a bound `shortcut` macOS also uses (`.reserved`), else `nil`. Derived
+    /// from the shortcut every time, never stored, so it lasts exactly as long as the combo is bound.
+    static func warning(for shortcut: Shortcut) -> String? {
+        guard case .reserved(let name) = ShortcutValidation.validate(keyCode: shortcut.keyCode,
+                                                                    modifiers: shortcut.modifiers)
+        else { return nil }
+        return "\(shortcut.glyphs) is also used by \(name)."
     }
 
     /// Apply one input and return the next state, any shortcut to commit, and whether to swallow.
@@ -95,15 +97,12 @@ struct ShortcutRecorder: Equatable {
             case .needsModifier:
                 next.hint = Self.needsModifierHint
                 return Output(next: next, commit: nil, swallowed: true)
-            case .valid:
-                return next.committing(shortcut, warning: nil, swallowed: true)
-            case .reserved(let name):
-                let warning = Self.reservedWarning(for: shortcut, name: name)
-                return next.committing(shortcut, warning: warning, swallowed: true)
+            case .valid, .reserved:
+                return next.committing(shortcut, swallowed: true)
             }
 
         case .reset:
-            return next.committing(.captureDefault, warning: nil, swallowed: false)
+            return next.committing(.captureDefault, swallowed: false)
 
         case .windowClosed, .focusLost:
             next.stop()
@@ -116,15 +115,14 @@ struct ShortcutRecorder: Equatable {
         Output(next: self, commit: nil, swallowed: false)
     }
 
-    /// Stop recording and commit `shortcut`, replacing the warning.
-    private func committing(_ shortcut: Shortcut, warning: String?, swallowed: Bool) -> Output {
+    /// Stop recording and commit `shortcut`.
+    private func committing(_ shortcut: Shortcut, swallowed: Bool) -> Output {
         var next = self
         next.stop()
-        next.warning = warning
         return Output(next: next, commit: shortcut, swallowed: swallowed)
     }
 
-    /// Leave recording mode, keeping the warning of the shortcut in effect.
+    /// Leave recording mode.
     private mutating func stop() {
         isRecording = false
         hint = nil

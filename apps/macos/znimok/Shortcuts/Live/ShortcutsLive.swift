@@ -95,7 +95,7 @@ final class ShortcutsLive: ShortcutMonitor {
         guard type == .keyDown else { return Unmanaged.passUnretained(event) }
 
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        guard shortcut.matches(keyCode: keyCode, modifiers: ShortcutModifiers(event.flags)) else {
+        guard shortcut.matches(keyCode: keyCode, modifiers: ShortcutModifiers(rawFlags: event.flags.rawValue)) else {
             return Unmanaged.passUnretained(event)   // not our hotkey — let the focused app have it
         }
 
@@ -103,19 +103,5 @@ final class ShortcutsLive: ShortcutMonitor {
         let trigger = onTrigger
         DispatchQueue.main.async { trigger?() }
         return nil
-    }
-}
-
-private extension ShortcutModifiers {
-    /// Map Quartz's event flags to the pure `Core` set, keeping only the four modifiers a shortcut
-    /// can use so incidental flags (Caps Lock, Fn, numeric pad) never break an exact match. Lives in
-    /// `Live/` because it touches `CGEventFlags` — `Core` stays AppKit/CoreGraphics-free (ADR 0004).
-    init(_ flags: CGEventFlags) {
-        var result: ShortcutModifiers = []
-        if flags.contains(.maskCommand) { result.insert(.command) }
-        if flags.contains(.maskShift) { result.insert(.shift) }
-        if flags.contains(.maskAlternate) { result.insert(.option) }
-        if flags.contains(.maskControl) { result.insert(.control) }
-        self = result
     }
 }

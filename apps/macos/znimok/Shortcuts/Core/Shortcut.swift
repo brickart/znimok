@@ -2,7 +2,7 @@ import Foundation
 
 /// A modifier key that can be part of a global shortcut. A pure mirror of the system's event
 /// modifier flags so the matcher stays free of any event framework (ADR 0004) and is unit-testable
-/// without launching the app. `ShortcutsLive` maps real `CGEventFlags` into this at the seam.
+/// without launching the app. Both event seams map their raw flags in through `init(rawFlags:)`.
 struct ShortcutModifiers: OptionSet, Equatable, Codable {
     let rawValue: Int
 
@@ -10,6 +10,26 @@ struct ShortcutModifiers: OptionSet, Equatable, Codable {
     static let shift = ShortcutModifiers(rawValue: 1 << 1)
     static let option = ShortcutModifiers(rawValue: 1 << 2)
     static let control = ShortcutModifiers(rawValue: 1 << 3)
+}
+
+extension ShortcutModifiers {
+    /// The one conversion from the system's raw modifier flags. `NSEvent.ModifierFlags` (the Shortcut
+    /// Recorder's local monitor) and `CGEventFlags` (the `ShortcutsLive` event tap) share the same
+    /// device-independent bits for ⌘⇧⌥⌃, so both seams pass their `rawValue` here and `Core` stays free
+    /// of AppKit and CoreGraphics (ADR 0004). Only those four bits are read: Caps Lock (`1 << 16`),
+    /// the numeric-pad flag (`1 << 21`), Fn (`1 << 23`) and the device-dependent low bits are dropped,
+    /// so they never reach a recorded combo or break an exact hotkey match.
+    init(rawFlags: UInt64) {
+        let bits: [(flag: UInt64, modifier: ShortcutModifiers)] = [
+            (1 << 20, .command),
+            (1 << 17, .shift),
+            (1 << 19, .option),
+            (1 << 18, .control),
+        ]
+        var result: ShortcutModifiers = []
+        for (flag, modifier) in bits where rawFlags & flag != 0 { result.insert(modifier) }
+        self = result
+    }
 }
 
 /// A global keyboard shortcut: a key plus the exact set of modifiers that must accompany it. Pure

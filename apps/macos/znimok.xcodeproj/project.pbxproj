@@ -99,6 +99,10 @@
 		000000000000000000000841 /* ShortcutValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000840 /* ShortcutValidation.swift */; };
 		000000000000000000000842 /* ShortcutValidation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000840 /* ShortcutValidation.swift */; };
 		000000000000000000000844 /* ShortcutValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000843 /* ShortcutValidationTests.swift */; };
+		000000000000000000000B01 /* ShortcutRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000B00 /* ShortcutRecorder.swift */; };
+		000000000000000000000B02 /* ShortcutRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000B00 /* ShortcutRecorder.swift */; };
+		000000000000000000000B04 /* ShortcutRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000B03 /* ShortcutRecorderTests.swift */; };
+		000000000000000000000B06 /* ShortcutModifiersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000B05 /* ShortcutModifiersTests.swift */; };
 		000000000000000000000845 /* ShortcutStoreLive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000817 /* ShortcutStoreLive.swift */; };
 		000000000000000000000846 /* ShortcutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000816 /* ShortcutStore.swift */; };
 		000000000000000000000902 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000000000901 /* Sentry */; };
@@ -220,6 +224,9 @@
 		000000000000000000000819 /* ShortcutDisplayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutDisplayTests.swift; sourceTree = "<group>"; };
 		000000000000000000000840 /* ShortcutValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidation.swift; sourceTree = "<group>"; };
 		000000000000000000000843 /* ShortcutValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutValidationTests.swift; sourceTree = "<group>"; };
+		000000000000000000000B00 /* ShortcutRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorder.swift; sourceTree = "<group>"; };
+		000000000000000000000B03 /* ShortcutRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutRecorderTests.swift; sourceTree = "<group>"; };
+		000000000000000000000B05 /* ShortcutModifiersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutModifiersTests.swift; sourceTree = "<group>"; };
 		000000000000000000000910 /* CrashReportingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingService.swift; sourceTree = "<group>"; };
 		000000000000000000000911 /* CrashReportingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingStore.swift; sourceTree = "<group>"; };
 		000000000000000000000912 /* CrashReportingLive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CrashReportingLive.swift; sourceTree = "<group>"; };
@@ -325,6 +332,8 @@
 				000000000000000000000818 /* AppVersionTests.swift */,
 				000000000000000000000819 /* ShortcutDisplayTests.swift */,
 				000000000000000000000843 /* ShortcutValidationTests.swift */,
+				000000000000000000000B03 /* ShortcutRecorderTests.swift */,
+				000000000000000000000B05 /* ShortcutModifiersTests.swift */,
 				000000000000000000000913 /* CrashReportingTests.swift */,
 				000000000000000000000933 /* BugReportTests.swift */,
 				000000000000000000000953 /* UpdateActivationTests.swift */,
@@ -381,6 +390,7 @@
 			children = (
 				000000000000000000000410 /* Shortcut.swift */,
 				000000000000000000000840 /* ShortcutValidation.swift */,
+				000000000000000000000B00 /* ShortcutRecorder.swift */,
 				000000000000000000000815 /* ShortcutDisplay.swift */,
 				000000000000000000000816 /* ShortcutStore.swift */,
 			);
@@ -723,6 +733,7 @@
 				000000000000000000000826 /* ShortcutStore.swift in Sources */,
 				000000000000000000000827 /* ShortcutStoreLive.swift in Sources */,
 				000000000000000000000841 /* ShortcutValidation.swift in Sources */,
+				000000000000000000000B01 /* ShortcutRecorder.swift in Sources */,
 				000000000000000000000920 /* CrashReportingService.swift in Sources */,
 				000000000000000000000921 /* CrashReportingStore.swift in Sources */,
 				0000000000000000000009A1 /* CleanStyleStore.swift in Sources */,
@@ -790,6 +801,9 @@
 				000000000000000000000833 /* ShortcutDisplayTests.swift in Sources */,
 				000000000000000000000842 /* ShortcutValidation.swift in Sources */,
 				000000000000000000000844 /* ShortcutValidationTests.swift in Sources */,
+				000000000000000000000B02 /* ShortcutRecorder.swift in Sources */,
+				000000000000000000000B04 /* ShortcutRecorderTests.swift in Sources */,
+				000000000000000000000B06 /* ShortcutModifiersTests.swift in Sources */,
 				000000000000000000000845 /* ShortcutStoreLive.swift in Sources */,
 				000000000000000000000846 /* ShortcutStore.swift in Sources */,
 				000000000000000000000923 /* CrashReportingService.swift in Sources */,

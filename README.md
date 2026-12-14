@@ -42,3 +42,8 @@ pnpm workspaces + Turborepo: `pnpm dev:web`, `pnpm build`, `pnpm lint`, `pnpm te
 
 `packages/types` is TypeScript-only. The macOS app mirrors API shapes manually using Swift
 `Codable` structs. There is no shared contract layer yet.
+
+## License
+
+Znymok is licensed under [GPL-3.0](./LICENSE). Contributions require signing the
+[Contributor License Agreement](./.github/CLA.md); see [`CONTRIBUTING.md`](./CONTRIBUTING.md).

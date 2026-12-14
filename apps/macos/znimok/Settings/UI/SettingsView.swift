@@ -46,13 +46,10 @@ final class SettingsViewModel: ObservableObject {
     private let autoUpdate: AutoUpdateService
     private let cleanStyle: CleanStyleService
 
-    /// The shortcut currently in effect. Held so Reset and recording start from the right place; the
-    /// glyph string mirrors it for display.
-    private var currentShortcut: Shortcut
-
-    /// Reports a committed shortcut up to the composition root (the coordinator), which persists it and
-    /// live-restarts the hotkey. The UI never touches `Shortcuts` directly (PRD: coordinator mediates).
-    private let onShortcutChange: (Shortcut) -> Void
+    /// The one owner of the current Screenshot Shortcut. The view model keeps no copy: it reads the
+    /// combo from here and hands a committed one back; the owner persists it and the coordinator
+    /// rebinds the hotkey from the owner's `changes` (the UI never touches `Shortcuts` directly).
+    private let screenshotShortcut: ScreenshotShortcutService
 
     /// The **Shortcut Recorder** rules and state (`Shortcuts/Core`). This view model only adapts
     /// events into its inputs and mirrors its state into the published properties above.
@@ -66,9 +63,8 @@ final class SettingsViewModel: ObservableObject {
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
          cleanStyle: CleanStyleService,
-         shortcut: Shortcut,
-         version: AppVersionInfo,
-         onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
+         screenshotShortcut: ScreenshotShortcutService,
+         version: AppVersionInfo) {
         self.launchAtLogin = launchAtLogin
         self.crashReporting = crashReporting
         self.autoUpdate = autoUpdate
@@ -76,9 +72,8 @@ final class SettingsViewModel: ObservableObject {
         self.launchAtLoginEnabled = launchAtLogin.isEnabled
         self.crashReportingEnabled = crashReporting.isEnabled
         self.cleanStyleEnabled = cleanStyle.isOn
-        self.currentShortcut = shortcut
-        self.shortcutGlyphs = shortcut.glyphs
-        self.onShortcutChange = onShortcutChange
+        self.screenshotShortcut = screenshotShortcut
+        self.shortcutGlyphs = screenshotShortcut.shortcut.glyphs
         self.appName = version.appName
         self.versionText = version.versionText
         self.copyright = version.copyright
@@ -170,12 +165,11 @@ final class SettingsViewModel: ObservableObject {
         return output.swallowed
     }
 
-    /// Make `shortcut` the current one: update the display and report it up so the coordinator
-    /// persists and live-applies it.
+    /// Make `shortcut` the current one: hand it to the owner (which persists it and passes it on to
+    /// the global hotkey) and update the display.
     private func apply(_ shortcut: Shortcut) {
-        currentShortcut = shortcut
+        screenshotShortcut.set(shortcut)
         shortcutGlyphs = shortcut.glyphs
-        onShortcutChange(shortcut)
     }
 
     /// Install the local key/mouse monitor if it isn't already. A *local* monitor needs no

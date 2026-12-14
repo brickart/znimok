@@ -25,7 +25,7 @@ final class AppCoordinator {
     private let cleanStyle = CleanStyleLive()
 
     /// The one owner of the current **Screenshot Shortcut**: Settings reads and writes it, and the
-    /// global hotkey follows its `changes`. The coordinator keeps no copy of its own.
+    /// global hotkey follows its `hotkey` binding. The coordinator keeps no copy of its own.
     private let screenshotShortcut = ScreenshotShortcutPreference(store: ShortcutStoreLive())
 
     /// Keeps the global hotkey bound to the current Screenshot Shortcut for the app's lifetime.
@@ -40,10 +40,11 @@ final class AppCoordinator {
 
     /// Bind the global hotkey monitor to the Screenshot Shortcut: the first value (the stored combo,
     /// or the Cmd+Shift+1 default) arrives before `start()`, and every later change rebinds it live,
-    /// with no relaunch.
+    /// with no relaunch. While the **Shortcut Recorder** is recording the hotkey is suspended, and it
+    /// comes back on, bound to the current combo, when the recording commits or cancels.
     init() {
-        shortcutSubscription = screenshotShortcut.changes
-            .sink { [weak self] shortcut in self?.shortcuts.update(to: shortcut) }
+        shortcutSubscription = screenshotShortcut.hotkey
+            .sink { [weak self] binding in self?.shortcuts.follow(binding) }
     }
 
     /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can

@@ -202,7 +202,7 @@ The **Onboarding** check where pressing each chosen **Screenshot Shortcut** ligh
 _Avoid_: Piano test, shortcut demo
 
 **Shortcut Recorder**:
-The Settings control that records the next key combination as a **Screenshot Shortcut**.
+The Settings control that records the next key combination as a **Screenshot Shortcut**. While it is recording the global hotkey is off, so pressing the current **Screenshot Shortcut** is recorded instead of starting a capture; the hotkey is back on, bound to the current combo, as soon as the recording commits or cancels.
 _Avoid_: Keycode entry
 
 ## Releases & Distribution

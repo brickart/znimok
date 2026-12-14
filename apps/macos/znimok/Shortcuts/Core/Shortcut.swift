@@ -66,6 +66,11 @@ protocol ShortcutMonitor: AnyObject {
     /// Rebind the live hotkey to a new combo with no relaunch — used when the Shortcut Recorder
     /// commits a change. Takes effect immediately for an already-started monitor.
     func update(to shortcut: Shortcut)
+    /// Turn the hotkey off without releasing the monitor, while the Shortcut Recorder listens. A
+    /// no-op for a monitor that never started.
+    func suspend()
+    /// Turn a suspended hotkey back on. A no-op for a monitor that never started.
+    func resume()
     /// Stop watching and release the underlying monitor.
     func stop()
 }

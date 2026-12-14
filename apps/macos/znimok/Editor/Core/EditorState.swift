@@ -98,12 +98,16 @@ struct EditorState {
 
     /// Switch the active tool (header click or shortcut). Selecting a tool never clears the current
     /// selection, so you can pick Select and immediately keep working with what's already chosen.
-    /// **Crop** is the one tool that does not stay active after use (ADR 0010): switching *away* from it commits the
-    /// in-progress frame, and switching *into* it re-opens the frame from the committed crop.
+    /// **Crop** is the exception on both counts (ADR 0010). It is the one tool that does not stay
+    /// active after use: switching *away* from it commits the in-progress frame, and switching *into*
+    /// it re-opens the frame from the committed crop. And entering it clears the selection, because
+    /// the canvas draws the Crop frame instead of the selection outline, and what is not shown cannot
+    /// be acted on (Delete, Escape). Leaving Crop does not restore the earlier selection.
     mutating func selectTool(_ newTool: Tool) {
         if tool == .crop, newTool != .crop { commitCrop() }
         tool = newTool
         if newTool == .crop {
+            selection = nil
             cropDraft = cropRect ?? fullImageBounds
         } else {
             cropDraft = nil

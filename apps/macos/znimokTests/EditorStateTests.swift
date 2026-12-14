@@ -1437,9 +1437,7 @@ final class EditorStateTests: XCTestCase {
     // MARK: - Entering Crop clears the selection (#101)
 
     func testChoosingCropClearsTheSelection() {
-        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
-        editor.selectTool(.arrow)
-        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
+        var editor = editorWithSelectedArrow()
         XCTAssertNotNil(editor.selection)
 
         editor.selectTool(.crop)
@@ -1449,9 +1447,7 @@ final class EditorStateTests: XCTestCase {
     }
 
     func testDeleteWhileCroppingRemovesNothingAndPushesNoHistory() {
-        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
-        editor.selectTool(.arrow)
-        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
+        var editor = editorWithSelectedArrow()
         editor.selectTool(.crop)
 
         editor.deleteSelection()
@@ -1463,18 +1459,14 @@ final class EditorStateTests: XCTestCase {
     }
 
     func testEscapeWhileCroppingAnUntouchedFrameClosesOnTheFirstPress() {
-        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
-        editor.selectTool(.arrow)
-        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
+        var editor = editorWithSelectedArrow()
         editor.selectTool(.crop)
 
         XCTAssertEqual(editor.escape(), .nothingActive) // no hidden selection to clear first
     }
 
     func testLeavingCropDoesNotRestoreTheEarlierSelection() {
-        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
-        editor.selectTool(.arrow)
-        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
+        var editor = editorWithSelectedArrow()
         editor.selectTool(.crop)
 
         editor.selectTool(.select)
@@ -1483,9 +1475,7 @@ final class EditorStateTests: XCTestCase {
     }
 
     func testSwitchingBetweenNonCropToolsKeepsTheSelection() {
-        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
-        editor.selectTool(.arrow)
-        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
+        var editor = editorWithSelectedArrow()
         let arrow = editor.selection
         XCTAssertNotNil(arrow)
 
@@ -1495,12 +1485,35 @@ final class EditorStateTests: XCTestCase {
         }
     }
 
+    func testChoosingCropWhileEditingTextCommitsTheLabel() {
+        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
+        editor.selectTool(.text)
+        editor.pointerDown(at: CGPoint(x: 40, y: 50))
+        editor.updateEditingText("Note", box: CGRect(x: 40, y: 50, width: 80, height: 30))
+
+        editor.selectTool(.crop) // the header button; the C key is suppressed while typing
+
+        XCTAssertFalse(editor.isEditingText)
+        XCTAssertNil(editor.selection)
+        XCTAssertEqual(textString(of: editor.annotations.first), "Note") // kept, not discarded
+        editor.undo()                                                    // and in Edit History
+        XCTAssertTrue(editor.annotations.isEmpty)
+    }
+
     // MARK: - Helpers
 
     /// A fresh editor over a 1000×800 capture with the Crop tool active (its frame opened at full).
     private func croppingEditor(image: CGSize = CGSize(width: 1000, height: 800)) -> EditorState {
         var editor = EditorState(imageSize: image)
         editor.selectTool(.crop)
+        return editor
+    }
+
+    /// A fresh editor over a 1000×800 capture with the Arrow tool active and one drawn arrow selected.
+    private func editorWithSelectedArrow() -> EditorState {
+        var editor = EditorState(imageSize: CGSize(width: 1000, height: 800))
+        editor.selectTool(.arrow)
+        drawArrow(&editor, from: CGPoint(x: 10, y: 10), to: CGPoint(x: 200, y: 150))
         return editor
     }
 

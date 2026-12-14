@@ -102,11 +102,13 @@ struct EditorState {
     /// active after use: switching *away* from it commits the in-progress frame, and switching *into*
     /// it re-opens the frame from the committed crop. And entering it clears the selection, because
     /// the canvas draws the Crop frame instead of the selection outline, and what is not shown cannot
-    /// be acted on (Delete, Escape). Leaving Crop does not restore the earlier selection.
+    /// be acted on (Delete, Escape). A label being edited is committed first, so editing never
+    /// outlives its selection. Leaving Crop does not restore the earlier selection.
     mutating func selectTool(_ newTool: Tool) {
         if tool == .crop, newTool != .crop { commitCrop() }
         tool = newTool
         if newTool == .crop {
+            commitTextEditing()
             selection = nil
             cropDraft = cropRect ?? fullImageBounds
         } else {

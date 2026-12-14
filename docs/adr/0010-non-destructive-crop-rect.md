@@ -32,6 +32,10 @@ justify losing reversibility and the clean Core split.
   re-fits the viewport.
 - Edit History snapshots a small document value (`{annotations, cropRect}`) instead of a bare
   annotation array, so crop and annotation edits share one undo timeline.
-- Entering Crop clears the selection: the canvas draws the Crop frame instead of the selection
-  outline, and what is not shown cannot be acted on, so Delete and Escape never reach a hidden
-  annotation. Leaving Crop does not restore it.
+
+## Amendments
+
+- 2026-12-14, "Entering Crop clears the selection" (#101): entering Crop commits any label being
+  edited and clears the selection. The canvas draws the Crop frame instead of the selection outline,
+  and what is not shown cannot be acted on, so Delete and Escape never reach a hidden annotation.
+  Leaving Crop does not restore the selection.

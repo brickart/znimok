@@ -73,13 +73,13 @@ The editor's zoom: in, out, fit and 100%, where **100%** means one image pixel p
 _Avoid_: Minimap, zoom panel, 100% meaning view points
 
 **Crop**:
-The single, non-destructive framing rectangle over the full screenshot that bounds what the canvas shows and what is exported; nothing outside it is deleted.
+The single, non-destructive framing rectangle over the full screenshot that bounds what the canvas shows and what is exported; nothing outside it is deleted. The Crop tool does not stay active after use, and entering it clears the selection.
 _Avoid_: Destructive crop, pixel deletion, multiple crop rects
 
 ## Annotations
 
 **Tool**:
-A header mode for creating or manipulating annotations: Select, Arrow, Line, Rectangle, Ellipse, Text, Number Marker, Freehand, Redaction and Crop. A tool stays active after use until the user switches.
+A header mode for creating or manipulating annotations: Select, Arrow, Line, Rectangle, Ellipse, Text, Number Marker, Freehand, Redaction and Crop. A tool stays active after use until the user switches, and switching keeps the selection; Crop is the exception on both counts.
 _Avoid_: Brush, mode
 
 **Editable Annotation**:

@@ -49,8 +49,9 @@ final class SettingsViewModel: ObservableObject {
     private let cleanStyle: CleanStyleService
 
     /// The one owner of the current Screenshot Shortcut. The view model keeps no copy: it reads the
-    /// combo from here and hands a committed one back; the owner persists it and the coordinator
-    /// rebinds the hotkey from the owner's `changes` (the UI never touches `Shortcuts` directly).
+    /// combo from here and hands a committed one back; the owner persists it and the global hotkey
+    /// follows the owner's `hotkey` binding, wired by the coordinator (the UI never touches
+    /// `Shortcuts` directly).
     private let screenshotShortcut: ScreenshotShortcutService
 
     /// The **Shortcut Recorder** rules and state (`Shortcuts/Core`). This view model only adapts
@@ -75,8 +76,9 @@ final class SettingsViewModel: ObservableObject {
         self.crashReportingEnabled = crashReporting.isEnabled
         self.cleanStyleEnabled = cleanStyle.isOn
         self.screenshotShortcut = screenshotShortcut
-        self.shortcutGlyphs = screenshotShortcut.shortcut.glyphs
-        self.reservedWarning = ShortcutRecorder.warning(for: screenshotShortcut.shortcut)
+        let display = Self.display(of: screenshotShortcut.shortcut)
+        self.shortcutGlyphs = display.glyphs
+        self.reservedWarning = display.warning
         self.appName = version.appName
         self.versionText = version.versionText
         self.copyright = version.copyright
@@ -180,8 +182,12 @@ final class SettingsViewModel: ObservableObject {
     /// the global hotkey) and update the display, re-deriving the warning from the owner's value.
     private func apply(_ shortcut: Shortcut) {
         screenshotShortcut.set(shortcut)
-        shortcutGlyphs = screenshotShortcut.shortcut.glyphs
-        reservedWarning = ShortcutRecorder.warning(for: screenshotShortcut.shortcut)
+        (shortcutGlyphs, reservedWarning) = Self.display(of: screenshotShortcut.shortcut)
+    }
+
+    /// What the chip and the warning line show for the bound `shortcut`.
+    private static func display(of shortcut: Shortcut) -> (glyphs: String, warning: String?) {
+        (shortcut.glyphs, ShortcutRecorder.warning(for: shortcut))
     }
 
     /// Install the local key/mouse monitor if it isn't already. A *local* monitor needs no

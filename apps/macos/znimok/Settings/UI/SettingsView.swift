@@ -101,6 +101,12 @@ final class SettingsViewModel: ObservableObject {
         send(.windowClosed)
     }
 
+    /// Cancel any recording and keep the previous shortcut. Called when the Settings window resigns
+    /// key (⌘Tab, a click in another app's window), the same rule the Capture Overlay follows.
+    func focusLost() {
+        send(.focusLost)
+    }
+
     /// Return to the Cmd+Shift+1 default and apply it immediately. The shortcut can never be cleared,
     /// so Reset is the way back to a known-good combo.
     func resetToDefault() {

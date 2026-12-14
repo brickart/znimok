@@ -1,5 +1,8 @@
 # Znymok Individual Contributor License Agreement
 
+> This file is the source of truth for the CLA. The CLA Assistant (cla-assistant.io) gist must
+> match it word for word. Change both together.
+
 Thank you for contributing to Znymok. This agreement is adapted from the Apache Software
 Foundation Individual Contributor License Agreement (v2.2). It makes clear what rights you grant
 for your Contributions. You keep the copyright in your Contributions.
@@ -11,33 +14,33 @@ project (github.com/brickart/znymok).
 ## 1. Definitions
 
 "Contribution" means any original work of authorship, including changes or additions to existing
-work, that You intentionally submit to the Owner for inclusion in Znymok, for example through a
-pull request, issue, or comment that contains code, documentation, or other material.
+work, that You intentionally submit to the Owner for inclusion in Znymok through a pull request, or
+as a patch the Owner asks You for. Issues, comments and discussions are not Contributions.
 
 ## 2. Copyright license
 
-You grant the Owner, and recipients of software distributed by the Owner, a perpetual, worldwide,
-non-exclusive, no-charge, royalty-free, irrevocable license to reproduce, prepare derivative works
-of, publicly display, publicly perform, sublicense, and distribute Your Contributions and such
-derivative works.
+You grant the Owner and its successors and assigns, and recipients of software distributed by
+the Owner, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable license to
+reproduce, prepare derivative works of, publicly display, publicly perform, sublicense, and
+distribute Your Contributions and such derivative works.
 
 ## 3. Right to relicense
 
-The Owner may license Your Contributions, alone or as part of Znymok, under the GNU General
-Public License version 3 and under any other terms the Owner chooses, including proprietary or
-commercial terms such as Mac App Store distribution. The Owner is not required to use or
-distribute any Contribution.
+The Owner may sublicense and relicense Your Contributions, alone or as part of Znymok, on any
+terms the Owner chooses: the GNU General Public License version 3, other open source licenses, or
+proprietary and closed-source terms, for example a Mac App Store build. The Owner is not required
+to use or distribute any Contribution.
 
 ## 4. Patent license
 
-You grant the Owner, and recipients of software distributed by the Owner, a perpetual, worldwide,
-non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent
-license to make, have made, use, offer to sell, sell, import, and otherwise transfer the work,
-where the license applies only to patent claims licensable by You that are necessarily infringed
-by Your Contribution alone or by its combination with the work to which it was submitted. If any
-entity institutes patent litigation claiming that Your Contribution, or the work to which it was
-submitted, infringes a patent, the patent licenses granted to that entity under this agreement for
-that Contribution or work end on the date the litigation is filed.
+You grant the Owner and its successors and assigns, and recipients of software distributed by the
+Owner, a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as
+stated in this section) patent license to make, have made, use, offer to sell, sell, import, and
+otherwise transfer the work, where the license applies only to patent claims licensable by You that
+are necessarily infringed by Your Contribution alone or by its combination with the work to which
+it was submitted. If any entity institutes patent litigation claiming that Your Contribution, or
+the work to which it was submitted, infringes a patent, the patent licenses granted to that entity
+under this agreement for that Contribution or work end on the date the litigation is filed.
 
 ## 5. Your copyright
 

@@ -15,6 +15,7 @@ import Foundation
 /// - A valid combo commits. A reserved combo also commits, with the warning (ADR 0018).
 /// - Reset stops any recording and commits ⌘⇧1 (`Shortcut.captureDefault`).
 /// - Closing the Settings window cancels.
+/// - The Settings window losing focus (⌘Tab, a click in another app) cancels, like a click away.
 ///
 /// Cancelling keeps the previous shortcut and clears the hint. The warning belongs to the committed
 /// shortcut, so it survives a cancel and is replaced on the next commit.
@@ -40,6 +41,8 @@ struct ShortcutRecorder: Equatable {
         case reset
         /// The Settings window is closing.
         case windowClosed
+        /// The Settings window resigned key: ⌘Tab, or a click in another app's window.
+        case focusLost
     }
 
     /// The result of one input.
@@ -102,7 +105,7 @@ struct ShortcutRecorder: Equatable {
         case .reset:
             return next.committing(.captureDefault, warning: nil, swallowed: false)
 
-        case .windowClosed:
+        case .windowClosed, .focusLost:
             next.stop()
             return Output(next: next, commit: nil, swallowed: false)
         }

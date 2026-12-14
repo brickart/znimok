@@ -202,7 +202,7 @@ The **Onboarding** check where pressing each chosen **Screenshot Shortcut** ligh
 _Avoid_: Piano test, shortcut demo
 
 **Shortcut Recorder**:
-The Settings control that records the next key combination as a **Screenshot Shortcut**.
+The Settings control that records the next key combination as a **Screenshot Shortcut**. The Settings window losing focus (⌘Tab, a click in another app) cancels a recording, like Escape or a click away, and keeps the previous shortcut.
 _Avoid_: Keycode entry
 
 ## Releases & Distribution

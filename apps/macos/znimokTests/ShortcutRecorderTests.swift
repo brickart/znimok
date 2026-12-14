@@ -1,7 +1,7 @@
 import XCTest
 
 /// Unit tests for the pure **Shortcut Recorder** state machine (`Shortcuts/Core`, ADR 0004): an input
-/// (chip clicked, key down, click elsewhere, Reset, window closed) in; the next state, an optional
+/// (chip clicked, key down, click elsewhere, Reset, window closed, focus lost) in; the next state, an optional
 /// shortcut to commit, and whether the event is swallowed out. No `NSEvent`, no Settings window.
 final class ShortcutRecorderTests: XCTestCase {
 
@@ -23,7 +23,7 @@ final class ShortcutRecorderTests: XCTestCase {
         XCTAssertNil(output.commit)
     }
 
-    // MARK: Cancel — Escape, click elsewhere, window closed
+    // MARK: Cancel — Escape, click elsewhere, window closed, focus lost
 
     func testEscapeCancelsAndIsSwallowed() {
         let output = recording.handle(.keyDown(keyCode: 0x35, modifiers: []))
@@ -69,6 +69,26 @@ final class ShortcutRecorderTests: XCTestCase {
         let output = recording.handle(.windowClosed)
         XCTAssertFalse(output.next.isRecording)
         XCTAssertNil(output.commit)
+    }
+
+    func testLosingFocusWhileRecordingCancels() {
+        // ⌘Tab or a click in another app's window: the chip must not stay on "Press a shortcut…".
+        let hinted = recording.handle(.keyDown(keyCode: 0x12, modifiers: [])).next
+        let output = hinted.handle(.focusLost)
+        XCTAssertFalse(output.next.isRecording)
+        XCTAssertNil(output.next.hint)
+        XCTAssertNil(output.commit)
+        XCTAssertFalse(output.swallowed)
+    }
+
+    func testLosingFocusWhileIdleIsANoOp() {
+        // Idle after committing reserved ⌘⇧3: the warning belongs to that shortcut and stays.
+        let warned = recording.handle(.keyDown(keyCode: 0x14, modifiers: [.command, .shift])).next
+        XCTAssertNotNil(warned.warning)
+        let output = warned.handle(.focusLost)
+        XCTAssertEqual(output.next, warned)
+        XCTAssertNil(output.commit)
+        XCTAssertFalse(output.swallowed)
     }
 
     // MARK: Key down — the ShortcutValidation verdict

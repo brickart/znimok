@@ -7,20 +7,20 @@ describe("pickDmgUrl", () => {
     const release = {
       assets: [
         {
-          name: "Znymok-v0.1.0.dmg.sha256",
+          name: "Znimok-v0.1.0.dmg.sha256",
           browser_download_url:
-            "https://github.com/brickart/znymok/releases/download/v0.1.0/Znymok-v0.1.0.dmg.sha256",
+            "https://github.com/brickart/znimok/releases/download/v0.1.0/Znimok-v0.1.0.dmg.sha256",
         },
         {
-          name: "Znymok-v0.1.0.dmg",
+          name: "Znimok-v0.1.0.dmg",
           browser_download_url:
-            "https://github.com/brickart/znymok/releases/download/v0.1.0/Znymok-v0.1.0.dmg",
+            "https://github.com/brickart/znimok/releases/download/v0.1.0/Znimok-v0.1.0.dmg",
         },
       ],
     };
 
     expect(pickDmgUrl(release)).toBe(
-      "https://github.com/brickart/znymok/releases/download/v0.1.0/Znymok-v0.1.0.dmg",
+      "https://github.com/brickart/znimok/releases/download/v0.1.0/Znimok-v0.1.0.dmg",
     );
   });
 
@@ -32,6 +32,6 @@ describe("pickDmgUrl", () => {
     expect(pickDmgUrl(null)).toBeNull();
     expect(pickDmgUrl({})).toBeNull();
     expect(pickDmgUrl({ assets: "nope" })).toBeNull();
-    expect(pickDmgUrl({ assets: [{ name: "Znymok.dmg" }] })).toBeNull();
+    expect(pickDmgUrl({ assets: [{ name: "Znimok.dmg" }] })).toBeNull();
   });
 });

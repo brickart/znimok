@@ -1,4 +1,4 @@
-# Vision: Znymok
+# Vision: Znimok
 
 Rewritten 2026-11-19 for the Mac App Store launch. Built on "North star and positioning for the MAS
 launch" (#110). Sequencing is in `roadmap.md`, parked ideas in `feature-ideas.md`.
@@ -9,7 +9,7 @@ launch" (#110). Sequencing is in `roadmap.md`, parked ideas in `feature-ideas.md
 >
 > Nothing leaves your Mac.
 
-Znymok is a small native macOS menu bar utility for **Share Preparation**: capturing part of the
+Znimok is a small native macOS menu bar utility for **Share Preparation**: capturing part of the
 screen, explaining what matters, hiding what's private, and pasting the result into a chat, ticket,
 doc or AI tool. It should feel like a system utility, not an image editor, a design tool or an AI
 chat app.
@@ -20,7 +20,7 @@ The bold, simple annotation app the incumbents are leaving behind: Skitch is aba
 collapsing, and Snagit's Mac App Store build loses support at the end of 2026. Their users want to
 point at something, write a few words and send it, quickly.
 
-Znymok goes **deep, not broad**. It does Share Preparation better than anyone instead of covering
+Znimok goes **deep, not broad**. It does Share Preparation better than anyone instead of covering
 every capture type. Video recording, scrolling capture, cloud sharing and a screenshot library are
 deliberately not part of it (`feature-ideas.md`).
 
@@ -34,14 +34,14 @@ audience sees. **Clean Style** turns it off for customer-facing work.
 ## Privacy
 
 Screenshots of real work contain API keys, tokens, emails, account IDs, customer data and internal
-dashboards. Znymok helps hide them before anything is shared:
+dashboards. Znimok helps hide them before anything is shared:
 
 - **Manual Redaction**: drag over anything to pixelate or blur it.
 - **Secret Detection**: on-device recognition that proposes redactions over keys, tokens, emails and
   similar, which the user keeps or removes. Free, because it's in the promise.
 - **Custom Secret Rules** (Pro): a company's own token formats on top of the built-in rules.
 
-AI in Znymok serves privacy. It isn't the headline. Nothing is uploaded, ever.
+AI in Znimok serves privacy. It isn't the headline. Nothing is uploaded, ever.
 
 ## Who it's for
 

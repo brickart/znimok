@@ -31,8 +31,8 @@ def items(root):
 DEFAULTS = dict(
     version="42",
     short_version="0.1.0",
-    url="https://github.com/brickart/znymok/releases/download/v0.1.0/Znymok-v0.1.0.dmg",
-    release_notes="https://github.com/brickart/znymok/releases/tag/v0.1.0",
+    url="https://github.com/brickart/znimok/releases/download/v0.1.0/Znimok-v0.1.0.dmg",
+    release_notes="https://github.com/brickart/znimok/releases/tag/v0.1.0",
     ed_signature="PzQgbUiwuXS+CrfO5IAgXQaiGmkTpjettxMi9uUzPIqz==",
     length="1234567",
     min_system_version="14.0",
@@ -64,7 +64,7 @@ class AppendAppcastItemTest(unittest.TestCase):
     def test_newer_item_inserted_before_existing(self):
         run(self.feed, **DEFAULTS)
         newer = dict(DEFAULTS, version="43", short_version="0.2.0",
-                     url="https://example/Znymok-v0.2.0.dmg",
+                     url="https://example/Znimok-v0.2.0.dmg",
                      release_notes="https://example/tag/v0.2.0")
         root = run(self.feed, **newer)
         item_list = items(root)
@@ -83,7 +83,7 @@ class AppendAppcastItemTest(unittest.TestCase):
         run(self.feed, **DEFAULTS)
         root = run(self.feed, **dict(DEFAULTS, version="43"))
         channel = root.find("channel")
-        self.assertEqual(channel.findtext("title"), "Znymok")
+        self.assertEqual(channel.findtext("title"), "Znimok")
         self.assertEqual(channel.findtext("language"), "en")
 
 

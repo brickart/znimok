@@ -28,7 +28,7 @@ export function Hero() {
           Ship.
         </h1>
         <p className="mx-auto mt-[30px] max-w-[640px] text-xl leading-[1.55] text-body">
-          Znymok is a tiny, fast macOS screenshot tool for people who screenshot for a living.
+          Znimok is a tiny, fast macOS screenshot tool for people who screenshot for a living.
           Hotkey → capture → annotate → blur the secret → paste. Local AI will do the boring parts.{" "}
           <span className="font-hand text-[21px] text-accent">Locally means locally.</span>
         </p>

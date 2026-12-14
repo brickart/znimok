@@ -1,6 +1,6 @@
 # Pro is one one-time unlock; Secret Detection stays free
 
-Znymok is a free app with a single non-consumable **Pro** in-app purchase, live from the **Public
+Znimok is a free app with a single non-consumable **Pro** in-app purchase, live from the **Public
 Launch** (1.0.0). **TestFlight Beta** builds (0.x) unlock everything. Free covers every capture mode,
 every annotation tool in the **Hand-Drawn Style**, **Manual Redaction**, **Secret Detection** with its
 built-in rules, and every export path. Pro adds OCR, **Clean Style**, **Custom Secret Rules** and

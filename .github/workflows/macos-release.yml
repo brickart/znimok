@@ -49,7 +49,7 @@ jobs:
           curl -sL https://sentry.io/get-cli/ | bash
           sentry-cli upload-dif \
             --include-sources \
-            "apps/macos/.build/Znymok.xcarchive/dSYMs"
+            "apps/macos/.build/Znimok.xcarchive/dSYMs"
 
       - name: Upload to GitHub Releases
         uses: softprops/action-gh-release@v2
@@ -64,9 +64,9 @@ jobs:
           set -euo pipefail
           TAG="${{ github.ref_name }}"
           SHORT_VERSION="${TAG#v}"
-          DMG="apps/macos/.build/Znymok-${TAG}.dmg"
+          DMG="apps/macos/.build/Znimok-${TAG}.dmg"
           BUILD_VERSION=$(plutil -extract CFBundleVersion raw \
-            "apps/macos/.build/export/Znymok.app/Contents/Info.plist")
+            "apps/macos/.build/export/Znimok.app/Contents/Info.plist")
 
           # Sparkle tools (sign_update) — pinned to match the key generated locally.
           curl -fsSL -o sparkle.tar.xz \
@@ -89,7 +89,7 @@ jobs:
             --feed apps/web/public/appcast.xml \
             --version "$BUILD_VERSION" \
             --short-version "$SHORT_VERSION" \
-            --url "https://github.com/${{ github.repository }}/releases/download/${TAG}/Znymok-${TAG}.dmg" \
+            --url "https://github.com/${{ github.repository }}/releases/download/${TAG}/Znimok-${TAG}.dmg" \
             --release-notes "https://github.com/${{ github.repository }}/releases/tag/${TAG}" \
             --ed-signature "$ED_SIG" \
             --length "$LENGTH" \

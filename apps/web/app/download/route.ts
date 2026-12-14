@@ -1,7 +1,7 @@
 import { pickDmgUrl } from "@/lib/download";
 
-const LATEST_RELEASE_API = "https://api.github.com/repos/brickart/znymok/releases/latest";
-const RELEASES_PAGE = "https://github.com/brickart/znymok/releases/latest";
+const LATEST_RELEASE_API = "https://api.github.com/repos/brickart/znimok/releases/latest";
+const RELEASES_PAGE = "https://github.com/brickart/znimok/releases/latest";
 
 /**
  * Stable download link for the current beta DMG. Redirects straight to the

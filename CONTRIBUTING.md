@@ -1,17 +1,17 @@
-# Contributing to Znymok
+# Contributing to Znimok
 
-Thanks for your interest in Znymok.
+Thanks for your interest in Znimok.
 
 ## How to contribute
 
 1. **Open an issue first.** Describe the bug or the change you have in mind in
-   [GitHub Issues](https://github.com/brickart/znymok/issues), and wait for a reply before
+   [GitHub Issues](https://github.com/brickart/znimok/issues), and wait for a reply before
    starting larger work, so nobody builds something that won't be merged.
 2. **Send a pull request.** Keep it focused on one issue and reference it in the description.
 
 ## Contributor License Agreement
 
-Znymok is licensed under [GPL-3.0](./LICENSE). Pull requests also need a signed
+Znimok is licensed under [GPL-3.0](./LICENSE). Pull requests also need a signed
 [Contributor License Agreement](./.github/CLA.md). Read it for what you grant and what you keep.
 
 On your first pull request, the CLA Assistant bot will comment and ask you to sign. Signing takes

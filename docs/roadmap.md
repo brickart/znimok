@@ -1,4 +1,4 @@
-# Znymok Roadmap
+# Znimok Roadmap
 
 Re-sequenced **2026-11-19** for the Mac App Store launch ("Re-sequenced roadmap to the MAS launch,
 plus replacement ADRs", #113). It replaces the 2026-10-02 layer list. The rebuild process from

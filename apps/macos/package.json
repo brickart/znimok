@@ -1,10 +1,10 @@
 {
-  "name": "@znymok/macos",
+  "name": "@znimok/macos",
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "xcodebuild -project znymok.xcodeproj -scheme Znymok -configuration Release -derivedDataPath .build",
-    "dev": "echo 'Open apps/macos/znymok.xcodeproj in Xcode'",
-    "test": "xcodebuild test -project znymok.xcodeproj -scheme Znymok -destination 'platform=macOS' -derivedDataPath .build"
+    "build": "xcodebuild -project znimok.xcodeproj -scheme Znimok -configuration Release -derivedDataPath .build",
+    "dev": "echo 'Open apps/macos/znimok.xcodeproj in Xcode'",
+    "test": "xcodebuild test -project znimok.xcodeproj -scheme Znimok -destination 'platform=macOS' -derivedDataPath .build"
   }
 }

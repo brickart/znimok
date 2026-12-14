@@ -1,35 +1,35 @@
-# PRD: Znymok macOS MVP
+# PRD: Znimok macOS MVP
 
 ## Problem Statement
 
 Technical Specialists share screenshots constantly through chats, Jira tickets, documentation, support threads, and AI tools. Their current workflow is fragmented: capture with a system tool, annotate with another tool, manually hide sensitive information, then copy or save the final result.
 
-Znymok needs an MVP that feels like a small native macOS utility, not a heavy editor. The first product version must make Share Preparation fast: capture a region, explain the important area, hide sensitive content, and copy or save the prepared result.
+Znimok needs an MVP that feels like a small native macOS utility, not a heavy editor. The first product version must make Share Preparation fast: capture a region, explain the important area, hide sensitive content, and copy or save the prepared result.
 
 ## Solution
 
-Build the Znymok macOS MVP as a menu bar screenshot utility with a single Capture-to-Editor Flow.
+Build the Znimok macOS MVP as a menu bar screenshot utility with a single Capture-to-Editor Flow.
 
-The user presses the global screenshot shortcut or chooses Take Screenshot from the menu bar. Znymok starts Region Capture on the active display, opens the captured region in a centered Temporary Editor, and gives the user a compact single-row Editor Header with the MVP Toolset. The editor supports Editable Annotations, Manual Redaction, Edit History, Keyboard-First Editing, contextual style controls, basic zoom, Copy Image, and Save PNG.
+The user presses the global screenshot shortcut or chooses Take Screenshot from the menu bar. Znimok starts Region Capture on the active display, opens the captured region in a centered Temporary Editor, and gives the user a compact single-row Editor Header with the MVP Toolset. The editor supports Editable Annotations, Manual Redaction, Edit History, Keyboard-First Editing, contextual style controls, basic zoom, Copy Image, and Save PNG.
 
 AI features, web marketing work, screenshot history, and advanced capture modes are explicitly out of scope for this PRD.
 
 ## User Stories
 
 1. As a Technical Specialist, I want to press a global shortcut to start capture, so that I can begin a screenshot without opening a normal app window.
-2. As a Technical Specialist, I want Znymok to live in the menu bar, so that it feels like a lightweight system utility.
+2. As a Technical Specialist, I want Znimok to live in the menu bar, so that it feels like a lightweight system utility.
 3. As a Technical Specialist, I want a menu bar item for Take Screenshot, so that I can start capture without remembering the shortcut.
 4. As a Technical Specialist, I want a minimal menu bar menu, so that the app does not feel settings-heavy.
 5. As a Technical Specialist, I want the development default shortcut to be Cmd+Shift+1, so that the MVP can be tested quickly.
 6. As a Technical Specialist, I want the screenshot shortcut to be configurable, so that I can avoid conflicts with my Mac setup.
-7. As a Technical Specialist, I want Znymok to ask for missing macOS permissions clearly, so that I understand what is required before capture works.
+7. As a Technical Specialist, I want Znimok to ask for missing macOS permissions clearly, so that I understand what is required before capture works.
 8. As a Technical Specialist, I want a focused Permission Setup window, so that setup does not feel like marketing onboarding.
 9. As a Technical Specialist, I want permission rows with status checks, so that I can see which permissions are missing or granted.
 10. As a Technical Specialist, I want the Permission Setup window to use a visual placeholder, so that the layout is ready for a future product or marketing image.
-11. As a Technical Specialist, I want Znymok to show Permission Setup only when required permissions are missing, so that granted users are not interrupted.
-12. As a Technical Specialist, I want Znymok to show Permission Setup again when I try to capture without permission, so that failed capture requests are understandable.
-13. As a Technical Specialist, I want closing Permission Setup to keep Znymok in the menu bar, so that I can grant permissions later.
-14. As a Technical Specialist, I want Permission Setup to show a completed state when all permissions are granted, so that I know Znymok is ready.
+11. As a Technical Specialist, I want Znimok to show Permission Setup only when required permissions are missing, so that granted users are not interrupted.
+12. As a Technical Specialist, I want Znimok to show Permission Setup again when I try to capture without permission, so that failed capture requests are understandable.
+13. As a Technical Specialist, I want closing Permission Setup to keep Znimok in the menu bar, so that I can grant permissions later.
+14. As a Technical Specialist, I want Permission Setup to show a completed state when all permissions are granted, so that I know Znimok is ready.
 15. As a Technical Specialist, I want the completed permission state to close automatically after a short delay, so that setup finishes without extra friction.
 16. As a Technical Specialist, I want Region Capture to start on the display containing my mouse cursor, so that capture follows my current focus.
 17. As a Technical Specialist, I want to drag a rectangular region, so that I can capture only the useful part of my screen.
@@ -44,7 +44,7 @@ AI features, web marketing work, screenshot history, and advanced capture modes 
 26. As a Technical Specialist, I want large captures to fit within the display, so that the editor does not open larger than my screen.
 27. As a Technical Specialist, I want to resize the editor within constraints, so that I can adapt the workspace to the screenshot.
 28. As a Technical Specialist, I want one Temporary Editor window, so that the app stays focused on the current screenshot.
-29. As a Technical Specialist, I want no screenshot library or project workspace, so that Znymok stays fast and temporary.
+29. As a Technical Specialist, I want no screenshot library or project workspace, so that Znimok stays fast and temporary.
 30. As a Technical Specialist, I want the editor to close without an unsaved-changes prompt, so that it behaves like a utility rather than a document editor.
 31. As a Technical Specialist, I want Escape in the editor to cancel the most local state first, so that it does not close the window while I am editing.
 32. As a Technical Specialist, I want Escape to close the editor when nothing is selected or active, so that I can dismiss it quickly.
@@ -99,7 +99,7 @@ AI features, web marketing work, screenshot history, and advanced capture modes 
 81. As a Technical Specialist, I want Save PNG to leave the editor open with subtle confirmation, so that I can continue editing or copying.
 82. As a Technical Specialist, I want no automatic Finder reveal after save, so that the flow stays quiet.
 83. As a Technical Specialist, I want no original-copy export mode in MVP, so that Copy always means the prepared result.
-84. As a Technical Specialist, I want no image import or paste-image entry path in MVP, so that Znymok stays focused on capture.
+84. As a Technical Specialist, I want no image import or paste-image entry path in MVP, so that Znimok stays focused on capture.
 85. As a Technical Specialist, I want no AI tools in MVP, so that the first version focuses on capture and editing quality.
 86. As a Technical Specialist, I want no web app or marketing page work in this PRD, so that the macOS utility ships first.
 87. As a developer, I want Internal Devtools in debug builds, so that I can force and inspect important window states.
@@ -111,9 +111,9 @@ AI features, web marketing work, screenshot history, and advanced capture modes 
 ## Implementation Decisions
 
 - Build the MVP around the existing native macOS app target rather than the web app.
-- Keep Znymok as a Menu Bar Utility with no persistent main app window.
+- Keep Znimok as a Menu Bar Utility with no persistent main app window.
 - Add an app shell module responsible for menu bar lifecycle, menu actions, preferences, global shortcut registration, and editor window activation behavior.
-- Add a minimal MVP Menu with Take Screenshot, Preferences, and Quit Znymok.
+- Add a minimal MVP Menu with Take Screenshot, Preferences, and Quit Znimok.
 - Add MVP Preferences with only a global shortcut recorder, launch-at-login if easy, and app version/about details.
 - Use Cmd+Shift+1 as the MVP development default Screenshot Shortcut, with configurability in Preferences.
 - Add a Permission Setup module that models required permission rows, missing/granted/checking/completed states, completion timing, and retry behavior.

@@ -9,13 +9,13 @@ Each entry gives the idea, why it's parked, and what would bring it back.
 
 Region/window recording to MP4, microphone and system audio, a trim editor, GIF export, webcam overlay.
 
-- **Why parked:** Znymok's niche is going deep in Share Preparation, not broad across capture types.
+- **Why parked:** Znimok's niche is going deep in Share Preparation, not broad across capture types.
   Video is the most crowded part of the market (CleanShot Studio Mode, Screen Studio, Cap), and it's
   the one area where the Hand-Drawn Style gives no edge. Cut from the north star on 2026-11-18
   ("North star and positioning for the MAS launch", #110).
 - **Brings it back:** a new effort with its own positioning, not a resumption of Layer 8: a
   recording studio for product demos, with its own wayfinder map after launch. That effort decides
-  whether it's a second app, a large separate purchase inside Znymok, or both sold together. Free
+  whether it's a second app, a large separate purchase inside Znimok, or both sold together. Free
   clips up to 15 seconds with longer recording paid is one Pro candidate (#112).
 
 ## Scrolling capture (former Layer 9)

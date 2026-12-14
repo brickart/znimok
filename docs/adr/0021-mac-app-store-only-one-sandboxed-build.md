@@ -2,7 +2,7 @@
 
 Supersedes ADR 0009 and ADR 0011.
 
-From **Public Launch**, Znymok is sold and updated only through the **Mac App Store**. There is one
+From **Public Launch**, Znimok is sold and updated only through the **Mac App Store**. There is one
 sandboxed codebase with no channel-specific feature flags, Pro is sold only as an in-app purchase
 (no licence keys), and every pre-launch build goes out through **TestFlight**, the **Friends
 Release** included. The DMG, Sparkle and appcast pipeline is removed from the codebase.

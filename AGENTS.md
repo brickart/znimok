@@ -2,7 +2,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues at github.com/brickart/znymok. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues at github.com/brickart/znimok. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

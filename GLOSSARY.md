@@ -1,6 +1,6 @@
-# Znymok
+# Znimok
 
-Znymok is an indie macOS screenshot app for preparing screenshots to share, sold on the Mac App Store with a companion website.
+Znimok is an indie macOS screenshot app for preparing screenshots to share, sold on the Mac App Store with a companion website.
 
 ## Product & Audience
 
@@ -13,7 +13,7 @@ The core job of the editor: making a captured screenshot ready to send by explai
 _Avoid_: Image editing, design editing, creative workspace
 
 **Menu Bar Utility**:
-Znymok's shape as an app: it lives in the menu bar with global capture shortcuts and no persistent main window, showing a Dock icon only while a window is open.
+Znimok's shape as an app: it lives in the menu bar with global capture shortcuts and no persistent main window, showing a Dock icon only while a window is open.
 _Avoid_: Dock-first app, persistent main window
 
 **Internal Devtools**:
@@ -142,7 +142,7 @@ _Avoid_: Redaction layer
 ## Visual Identity
 
 **Hand-Drawn Style**:
-Znymok's visual identity: annotations render as though sketched by hand, with rough strokes and **Playpen Sans** text, so a screenshot reads as an explanation rather than a document. The editor chrome stays native.
+Znimok's visual identity: annotations render as though sketched by hand, with rough strokes and **Playpen Sans** text, so a screenshot reads as an explanation rather than a document. The editor chrome stays native.
 _Avoid_: Theme, sketch mode
 
 **Roughness**:
@@ -182,11 +182,11 @@ _Avoid_: Save PNG dialog as the default save
 ## Settings & Shortcuts
 
 **Menu Bar Menu**:
-The minimal launcher behind the menu bar icon: Take Screenshot, Settings… and Quit Znymok.
+The minimal launcher behind the menu bar icon: Take Screenshot, Settings… and Quit Znimok.
 _Avoid_: Control panel, Preferences…
 
 **Settings Window**:
-The small native window holding Znymok's short, closed list of settings and its About block.
+The small native window holding Znimok's short, closed list of settings and its About block.
 _Avoid_: Settings dashboard, Preferences, multi-pane settings
 
 **Screenshot Shortcut**:
@@ -198,7 +198,7 @@ The user's pick of how the **Screenshot Shortcuts** are bound: replace the macOS
 _Avoid_: Hotkey takeover, system shortcut swap
 
 **Key Test**:
-The **Onboarding** check where pressing each chosen **Screenshot Shortcut** lights up its keys instead of starting a capture, proving the shortcut reaches Znymok.
+The **Onboarding** check where pressing each chosen **Screenshot Shortcut** lights up its keys instead of starting a capture, proving the shortcut reaches Znimok.
 _Avoid_: Piano test, shortcut demo
 
 **Shortcut Recorder**:
@@ -232,7 +232,7 @@ The single one-time in-app purchase that adds tools for screenshots going somewh
 _Avoid_: Subscription, Premium, licence, Pro bundle
 
 **Auto-Update**:
-New versions reaching the user without a manual download: through the Mac App Store, or TestFlight for testers. Znymok has no updater of its own.
+New versions reaching the user without a manual download: through the Mac App Store, or TestFlight for testers. Znimok has no updater of its own.
 _Avoid_: Forced restart, update nag
 
 **Crash Reporting**:

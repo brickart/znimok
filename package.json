@@ -1,5 +1,5 @@
 {
-  "name": "znymok",
+  "name": "znimok",
   "private": true,
   "scripts": {
     "build": "turbo run build",

@@ -1,6 +1,6 @@
 /**
  * Extracts the DMG asset's download URL from a GitHub "latest release"
- * API payload. Release assets are version-named (`Znymok-vX.Y.Z.dmg`),
+ * API payload. Release assets are version-named (`Znimok-vX.Y.Z.dmg`),
  * so the stable `/download` link resolves the current name at request time.
  */
 export function pickDmgUrl(release: unknown): string | null {

@@ -2,9 +2,9 @@
 status: superseded by ADR-0021
 ---
 
-# Auto-update feed lives on znymok.app; DMGs stay on GitHub Releases
+# Auto-update feed lives on znimok.app; DMGs stay on GitHub Releases
 
-Sparkle's update feed is served from a Znymok-owned URL (`https://znymok.app/appcast.xml`,
+Sparkle's update feed is served from a Znimok-owned URL (`https://znimok.app/appcast.xml`,
 a static file in `apps/web/public/` updated by the `v*`-tag release job), while each appcast
 entry's `<enclosure>` points at the **notarized DMG asset on GitHub Releases**. GitHub keeps
 hosting the large binaries for free (the release workflow already uploads them there); we own
@@ -14,7 +14,7 @@ We split it this way because **`SUFeedURL` is baked into every shipped build and
 changed for already-installed apps** — an installed v0.1 checks that exact URL forever, so the
 feed URL must live on infrastructure we control for the life of the product. A GitHub-hosted
 feed URL (`*.github.io` / `raw.githubusercontent.com`) would mortgage that forever-URL to a
-domain we don't fully own; putting it on `znymok.app` lets us re-point or rebrand later via a
+domain we don't fully own; putting it on `znimok.app` lets us re-point or rebrand later via a
 redirect we control. DMG hosting carries no such lock-in (the URL is just an `<enclosure>` we
 rewrite each release), so it stays on free GitHub storage.
 
@@ -23,7 +23,7 @@ rewrite each release), so it stays on free GitHub storage.
 - **Everything on GitHub** (feed + DMG) — zero new hosting, but the forever-`SUFeedURL` ends up
   on a domain we don't own; a future rebrand off GitHub means perpetually maintaining a redirect
   from someone else's URL. Rejected for the lock-in on the one URL that is unchangeable.
-- **Everything on our own infra** (feed + DMG behind znymok.app) — maximum control, but needs
+- **Everything on our own infra** (feed + DMG behind znimok.app) — maximum control, but needs
   real large-binary hosting (R2/S3) for no benefit over keeping DMGs on GitHub.
 
 ## Consequences

@@ -1,6 +1,6 @@
 # The Settings Window and Menu Bar Menu have a closed, deliberately small scope
 
-**Menu Bar Menu** contains exactly Take Screenshot, Settings… (⌘,) and Quit Znymok. It is a
+**Menu Bar Menu** contains exactly Take Screenshot, Settings… (⌘,) and Quit Znimok. It is a
 launcher, not a control panel. Check for Updates and Report a Bug live in the Settings Window's
 About block, not in the menu.
 
@@ -21,6 +21,6 @@ the Save panel). Cmd+S always auto-saves and Cmd+Shift+S always opens Save As. B
 preferences like that are the first step toward a settings dashboard, and they make shortcuts mean
 different things on different machines.
 
-We chose this because Znymok's appeal is a utility with opinions. Every setting is a decision we
+We chose this because Znimok's appeal is a utility with opinions. Every setting is a decision we
 push onto the user, plus a combination to test. When a preference is requested, the default answer
 is a better default.

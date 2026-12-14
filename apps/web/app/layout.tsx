@@ -19,7 +19,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Znymok — Shoot. Scribble. Ship.",
+  title: "Znimok — Shoot. Scribble. Ship.",
   description:
     "A tiny, fast macOS screenshot tool for people who screenshot for a living. Hotkey → capture → annotate → blur the secret → paste.",
 };

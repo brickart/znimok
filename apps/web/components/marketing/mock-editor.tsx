@@ -10,7 +10,7 @@ const chip = "rounded-lg border-[1.5px] border-[#e0d9c8] bg-white px-[10px] py-[
 
 const selectionHandle = "absolute h-2 w-2 rounded-[1.5px] border-[1.5px] border-accent bg-white";
 
-/** Static, hand-tuned recreation of the Znymok editor from the design comp. */
+/** Static, hand-tuned recreation of the Znimok editor from the design comp. */
 export function MockEditor() {
   return (
     <div className="max-w-[960px] mx-auto mt-16 relative">
@@ -69,7 +69,7 @@ export function MockEditor() {
           <div>
             <span className="text-[#5b5f6e]">3   </span>
             <span className="text-[#697086]">
-              {"/// Process entry point for Znymok's menu-bar utility."}
+              {"/// Process entry point for Znimok's menu-bar utility."}
             </span>
           </div>
           <div>
@@ -101,7 +101,7 @@ export function MockEditor() {
           <div>
             <span className="text-[#5b5f6e]">7   </span>
             <span className="font-semibold text-[#f472b6]">enum</span>{" "}
-            <span className="text-[#67e8f9]">ZnymokApp</span> {"{"}
+            <span className="text-[#67e8f9]">ZnimokApp</span> {"{"}
           </div>
           <div>
             <span className="text-[#5b5f6e]">8   </span>

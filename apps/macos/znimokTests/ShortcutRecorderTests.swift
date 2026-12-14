@@ -82,11 +82,10 @@ final class ShortcutRecorderTests: XCTestCase {
     }
 
     func testLosingFocusWhileIdleIsANoOp() {
-        // Idle after committing reserved ⌘⇧3: the warning belongs to that shortcut and stays.
-        let warned = recording.handle(.keyDown(keyCode: 0x14, modifiers: [.command, .shift])).next
-        XCTAssertNotNil(warned.warning)
-        let output = warned.handle(.focusLost)
-        XCTAssertEqual(output.next, warned)
+        // Idle after committing ⌘⇧3: nothing to cancel, nothing changes.
+        let committed = recording.handle(.keyDown(keyCode: 0x14, modifiers: [.command, .shift])).next
+        let output = committed.handle(.focusLost)
+        XCTAssertEqual(output.next, committed)
         XCTAssertNil(output.commit)
         XCTAssertFalse(output.swallowed)
     }
@@ -106,7 +105,6 @@ final class ShortcutRecorderTests: XCTestCase {
         XCTAssertEqual(output.commit, Shortcut(keyCode: 0x26, modifiers: [.command, .option]))
         XCTAssertFalse(output.next.isRecording)
         XCTAssertNil(output.next.hint)
-        XCTAssertNil(output.next.warning)
         XCTAssertTrue(output.swallowed)
     }
 
@@ -117,20 +115,12 @@ final class ShortcutRecorderTests: XCTestCase {
         XCTAssertNil(output.next.hint)
     }
 
-    func testReservedComboCommitsWithTheWarning() {
-        // ⌘⇧4 — key code 0x15 — is macOS's own area screenshot.
+    func testReservedComboStillCommits() {
+        // ⌘⇧4 — key code 0x15 — is macOS's own area screenshot. Warned about, never blocked.
         let output = recording.handle(.keyDown(keyCode: 0x15, modifiers: [.command, .shift]))
         XCTAssertEqual(output.commit, Shortcut(keyCode: 0x15, modifiers: [.command, .shift]))
         XCTAssertFalse(output.next.isRecording)
-        XCTAssertEqual(output.next.warning, "⌘⇧4 is also used by macOS screenshot of a selected area.")
         XCTAssertTrue(output.swallowed)
-    }
-
-    func testWarningStaysWhileRecordingAgainAndClearsOnTheNextValidCommit() {
-        let warned = recording.handle(.keyDown(keyCode: 0x15, modifiers: [.command, .shift])).next
-        let recordingAgain = warned.handle(.chipClicked).next
-        XCTAssertNotNil(recordingAgain.warning)
-        XCTAssertNil(recordingAgain.handle(.keyDown(keyCode: 0x26, modifiers: [.command])).next.warning)
     }
 
     func testCapsLockFnAndNumericPadNeverReachARecordedCombo() {
@@ -148,10 +138,30 @@ final class ShortcutRecorderTests: XCTestCase {
         XCTAssertEqual(output.commit, Shortcut(keyCode: 0x12, modifiers: [.command, .shift]))
     }
 
-    func testResetWhileIdleAppliesTheDefaultAndClearsTheWarning() {
-        let warned = recording.handle(.keyDown(keyCode: 0x15, modifiers: [.command, .shift])).next
-        let output = warned.handle(.reset)
+    func testResetWhileIdleAppliesTheDefault() {
+        let output = idle.handle(.reset)
+        XCTAssertFalse(output.next.isRecording)
         XCTAssertEqual(output.commit, Shortcut(keyCode: 0x12, modifiers: [.command, .shift]))
-        XCTAssertNil(output.next.warning)
+    }
+
+    // MARK: Reserved-combo warning, derived from the bound shortcut
+
+    func testReservedShortcutDerivesTheWarning() {
+        let bound = Shortcut(keyCode: 0x15, modifiers: [.command, .shift])
+        XCTAssertEqual(ShortcutRecorder.warning(for: bound),
+                       "⌘⇧4 is also used by macOS screenshot of a selected area.")
+    }
+
+    func testDefaultShortcutHasNoWarning() {
+        XCTAssertNil(ShortcutRecorder.warning(for: .captureDefault))
+    }
+
+    func testNonReservedShortcutHasNoWarning() {
+        XCTAssertNil(ShortcutRecorder.warning(for: Shortcut(keyCode: 0x26, modifiers: [.command, .option])))
+    }
+
+    func testReservedKeyWithExtraModifierHasNoWarning() {
+        // ⌘⇧⌃4 is a different, unclaimed combo.
+        XCTAssertNil(ShortcutRecorder.warning(for: Shortcut(keyCode: 0x15, modifiers: [.command, .shift, .control])))
     }
 }

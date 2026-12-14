@@ -16,6 +16,9 @@ final class ShortcutsLive: ShortcutMonitor {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var onTrigger: (() -> Void)?
+    /// True while the Shortcut Recorder is recording: the tap is disabled and, should it be re-enabled
+    /// (a rebind or the system turning it back on), a match still passes through untouched.
+    private var isSuspended = false
 
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.znimok.app",
                              category: "Shortcuts")
@@ -48,7 +51,22 @@ final class ShortcutsLive: ShortcutMonitor {
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
+        CGEvent.tapEnable(tap: tap, enable: !isSuspended)
+    }
+
+    /// Turn the hotkey off while the Shortcut Recorder listens, so the current combo reaches the
+    /// recorder instead of starting a capture. A no-op when the tap was never created.
+    func suspend() {
+        guard let eventTap else { return }
+        isSuspended = true
+        CGEvent.tapEnable(tap: eventTap, enable: false)
+    }
+
+    /// Turn a suspended hotkey back on. A no-op when the tap was never created.
+    func resume() {
+        guard let eventTap else { return }
+        isSuspended = false
+        CGEvent.tapEnable(tap: eventTap, enable: true)
     }
 
     /// Rebind the running hotkey to a new combo, live (PRD: no relaunch, no Apply button). Tears the
@@ -88,14 +106,15 @@ final class ShortcutsLive: ShortcutMonitor {
     private func handle(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
         // macOS disables a tap that's too slow or after certain user input — turn it back on.
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: true) }
+            if let eventTap, !isSuspended { CGEvent.tapEnable(tap: eventTap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
 
-        guard type == .keyDown else { return Unmanaged.passUnretained(event) }
+        guard type == .keyDown, !isSuspended else { return Unmanaged.passUnretained(event) }
 
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        guard shortcut.matches(keyCode: keyCode, modifiers: ShortcutModifiers(event.flags)) else {
+        let modifiers = ShortcutModifiers(rawFlags: event.flags.rawValue)
+        guard shortcut.matches(keyCode: keyCode, modifiers: modifiers) else {
             return Unmanaged.passUnretained(event)   // not our hotkey — let the focused app have it
         }
 
@@ -103,19 +122,5 @@ final class ShortcutsLive: ShortcutMonitor {
         let trigger = onTrigger
         DispatchQueue.main.async { trigger?() }
         return nil
-    }
-}
-
-private extension ShortcutModifiers {
-    /// Map Quartz's event flags to the pure `Core` set, keeping only the four modifiers a shortcut
-    /// can use so incidental flags (Caps Lock, Fn, numeric pad) never break an exact match. Lives in
-    /// `Live/` because it touches `CGEventFlags` — `Core` stays AppKit/CoreGraphics-free (ADR 0004).
-    init(_ flags: CGEventFlags) {
-        var result: ShortcutModifiers = []
-        if flags.contains(.maskCommand) { result.insert(.command) }
-        if flags.contains(.maskShift) { result.insert(.shift) }
-        if flags.contains(.maskAlternate) { result.insert(.option) }
-        if flags.contains(.maskControl) { result.insert(.control) }
-        self = result
     }
 }

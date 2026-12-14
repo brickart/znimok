@@ -22,16 +22,14 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
          crashReporting: CrashReportingService,
          autoUpdate: AutoUpdateService,
          cleanStyle: CleanStyleService,
-         shortcut: Shortcut,
-         version: AppVersionInfo = AppVersionInfo(),
-         onShortcutChange: @escaping (Shortcut) -> Void = { _ in }) {
+         screenshotShortcut: ScreenshotShortcutService,
+         version: AppVersionInfo = AppVersionInfo()) {
         let viewModel = SettingsViewModel(launchAtLogin: launchAtLogin,
                                           crashReporting: crashReporting,
                                           autoUpdate: autoUpdate,
                                           cleanStyle: cleanStyle,
-                                          shortcut: shortcut,
-                                          version: version,
-                                          onShortcutChange: onShortcutChange)
+                                          screenshotShortcut: screenshotShortcut,
+                                          version: version)
         self.viewModel = viewModel
 
         let window = NSWindow(
@@ -66,6 +64,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     /// Settings → Login Items doesn't leave a stale toggle.
     func windowDidBecomeKey(_ notification: Notification) {
         viewModel.refreshLaunchAtLogin()
+    }
+
+    /// Switching to another app cancels a recording, so the chip never stays on "Press a shortcut…"
+    /// behind another app's window.
+    func windowDidResignKey(_ notification: Notification) {
+        viewModel.focusLost()
     }
 
     func windowWillClose(_ notification: Notification) {

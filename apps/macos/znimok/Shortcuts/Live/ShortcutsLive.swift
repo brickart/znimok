@@ -113,7 +113,8 @@ final class ShortcutsLive: ShortcutMonitor {
         guard type == .keyDown, !isSuspended else { return Unmanaged.passUnretained(event) }
 
         let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-        guard shortcut.matches(keyCode: keyCode, modifiers: ShortcutModifiers(rawFlags: event.flags.rawValue)) else {
+        let modifiers = ShortcutModifiers(rawFlags: event.flags.rawValue)
+        guard shortcut.matches(keyCode: keyCode, modifiers: modifiers) else {
             return Unmanaged.passUnretained(event)   // not our hotkey — let the focused app have it
         }
 

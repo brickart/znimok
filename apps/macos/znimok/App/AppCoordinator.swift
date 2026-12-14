@@ -26,7 +26,8 @@ final class AppCoordinator {
 
     /// The one owner of the current **Screenshot Shortcut**: Settings reads and writes it, and the
     /// global hotkey follows its `hotkey` binding. The coordinator keeps no copy of its own.
-    private let screenshotShortcut = ScreenshotShortcutPreference(store: ShortcutStoreLive())
+    private let screenshotShortcut: ScreenshotShortcutService =
+        ScreenshotShortcutPreference(store: ShortcutStoreLive())
 
     /// Keeps the global hotkey bound to the current Screenshot Shortcut for the app's lifetime.
     private var shortcutSubscription: AnyCancellable?
@@ -43,8 +44,7 @@ final class AppCoordinator {
     /// with no relaunch. While the **Shortcut Recorder** is recording the hotkey is suspended, and it
     /// comes back on, bound to the current combo, when the recording commits or cancels.
     init() {
-        shortcutSubscription = screenshotShortcut.hotkey
-            .sink { [weak self] binding in self?.shortcuts.follow(binding) }
+        shortcutSubscription = shortcuts.follow(screenshotShortcut.hotkey)
     }
 
     /// The Temporary Editor for the latest capture, retained while open. Held so a new capture can

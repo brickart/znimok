@@ -16,7 +16,7 @@ final class ScreenshotShortcutPreferenceTests: XCTestCase {
         let suiteName = "com.znimok.test.screenshotShortcut"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
-        defaults.set(Data("not a shortcut".utf8), forKey: "com.znimok.app.screenshotShortcut")
+        defaults.set(Data("not a shortcut".utf8), forKey: ShortcutStoreLive.defaultsKey)
 
         let preference = ScreenshotShortcutPreference(store: ShortcutStoreLive(defaults: defaults))
 
@@ -64,12 +64,13 @@ final class HotkeySuspendedWhileRecordingTests: XCTestCase {
     private let controlF = Shortcut(keyCode: 0x03, modifiers: [.control])
     private let optionA = Shortcut(keyCode: 0x00, modifiers: [.option])
 
-    /// Wire an owner to a fake monitor the way `AppCoordinator` does.
+    /// Wire an owner to a fake monitor the way `AppCoordinator` does, through the protocol.
     private func makeWiring(stored: Shortcut? = nil)
-        -> (ScreenshotShortcutPreference, FakeShortcutMonitor, AnyCancellable) {
-        let preference = ScreenshotShortcutPreference(store: InMemoryShortcutStore(stored: stored))
+        -> (ScreenshotShortcutService, FakeShortcutMonitor, AnyCancellable) {
+        let preference: ScreenshotShortcutService =
+            ScreenshotShortcutPreference(store: InMemoryShortcutStore(stored: stored))
         let monitor = FakeShortcutMonitor()
-        let subscription = preference.hotkey.sink { monitor.follow($0) }
+        let subscription = monitor.follow(preference.hotkey)
         return (preference, monitor, subscription)
     }
 
@@ -116,6 +117,35 @@ final class HotkeySuspendedWhileRecordingTests: XCTestCase {
         subscription.cancel()
     }
 
+    /// Rebinding recreates the CGEventTap, so a recording that ends with the combo unchanged (a
+    /// cancel) must only resume the hotkey, not rebind it.
+    func testEndingARecordingWithTheComboUnchangedDoesNotRebind() {
+        let (preference, monitor, subscription) = makeWiring(stored: controlF)
+        XCTAssertEqual(monitor.updateCount, 1, "bound once to the stored combo")
+
+        preference.setRecording(true)
+        preference.setRecording(false)
+        preference.setRecording(true)
+        preference.set(controlF)
+        preference.setRecording(false)
+
+        XCTAssertEqual(monitor.updateCount, 1)
+        XCTAssertFalse(monitor.isSuspended)
+        subscription.cancel()
+    }
+
+    func testEndingARecordingWithANewComboRebindsOnce() {
+        let (preference, monitor, subscription) = makeWiring(stored: controlF)
+
+        preference.setRecording(true)
+        preference.set(optionA)
+        preference.setRecording(false)
+
+        XCTAssertEqual(monitor.updateCount, 2)
+        XCTAssertEqual(monitor.boundShortcut, optionA)
+        subscription.cancel()
+    }
+
     /// Off while, and only while, recording: the flag going down twice or up twice changes nothing.
     func testTheBindingIsPublishedOnlyWhenItChanges() {
         let preference = ScreenshotShortcutPreference(store: InMemoryShortcutStore(stored: controlF))
@@ -147,8 +177,8 @@ final class HotkeySuspendedWhileRecordingTests: XCTestCase {
     }
 
     /// Following a binding only rebinds, suspends and resumes; it never starts a monitor. Starting
-    /// stays the coordinator's job, so a monitor that never started (Accessibility missing) is not
-    /// turned on by a recording.
+    /// stays the coordinator's job, so a monitor that never started is not turned on by a
+    /// recording.
     func testFollowingABindingNeverStartsTheMonitor() {
         let (preference, monitor, subscription) = makeWiring(stored: controlF)
 
@@ -167,9 +197,13 @@ private final class FakeShortcutMonitor: ShortcutMonitor {
     private(set) var boundShortcut: Shortcut?
     private(set) var isSuspended = false
     private(set) var startCount = 0
+    private(set) var updateCount = 0
 
     func start(onTrigger: @escaping () -> Void) { startCount += 1 }
-    func update(to shortcut: Shortcut) { boundShortcut = shortcut }
+    func update(to shortcut: Shortcut) {
+        boundShortcut = shortcut
+        updateCount += 1
+    }
     func suspend() { isSuspended = true }
     func resume() { isSuspended = false }
     func stop() {}

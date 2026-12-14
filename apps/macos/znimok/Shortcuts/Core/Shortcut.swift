@@ -21,14 +21,22 @@ extension ShortcutModifiers {
     /// so they never reach a recorded combo or break an exact hotkey match.
     init(rawFlags: UInt64) {
         let bits: [(flag: UInt64, modifier: ShortcutModifiers)] = [
-            (1 << 20, .command),
-            (1 << 17, .shift),
-            (1 << 19, .option),
-            (1 << 18, .control),
+            (RawFlag.command, .command),
+            (RawFlag.shift, .shift),
+            (RawFlag.option, .option),
+            (RawFlag.control, .control),
         ]
         var result: ShortcutModifiers = []
         for (flag, modifier) in bits where rawFlags & flag != 0 { result.insert(modifier) }
         self = result
+    }
+
+    /// The device-independent modifier bits shared by `NSEvent.ModifierFlags` and `CGEventFlags`.
+    private enum RawFlag {
+        static let shift: UInt64 = 1 << 17      // NSEvent.ModifierFlags.shift / .maskShift
+        static let control: UInt64 = 1 << 18    // .control / .maskControl
+        static let option: UInt64 = 1 << 19     // .option / .maskAlternate
+        static let command: UInt64 = 1 << 20    // .command / .maskCommand
     }
 }
 
